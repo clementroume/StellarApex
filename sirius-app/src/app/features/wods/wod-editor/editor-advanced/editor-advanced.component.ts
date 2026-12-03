@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal} from '@angular/core';
 import {HttpContext} from '@angular/common/http';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {FormGroup, ReactiveFormsModule} from '@angular/forms';
@@ -9,7 +9,7 @@ import {heroDocumentDuplicate, heroPlus, heroTrash} from '@ng-icons/heroicons/ou
 import {HlmButton} from '@spartan-ng/helm/button';
 import {HlmInput} from '@spartan-ng/helm/input';
 import {NativeSelectDirective} from '../../../../shared/component/native-select/native-select.directive';
-import {CarriedLoadType, ScoreMode, WodSummaryResponse} from '../../../../api/aldebaran/models/wod.model';
+import {CarriedLoadType, FormatProfile, ScoreMode, WodSummaryResponse} from '../../../../api/aldebaran/models/wod.model';
 import {WodService} from '../../../../api/aldebaran/services/wod.service';
 import {BYPASS_LOADER} from '../../../../core/interceptors/loading.interceptor';
 import {AdvancedForm, blockForm} from '../wod-editor.form';
@@ -41,8 +41,18 @@ export class EditorAdvancedComponent {
   readonly mainForm = input.required<FormGroup>();
   readonly massLabel = input('kg');
   readonly revision = input(0);
+  /** The format's profile: functions it does not take are not offered (null while it loads: all). */
+  readonly profile = input<FormatProfile | null>(null);
 
-  protected readonly switches: AdvancedSwitch[] = ['blocksOn', 'carriedOn', 'partitioned', 'timeGainOn', 'followsOn', 'scoreOn'];
+  private readonly allSwitches: AdvancedSwitch[] = ['blocksOn', 'carriedOn', 'partitioned', 'timeGainOn', 'followsOn', 'scoreOn'];
+  protected readonly switches = computed(() => {
+    const profile = this.profile();
+    if (!profile) return this.allSwitches;
+    return this.allSwitches.filter(name =>
+      (name !== 'blocksOn' && name !== 'timeGainOn' || profile.blocks)
+      && (name !== 'carriedOn' || profile.carriedLoad)
+      && (name !== 'partitioned' || profile.wodType === 'FOR_TIME'));
+  });
   protected readonly loadTypes: CarriedLoadType[] = ['VEST', 'BACKPACK'];
   protected readonly scoreModes: ScoreMode[] = ['NORMAL', 'SUM_OF_ROUND_TIMES'];
   protected readonly results = signal<WodSummaryResponse[]>([]);

@@ -194,7 +194,7 @@ class WodModelScoreIT extends BaseIntegrationTest {
         wod(
             """
             {"title": "18.2 E", "wodType": "FOR_TIME", "structure": "LADDER", "scoreType": "TIME",
-             "gymId": %d, "isPublic": false, "competition": false,
+             "repScheme": "1-2-3", "gymId": %d, "isPublic": false, "competition": false,
              "movements": [{"movementId": %d, "orderIndex": 1, "repsScheme": "1-2-3"}]}
             """
                 .formatted(GYM, pullUp.getId()));
@@ -202,7 +202,7 @@ class WodModelScoreIT extends BaseIntegrationTest {
         wod(
             """
             {"title": "18.2a E", "wodType": "FOR_LOAD", "structure": "MAX", "scoreType": "WEIGHT",
-             "gymId": %d, "isPublic": false, "competition": false,
+             "repMax": 1, "gymId": %d, "isPublic": false, "competition": false,
              "rules": {"followsWodId": %d, "followsSharedCap": true},
              "movements": [{"movementId": %d, "orderIndex": 1, "repsScheme": "1"}]}
             """

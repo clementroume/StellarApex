@@ -165,6 +165,19 @@ public class WodController {
   }
 
   /**
+   * The WOD as it would be saved, without saving it (the editor's preview): catalog names,
+   * equivalences, normalized lines, and the same format errors as a creation (400).
+   *
+   * @param request The WOD being written.
+   * @return The WOD as it reads, without id.
+   */
+  @PostMapping("/preview")
+  @PreAuthorize("isAuthenticated()")
+  public ResponseEntity<WodResponse> previewWod(@Valid @RequestBody WodRequest request) {
+    return ResponseEntity.ok(wodService.previewWod(request));
+  }
+
+  /**
    * Copies a readable WOD into a gym (WOD_WRITE there) or as a personal WOD, e.g. a public Open WOD
    * copied as a gym competition WOD. The copy is private and scored independently of its source.
    *

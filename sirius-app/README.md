@@ -111,8 +111,9 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   six tabs (WOD, Movements, Team, Scaled, Advanced, Preview), saved from any tab. WOD: two rows of chips, the
   category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its sub-category (For Time: Rounds, Once,
   Scheme, Chipper, Ladder; For Load: Sets, Scheme, Max, Complex...), with the usual score type (changeable) and only
-  the structure fields of the sub-category; no free rep scheme; title (generated when empty), family, notes and the
-  other texts folded. Movements: each line has a measure picked from the movement (run → distance, rower → calories,
+  the structure fields of the sub-category; no free rep scheme; title (generated when empty, and it keeps following
+  the format until written by hand), family (admins only), notes and the other texts folded. Every field follows
+  the format profile sent by Aldebaran (For Load › Max: no measure, reps, load or % RM). Movements: each line has a measure picked from the movement (run → distance, rower → calories,
   plank → time), the load / height its category needs, buy-in / cash-out lines, block and group, and folded options
   (women's reps, increments, cut-off, unbroken, bodyweight ratio, standard). Team: size, mode, composition, relay
   groups. Scaled: the official Scaled version and its format. Advanced: blocks, carried load (vest / backpack),

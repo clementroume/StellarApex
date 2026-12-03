@@ -37,16 +37,14 @@
     }
   } @else if (block().wod; as w) {
     <div class="flex flex-col gap-2">
-      @if (w.title) {
-        <p class="text-sm text-muted-foreground flex flex-wrap items-center gap-2">
-          <span class="font-semibold text-foreground">{{ w.title }}</span>
-          @if (block().borrowed) {
-            <span hlmBadge variant="outline">{{ 'SESSION.BORROWED' | translate }}</span>
-          }
-          <a [routerLink]="['/wods', w.id]" class="text-primary hover:underline">{{ 'SESSION.LEADERBOARD' | translate }}</a>
-        </p>
-      }
-      <app-wod-whiteboard [wod]="w"/>
+      <!-- The title goes on the whiteboard's format line ("Fran · For Time", lot E mockup v4) -->
+      <p class="text-sm text-muted-foreground flex flex-wrap items-center gap-2">
+        @if (block().borrowed) {
+          <span hlmBadge variant="outline">{{ 'SESSION.BORROWED' | translate }}</span>
+        }
+        <a [routerLink]="['/wods', w.id]" class="text-primary hover:underline">{{ 'SESSION.LEADERBOARD' | translate }}</a>
+      </p>
+      <app-wod-whiteboard [wod]="w" [heading]="w.title || null"/>
     </div>
 
     <section class="flex flex-col gap-3 border-t pt-4" [attr.aria-label]="'SCORE.TITLE' | translate">

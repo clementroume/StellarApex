@@ -2,7 +2,7 @@
   <div hlmTabs [tab]="tab()" (tabActivated)="tab.set($any($event))" class="gap-4">
     <!-- Mobile: icon above a short label; desktop: icon left of the full label. Red dot: a point to check. -->
     <div hlmTabsList class="grid h-auto w-full grid-cols-6 sticky top-0 z-10" [attr.aria-label]="'WOD.EDITOR.TABS_LABEL' | translate">
-      @for (t of tabs; track t) {
+      @for (t of visibleTabs(); track t) {
         <button type="button" [hlmTabsTrigger]="t" [id]="'editor-tab-' + t"
                 class="relative flex-col gap-0.5 px-1 py-1.5 text-xs md:flex-row md:gap-1.5 md:text-sm">
           <ng-icon [name]="tabIcons[t]" aria-hidden="true"/>
@@ -133,6 +133,14 @@
           <span class="text-sm font-medium">{{ (structure() === 'DEATH_BY' ? 'WOD.QUICK.DEATH_STEP' : 'WOD.QUICK.LADDER_STEP') | translate }}</span>
           <input type="number" min="1" inputmode="numeric" id="ladder-step" formControlName="ladderStep" hlmInput class="h-11 md:h-10"/>
         </label>
+      @if (allowsLadderEnd()) {
+        <!-- Last rung (Feeks climbs to 16); empty: open to the time cap -->
+        <label class="flex flex-col gap-1.5 w-32">
+          <span class="text-sm font-medium">{{ 'WOD.QUICK.LADDER_END' | translate }}</span>
+          <input type="number" min="1" inputmode="numeric" id="ladder-end" formControlName="ladderEnd" hlmInput class="h-11 md:h-10"
+                 [placeholder]="'WOD.QUICK.LADDER_END_OPEN' | translate"/>
+        </label>
+      }
     }
     @if (withSets()) {
       <label class="flex flex-col gap-1.5 flex-1 min-w-40">
@@ -177,7 +185,7 @@
   </p>
   @if (showScoreType()) {
     <select appNativeSelect id="quick-score-type" formControlName="scoreType" [attr.aria-label]="'WOD.FIELDS.SCORE_TYPE' | translate">
-      @for (t of scoreTypes; track t) {
+      @for (t of scoreChoices(); track t) {
         <option [value]="t">{{ 'WOD.SCORE_TYPES.' + t | translate }}</option>
       }
     </select>
@@ -189,15 +197,18 @@
            [placeholder]="generatedTitle()"/>
   </label>
 
-      <label class="flex flex-col gap-1.5 self-start">
-        <span class="text-sm font-medium">{{ 'WOD.FIELDS.CATEGORY' | translate }}</span>
-        <select appNativeSelect formControlName="family" id="editor-family" class="h-10 w-56">
-          <option [ngValue]="null">–</option>
-          @for (f of families(); track f) {
-            <option [ngValue]="f">{{ 'WOD.CATEGORIES.' + f | translate }}</option>
-          }
-        </select>
-      </label>
+      <!-- The family (Girls, Hero, Open...) is given by an admin to catalog WODs (D200) -->
+      @if (isAdmin()) {
+        <label class="flex flex-col gap-1.5 self-start">
+          <span class="text-sm font-medium">{{ 'WOD.FIELDS.CATEGORY' | translate }}</span>
+          <select appNativeSelect formControlName="family" id="editor-family" class="h-10 w-56">
+            <option [ngValue]="null">–</option>
+            @for (f of families(); track f) {
+              <option [ngValue]="f">{{ 'WOD.CATEGORIES.' + f | translate }}</option>
+            }
+          </select>
+        </label>
+      }
       <ng-content select="[publication]"/>
       <label class="flex flex-col gap-1.5">
         <span class="text-sm font-medium">{{ 'WOD.QUICK.NOTES' | translate }} ({{ primaryLang().toUpperCase() }})</span>
@@ -267,14 +278,16 @@
         </div>
 
         <div class="flex flex-wrap items-end gap-2">
-          <label class="flex flex-col gap-1">
-            <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.MEASURE' | translate }}</span>
-            <select appNativeSelect formControlName="measure" class="measure-select h-10 w-32">
-              @for (m of measures; track m) {
-                <option [value]="m">{{ 'WOD.QUICK.MEASURES.' + m | translate }}</option>
-              }
-            </select>
-          </label>
+          @if (measureChoices().length > 1) {
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.MEASURE' | translate }}</span>
+              <select appNativeSelect formControlName="measure" class="measure-select h-10 w-32">
+                @for (m of measureChoices(); track m) {
+                  <option [value]="m">{{ 'WOD.QUICK.MEASURES.' + m | translate }}</option>
+                }
+              </select>
+            </label>
+          }
           @switch (measureOfRow(i)) {
             @case ('REPS') {
               @if (showReps(i)) {
@@ -363,7 +376,7 @@
               }
             }
           }
-          @if (category() === 'FOR_LOAD') {
+          @if (allowsPercent()) {
             <!-- Load as a percentage of each athlete's 1RM (base version of the movement), shown with their load -->
             <label class="flex flex-col gap-1">
               <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.PERCENT' | translate }}</span>
@@ -418,12 +431,13 @@
                                 (toggled)="toggleVariant(i, field, $event)"/>
           }
         }
-        <app-line-options [group]="rulesOf(i)" [team]="teamOn()" [carriedSome]="carriedSome()" [revision]="revision()"/>
+        <app-line-options [group]="rulesOf(i)" [team]="teamOn()" [carriedSome]="carriedSome()" [profile]="profile()"
+                          [revision]="revision()"/>
       </li>
     }
   </ol>
   <div class="flex flex-wrap items-center gap-4">
-    <button type="button" hlmBtn variant="outline" class="h-11" id="add-movement" (click)="addRow()">
+    <button type="button" hlmBtn variant="outline" class="h-11" id="add-movement" (click)="addRow()" [disabled]="!canAddRow()">
       <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'WOD.ACTIONS.ADD_MOVEMENT' | translate }}
     </button>
     @if (withSegments()) {
@@ -491,7 +505,8 @@
     </div>
 
     <div [hlmTabsContent]="'advanced'">
-      <app-editor-advanced [group]="form.controls.advanced" [mainForm]="form" [massLabel]="massLabel()" [revision]="revision()"/>
+      <app-editor-advanced [group]="form.controls.advanced" [mainForm]="form" [massLabel]="massLabel()" [profile]="profile()"
+                           [revision]="revision()"/>
     </div>
 
     <!-- Preview: the points to check first (never blocking), then the whiteboard as athletes will see it -->
@@ -508,6 +523,9 @@
             </p>
           }
         </div>
+      }
+      @if (refusal(); as reason) {
+        <p class="rounded-xl border border-destructive p-3 text-sm text-destructive" id="editor-refusal" role="alert">{{ reason }}</p>
       }
       <p class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.PREVIEW_HINT' | translate }}</p>
       @if (tab() === 'preview') {

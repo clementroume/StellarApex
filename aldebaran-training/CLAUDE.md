@@ -49,6 +49,9 @@ anywhere else.
   comments from non-moderators.
 - Team scores (`ScoreTeam`, `ScoreService.teammatesOf` / `formTeam`): one row per member, kept in
   sync on update; team WOD leaderboards go through the in-memory path keyed by team.
+- WOD format profiles: `service/FormatProfiles` (pure) checks every WOD write after `checkRecordFields` and feeds
+  `WodReferenceData.formatProfiles`; a new field or format gets its profile there (and the test `demoProgramsFit`).
+  `POST /wods/preview` = `WodService.previewWod` (built, never saved). Family `category`: admin only (D200).
 - Score ordering lives once in `service/ScoreRanking` (PR, compare, leaderboard sort; `Score.tier()` = RX >
   official Scaled > free Scaled); score/WOD consistency in `ScoreService.normalizeAndCheck` (`InvalidScoreException` → 400).
 - Score entry (lot S, `docs-private/roadmap/lots-passation-saisie-scores.md` D140-D154): levels RX / SCALED only;

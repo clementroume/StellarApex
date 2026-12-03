@@ -15,4 +15,6 @@ public record WodReferenceData(
     // --- Units ---
     Map<String, List<String>> unitGroups,
     // --- Real sizes of the weighted implements (D155) ---
-    ImplementSizes implementSizes) {}
+    ImplementSizes implementSizes,
+    // --- What makes sense in each format, keyed FOR_TIME:ROUNDS (lot E, phase 5 bis) ---
+    Map<String, FormatProfile> formatProfiles) {}

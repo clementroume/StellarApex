@@ -1,7 +1,7 @@
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, output, signal} from '@angular/core';
-import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
-import {HttpContext} from '@angular/common/http';
-import {catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap} from 'rxjs';
+import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, OnInit, output, signal} from '@angular/core';
+import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
+import {HttpContext, HttpErrorResponse} from '@angular/common/http';
+import {catchError, combineLatest, debounceTime, distinctUntilChanged, filter, map, of, switchMap, tap} from 'rxjs';
 import {FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {NgIcon, provideIcons} from '@ng-icons/core';
@@ -40,12 +40,15 @@ import {
   PositionValue,
   TeamSplit,
   WodRules,
+  FormatProfile,
   WodSegment,
   ComponentTechnique,
   ImplementSizes
 } from '../../../api/aldebaran/models/wod.model';
 import {ScaledLineComponent, ScaledLineForm, scaledLineGroup, scaledLineRequest} from '../scaled-line/scaled-line.component';
 import {UnitService} from '../../../core/services/unit.service';
+import {AccessService} from '../../../core/services/access.service';
+import {allows, fitProfile, measuresOf, profileOf} from './format-profile';
 import {MovementComboboxComponent, usualNameOf} from '../../../shared/component/movement-combobox/movement-combobox.component';
 import {toggleVariant, VariantPickerComponent} from '../../../shared/component/variant-picker/variant-picker.component';
 import {NativeSelectDirective} from '../../../shared/component/native-select/native-select.directive';
@@ -158,6 +161,7 @@ export class WodEditorComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly balanceService = inject(BalanceService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly accessService = inject(AccessService);
 
   // --- STATE (SIGNALS & VARIABLES) ---
   /** WOD to edit (a block's own WOD), or null for a new one. */
@@ -189,8 +193,13 @@ export class WodEditorComponent implements OnInit {
   readonly tab = signal<EditorTab>('wod');
   /** Bumped on every form change: the child tabs are OnPush and read the form. */
   protected readonly revision = signal(0);
-  /** WOD families (Girls, Hero, Open...), from Aldebaran's reference data. */
+  /** WOD families (Girls, Hero, Open...), from Aldebaran's reference data: the admin's (catalog WODs, D200). */
   protected readonly families = signal<string[]>([]);
+  protected readonly isAdmin = this.accessService.isAdmin;
+  /** What makes sense in each format (Aldebaran's format profiles, lot E phase 5 bis). */
+  private readonly profiles = signal<Record<string, FormatProfile> | null>(null);
+  /** The title still follows the format and the movements until the writer types one (an empty field). */
+  private pendingAutoTitle: string | null = null;
   /** Per line: true when the weekly balance cannot read its text (D121, warning only). */
   private readonly unreadable = signal<boolean[]>([]);
   /** WOD rules the editor does not show, kept as they were. */
@@ -228,6 +237,7 @@ export class WodEditorComponent implements OnInit {
     ladder: new FormControl<string>('21-15-9', {nonNullable: true, validators: Validators.maxLength(50)}),
     ladderStart: new FormControl<number | null>(3, Validators.min(1)),
     ladderStep: new FormControl<number | null>(3, Validators.min(1)),
+    ladderEnd: new FormControl<number | null>(null, Validators.min(1)),
     // Strength / skill sets ("5x5", "5-5-3-3-1", or free text)
     sets: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(50)}),
     carriedLoad: new FormControl<number | null>(null, Validators.min(0)),
@@ -282,8 +292,15 @@ export class WodEditorComponent implements OnInit {
     });
   });
   protected readonly warnedTabs = computed(() => new Set(this.warnings().map(w => w.tab)));
-  /** The WOD as written, for the preview whiteboard (movement names from the catalogue). */
+  /** The WOD as Aldebaran reads it (catalogue names, normalized lines), fetched while the preview tab is shown. */
+  protected readonly served = signal<WodResponse | null>(null);
+  /** Why Aldebaran refuses the WOD as written (format rule), shown in the preview; the save would fail the same way. */
+  protected readonly refusal = signal<string | null>(null);
+  private readonly previewTrigger = combineLatest([toObservable(this.tab), toObservable(this.revision)]);
+  /** The WOD as written, for the preview whiteboard: Aldebaran's reading, else the local one while it loads. */
   readonly preview = computed<WodResponse>(() => {
+    const served = this.served();
+    if (served) return served;
     this.value();
     this.movements();
     this.details();
@@ -299,9 +316,34 @@ export class WodEditorComponent implements OnInit {
   protected readonly structures = computed(() => STRUCTURES[this.category()]);
   /** "FOR_TIME:ROUNDS": one key for the template switches. */
   protected readonly format = computed(() => `${this.category()}:${this.structure()}`);
-  protected readonly timed = computed(() => timed(this.category(), this.structure()));
+  /** The profile of the chosen format: the fields, measures, loads and options that make sense. */
+  readonly profile = computed(() => profileOf(this.profiles(), this.category(), this.structure()));
+  protected readonly timed = computed(() => {
+    const profile = this.profile();
+    return profile ? allows(profile, 'TIME_CAP') : timed(this.category(), this.structure());
+  });
+  /** Score types of the format, its default first. */
+  protected readonly scoreChoices = computed(() => this.profile()?.scoreTypes ?? this.scoreTypes);
+  /** Measures a line may use in the format (a Tabata line is a max, an N RM line has none to pick). */
+  protected readonly measureChoices = computed(() => measuresOf(this.profile(), this.measures));
+  protected readonly allowsLoad = computed(() => this.profile()?.loads.includes('FIXED') ?? true);
+  protected readonly allowsPercent = computed(() => this.profile()?.loads.includes('PERCENT') ?? this.category() === 'FOR_LOAD');
+  protected readonly allowsLadderEnd = computed(() => allows(this.profile(), 'LADDER_END') && this.usesStartStep()
+    && this.structure() !== 'DEATH_BY');
+  /** Lines may be added up to the format's limit (a Death by takes two movements at most). */
+  protected readonly canAddRow = computed(() => {
+    this.value();
+    const max = this.profile()?.maxLines;
+    return max == null || this.form.controls.rows.length < max;
+  });
+  protected readonly visibleTabs = computed(() => this.profile()?.team === false
+    ? this.tabs.filter(t => t !== 'team') : this.tabs);
   protected readonly withVest = computed(() => this.value().advanced?.carriedOn === true);
-  protected readonly withSegments = computed(() => withSegments(this.category(), this.structure()));
+  protected readonly withSegments = computed(() => {
+    const profile = this.profile();
+    return profile ? profile.segments
+      : withSegments(this.category(), this.structure());
+  });
   protected readonly withSets = computed(() => withSets(this.category()));
   protected readonly setsHints = computed(() => this.withSets() ? SETS_HINTS[this.structure()] ?? [] : []);
   protected readonly parsedSets = computed(() => this.withSets() ? parseSets(this.value().sets ?? '') : null);
@@ -327,6 +369,26 @@ export class WodEditorComponent implements OnInit {
     return this.generateTitle();
   });
 
+  constructor() {
+    // Profiles arrive after the form: the score type and the line measures follow them once known
+    effect(() => {
+      const profile = this.profile();
+      if (!profile) return;
+      const score = this.form.controls.scoreType;
+      if (!profile.scoreTypes.includes(score.value)) score.setValue(profile.scoreTypes[0]);
+      this.fitRowMeasures();
+    });
+    // A saved title that is the generated one stays generated: it follows the format and movements again
+    effect(() => {
+      this.movements();
+      this.usualNames();
+      const pending = this.pendingAutoTitle;
+      if (pending == null || this.movements().length === 0) return;
+      if (pending === this.generateTitle()) this.form.controls.title.setValue('');
+      this.pendingAutoTitle = null;
+    });
+  }
+
   // --- LIFECYCLE ---
   ngOnInit(): void {
     this.movementService.getMovements().subscribe(list =>
@@ -337,10 +399,12 @@ export class WodEditorComponent implements OnInit {
       next: reference => {
         this.sizes.set(reference.implementSizes ?? null);
         this.families.set(reference.categories ?? []);
+        this.profiles.set(reference.formatProfiles ?? null);
       },
       error: () => {}
     });
     this.watchLineTexts();
+    this.watchPreview();
     const initial = this.initial();
     if (initial) {
       this.fill(initial);
@@ -505,19 +569,19 @@ export class WodEditorComponent implements OnInit {
 
   /** The reps field of a line: only for a reps measure when the structure does not give them. */
   showReps(index: number): boolean {
-    return this.measureOfRow(index) === 'REPS' && !this.sharedReps();
+    return this.measureOfRow(index) === 'REPS' && !this.sharedReps() && (this.profile()?.lineReps ?? 'LINE') === 'LINE';
   }
 
   /** Extra measures shown on a row: the usual ones of its movement, those filled, or all when unfolded. */
   extrasOf(index: number): Extra[] {
     const row = this.form.controls.rows.at(index).getRawValue();
-    if (this.expanded().has(index)) return ALL_EXTRAS;
+    if (this.expanded().has(index)) return ALL_EXTRAS.filter(m => m !== 'LOAD' || this.allowsLoad());
     const movement = this.movements().find(m => m.id === row.movementId);
     const filled: Extra[] = [];
     if (row.weight != null || row.weightFemale != null) filled.push('LOAD');
     if (row.height != null || row.heightFemale != null) filled.push('HEIGHT');
     const shown = new Set([...defaultExtras(movement?.category, movement?.name), ...filled]);
-    return ALL_EXTRAS.filter(m => shown.has(m));
+    return ALL_EXTRAS.filter(m => shown.has(m) && (m !== 'LOAD' || this.allowsLoad()));
   }
 
   /** Standard weights of the row's kettlebell or dumbbell in the user's unit, or null for a free load. */
@@ -649,6 +713,27 @@ export class WodEditorComponent implements OnInit {
    * Asks Aldebaran which line texts the weekly balance cannot read (D121: repetitions for strength, a Death by
    * ladder): a warning in the preview, never a block. Blank texts are not asked; a failed check warns nothing.
    */
+  private watchPreview(): void {
+    this.previewTrigger.pipe(
+      filter(([tab]) => tab === 'preview'),
+      map(() => this.buildRequest()),
+      distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+      debounceTime(300),
+      switchMap(request => !request.movements.length || request.movements.some(m => m.movementId == null)
+        ? of({wod: null, refusal: null})
+        : this.wodService.previewWod(request, new HttpContext().set(BYPASS_LOADER, true)).pipe(
+        map(wod => ({wod, refusal: null as string | null})),
+        catchError((error: HttpErrorResponse) => of({
+          wod: null,
+          refusal: error.status === 400 ? (error.error?.detail ?? error.message) : null
+        })))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(({wod, refusal}) => {
+      this.served.set(wod);
+      this.refusal.set(refusal);
+    });
+  }
+
   private watchLineTexts(): void {
     this.form.valueChanges.pipe(
       tap(() => this.revision.update(n => n + 1)),
@@ -713,10 +798,13 @@ export class WodEditorComponent implements OnInit {
       groups: team && v.team.relayGroups && v.team.groups.length > 0,
       carriedSome: v.advanced.carriedOn && !v.advanced.carriedLoadAllLines
     };
+    // For Load › Max: "5RM" gives each line its N (a total of maxes when several lines)
+    const rmN = category === 'FOR_LOAD' && structure === 'MAX' ? /^\s*(\d+)\s*RM\s*$/i.exec(v.sets)?.[1] : undefined;
     const movements: WodMovementRequest[] = v.rows.map((r, i) => {
       const measure = r.measure;
       let repsScheme: string | undefined;
       if (measure === 'MAX') repsScheme = 'max';
+      else if (rmN) repsScheme = rmN;
       else if (measure === 'REPS') {
         if (values) repsScheme = values.join('-');
         else if (sets) repsScheme = sets.reps;
@@ -747,8 +835,8 @@ export class WodEditorComponent implements OnInit {
         segment: segments ? r.segment : 'MAIN',
         teamSplit: team ? r.teamSplit : 'TOTAL',
         complexGroup: complex ? r.kept.complexGroup ?? 1 : null,
-        percentOfRm: category === 'FOR_LOAD' ? r.percentOfRm ?? null : null,
-        rmReps: category === 'FOR_LOAD' && r.percentOfRm != null ? r.rmReps ?? 1 : null,
+        percentOfRm: r.percentOfRm ?? null,
+        rmReps: r.percentOfRm != null ? r.rmReps ?? 1 : null,
         // The line in the official Scaled version, in the line's units
         scaled: this.withScaled()
           ? scaledLineRequest(this.form.controls.rows.at(i).controls.scaled,
@@ -765,7 +853,10 @@ export class WodEditorComponent implements OnInit {
     const emom = category === 'EMOM';
     const tabata = category === 'TABATA';
     const intervals = emom && structure === 'INTERVALS';
-    return {
+    const rules = wodRulesRequest(this.keptRules, this.form.controls.team, this.form.controls.scaledFormat,
+      this.withScaled(), this.form.controls.advanced);
+    rules.ladderEnd = startStep && structure !== 'DEATH_BY' ? v.ladderEnd : null;
+    return fitProfile({
       title: v.title.trim() || this.generateTitle(),
       wodType: category,
       structure,
@@ -799,18 +890,29 @@ export class WodEditorComponent implements OnInit {
       carriedLoadUnit: vest ? this.vestUnit() ?? this.unitService.massUnit() : null,
       teamSize: team ? v.team.size : null,
       teamMode: team ? v.team.mode : null,
-      rules: wodRulesRequest(this.keptRules, this.form.controls.team, this.form.controls.scaledFormat, this.withScaled(),
-        this.form.controls.advanced),
+      rules,
       blocks: blocksRequest(this.form.controls.advanced),
       teamGroups: teamGroupsRequest(this.form.controls.team),
       movements
-    };
+    }, this.profile());
   }
 
   /** The score type follows the category and sub-category. */
   private refreshScoreType(): void {
     const v = this.form.getRawValue();
-    this.form.controls.scoreType.setValue(scoreTypeOf(v.category, v.structure));
+    const usual = scoreTypeOf(v.category, v.structure);
+    const choices = profileOf(this.profiles(), v.category, v.structure)?.scoreTypes;
+    this.form.controls.scoreType.setValue(!choices || choices.includes(usual) ? usual : choices[0]);
+    this.fitRowMeasures();
+  }
+
+  /** A line whose measure the format does not take gets the format's first measure (a Tabata line becomes a max). */
+  private fitRowMeasures(): void {
+    const choices = measuresOf(this.profile(), this.measures);
+    if (choices.length === 0) return;
+    for (const row of this.form.controls.rows.controls) {
+      if (!choices.includes(row.controls.measure.value)) row.controls.measure.setValue(choices[0]);
+    }
   }
 
   /** Reps of one AMRAP round when every line of the rounds has a whole number of reps or calories (Cindy: 30). */
@@ -904,6 +1006,7 @@ export class WodEditorComponent implements OnInit {
       ladder: usesValues ? wod.repScheme ?? '' : '21-15-9',
       ladderStart: wod.ladderStart ?? (structure === 'DEATH_BY' ? 1 : 3),
       ladderStep: wod.ladderStep ?? (structure === 'DEATH_BY' ? 1 : 3),
+      ladderEnd: wod.rules?.ladderEnd ?? null,
       sets: withSets(category) ? wod.repScheme ?? '' : '',
       carriedLoad: wod.carriedLoad ?? null,
       carriedLoadFemale: wod.carriedLoadFemale ?? null,
@@ -914,6 +1017,7 @@ export class WodEditorComponent implements OnInit {
       tiebreakFr: wod.tiebreakFr ?? '', tiebreakEn: wod.tiebreakEn ?? ''
     });
     this.keptRules = {...(wod.rules ?? {})};
+    this.pendingAutoTitle = wod.title ?? null;
     this.kept = {isPublic: wod.isPublic, competition: wod.competition, gymId: wod.gymId, authorId: wod.authorId,
       repMax: wod.repMax ?? null};
     this.form.setControl('team', teamForm(wod));

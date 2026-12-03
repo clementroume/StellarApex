@@ -302,7 +302,7 @@ class WodControllerIT extends BaseIntegrationTest {
   }
 
   @Test
-  @DisplayName("POST/PUT /wods: the category is saved with the format and can be cleared")
+  @DisplayName("POST/PUT /wods: the family is the admin's: saved and cleared by an admin, kept from a coach")
   void testWodCategory_SavedAndCleared() throws Exception {
     WodMovementRequest movement =
         new WodMovementRequest(
@@ -320,7 +320,7 @@ class WodControllerIT extends BaseIntegrationTest {
                 post("/aldebaran/wods")
                     .with(csrf())
                     .header("X-Auth-User-Id", "20")
-                    .header("X-Auth-User-Role", "USER")
+                    .header("X-Auth-User-Role", "ADMIN")
                     .header("X-Auth-Memberships", "101:COACH:WOD_WRITE")
                     .header("X-Internal-Secret", "test-internal-secret")
                     .contentType(MediaType.APPLICATION_JSON)
@@ -354,6 +354,32 @@ class WodControllerIT extends BaseIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(uncategorized)))
         .andExpect(status().isOk())
+        .andExpect(jsonPath("$.category").value("GIRLS"));
+    mockMvc
+        .perform(
+            put("/aldebaran/wods/" + id)
+                .with(csrf())
+                .header("X-Auth-User-Id", "20")
+                .header("X-Auth-User-Role", "ADMIN")
+                .header("X-Auth-Memberships", "101:COACH:WOD_WRITE")
+                .header("X-Internal-Secret", "test-internal-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(uncategorized)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.category").isEmpty());
+
+    // A coach cannot give a family to a new WOD
+    mockMvc
+        .perform(
+            post("/aldebaran/wods")
+                .with(csrf())
+                .header("X-Auth-User-Id", "20")
+                .header("X-Auth-User-Role", "USER")
+                .header("X-Auth-Memberships", "101:COACH:WOD_WRITE")
+                .header("X-Internal-Secret", "test-internal-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(girls)))
+        .andExpect(status().isCreated())
         .andExpect(jsonPath("$.category").isEmpty());
   }
 
@@ -428,6 +454,55 @@ class WodControllerIT extends BaseIntegrationTest {
                 .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.movements", hasSize(1)));
+  }
+
+  @Test
+  @DisplayName("POST /wods/preview: the WOD as it reads, never saved, with the creation's format errors")
+  void testPreviewWod_NotSavedAndChecked() throws Exception {
+    long before = wodRepository.count();
+    WodRequest request = previewRequest(Wod.WodStructure.SINGLE);
+    // No membership of gym 101: the preview checks the format, not the WOD's place
+    mockMvc
+        .perform(
+            post("/aldebaran/wods/preview")
+                .with(csrf())
+                .header("X-Auth-User-Id", "30")
+                .header("X-Auth-User-Role", "USER")
+                .header("X-Internal-Secret", "test-internal-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").doesNotExist())
+        .andExpect(jsonPath("$.title").value("Preview"))
+        .andExpect(jsonPath("$.movements[0].movement.name").value("Pull-up"));
+    org.assertj.core.api.Assertions.assertThat(wodRepository.count()).isEqualTo(before);
+
+    mockMvc
+        .perform(
+            post("/aldebaran/wods/preview")
+                .with(csrf())
+                .header("X-Auth-User-Id", "30")
+                .header("X-Auth-User-Role", "USER")
+                .header("X-Internal-Secret", "test-internal-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(previewRequest(Wod.WodStructure.SETS))))
+        .andExpect(status().isBadRequest());
+  }
+
+  private WodRequest previewRequest(Wod.WodStructure structure) {
+    return new WodRequest(
+        "Preview", WodType.FOR_TIME, null, ScoreType.TIME, null, 101L, false, false, "Desc",
+        null, null, null, null, null, 600, null, null, null, "50",
+        List.of(
+            new WodMovementRequest(
+                pullUp.getId(),
+                1,
+                "50",
+                null, null, null, null, null, null, null, null, null, null, null, null,
+                null,
+                null,
+                null, null)),
+        null, null, null, null, null, null, null, null, structure, null, null, null);
   }
 
   @Test
@@ -533,7 +608,7 @@ class WodControllerIT extends BaseIntegrationTest {
   void testCreateWod_StructureAndSegments() throws Exception {
     String body =
         """
-        {"title": "Murph", "wodType": "FOR_TIME", "structure": "CHIPPER", "scoreType": "TIME", "isPublic": false,
+        {"title": "Murph", "wodType": "FOR_TIME", "structure": "ROUNDS", "scoreType": "TIME", "isPublic": false,
          "competition": false, "authorId": 20,
          "rounds": 20, "restSeconds": 0, "carriedLoad": 20, "carriedLoadFemale": 14,
          "carriedLoadUnit": "LBS",
@@ -555,7 +630,7 @@ class WodControllerIT extends BaseIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body))
         .andExpect(status().isCreated())
-        .andExpect(jsonPath("$.structure").value("CHIPPER"))
+        .andExpect(jsonPath("$.structure").value("ROUNDS"))
         .andExpect(jsonPath("$.rounds").value(20))
         .andExpect(jsonPath("$.carriedLoad").value(20.0))
         .andExpect(jsonPath("$.carriedLoadUnit").value("LBS"))

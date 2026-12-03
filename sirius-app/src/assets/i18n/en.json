@@ -921,7 +921,9 @@
       "ADD_BUY_IN": "Add a buy-in",
       "ADD_CASH_OUT": "Add a cash-out",
       "SEGMENT": "Part of the WOD",
-      "PERCENT": "% of 1RM"
+      "PERCENT": "% of 1RM",
+      "LADDER_END": "Last rung",
+      "LADDER_END_OPEN": "open"
     },
     "CATALOGUE_SUBTITLE": "The reference WODs: Girls, Hero, benchmarks, Open… Program them in a session of your box.",
     "SEGMENTS": {

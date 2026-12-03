@@ -84,6 +84,11 @@ export class WodService {
     return this.http.post<WodResponse>(this.buildUrl(), request);
   }
 
+  /** The WOD as Aldebaran would save it (catalogue names, normalized lines), without saving: the editor's preview. */
+  previewWod(request: WodRequest, context?: HttpContext): Observable<WodResponse> {
+    return this.http.post<WodResponse>(this.buildUrl('/preview'), request, {context});
+  }
+
   copyWod(id: number, request: WodCopyRequest): Observable<WodResponse> {
     return this.http.post<WodResponse>(this.buildUrl(`/${id}/copy`), request);
   }

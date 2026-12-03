@@ -289,7 +289,18 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   private, owned by the caller, keeps `sourceWodId` and has its own scores and leaderboard.
 * `POST /`, `PUT /{id}`, `DELETE /{id}`: manage a WOD (rules above). A session WOD answers 400
   (edited through its session); a WOD borrowed by a session block cannot be deleted (409).
-* `GET /reference-data`: WOD formats, categories, score types and unit groups.
+* `GET /reference-data`: WOD formats, categories, score types and unit groups, and `formatProfiles` (below).
+* `POST /preview` (any signed-in user): builds the WOD of a `WodRequest` without saving it (the editor's preview,
+  same checks and 400 as a write, minus the catalog code, competition and team member checks).
+* **Format profiles** (lot E, phase 5 bis): one profile per format and sub-category (`service/FormatProfiles`, pure,
+  20 profiles keyed `FOR_TIME:ROUNDS`) says which score types, structure fields (`FormatField`), line quantities
+  (`LineQuantity`), loads (`LineLoad`: fixed, % RM, bodyweight), team, buy-in / cash-out, vest, blocks, cut-offs and
+  how many lines the format takes; every write is checked (400 `error.wod.format.*`) and Sirius shows only those
+  fields. For Load › Max = one N RM test (`repMax`, score WEIGHT) or a total of maxes (CrossFit Total, score LOAD),
+  never a load, % RM or sets on the line. Stored conventions stay accepted (a line copying the WOD scheme, a free
+  `repScheme` label, a WOD without sub-category). `rules.ladderEnd` (V14) = last rung of an ascending ladder.
+* **Family** (`category`, D200): set by an admin only; a non-admin's value is dropped on create (kept on a copy)
+  and the stored one kept on update.
 * `repMax` (former V18): N of an "N RM" test, only on an individual For Load WOD with one movement (400
   otherwise). Per line, `percentOfRm` (0-150) and `rmReps` (default 1 with a percentage, dropped
   without): the load as a percentage of the athlete's RM of the base version of the movement.

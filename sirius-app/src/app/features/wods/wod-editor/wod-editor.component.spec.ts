@@ -1,8 +1,11 @@
+import {Component, input} from '@angular/core';
+import {WodWhiteboardComponent} from '../wod-whiteboard/wod-whiteboard.component';
+import {HttpErrorResponse} from '@angular/common/http';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {signal} from '@angular/core';
 import {provideTranslateService} from '@ngx-translate/core';
 import {provideIcons} from '@ng-icons/core';
-import {of} from 'rxjs';
+import {of, throwError} from 'rxjs';
 import {vi} from 'vitest';
 import {WodEditorComponent} from './wod-editor.component';
 import {APP_ICONS} from '../../../app.config';
@@ -12,6 +15,13 @@ import {UnitService} from '../../../core/services/unit.service';
 import {BalanceService} from '../../../api/aldebaran/services/balance.service';
 import {WodRequest, WodResponse} from '../../../api/aldebaran/models/wod.model';
 import {blockForm, teamGroupForm} from './wod-editor.form';
+import {PROFILES} from './format-profiles.testing';
+
+/** The whiteboard has its own spec: the editor only hands it the WOD to show. */
+@Component({selector: 'app-wod-whiteboard', template: ''})
+class FakeWhiteboardComponent {
+  readonly wod = input<unknown>();
+}
 
 describe('WodEditorComponent', () => {
   let fixture: ComponentFixture<WodEditorComponent>;
@@ -42,6 +52,7 @@ describe('WodEditorComponent', () => {
       of({id, name: 'M' + id, equipment: id === 2 ? ['PULL_UP_BAR', 'RINGS'] : id === 8 ? ['KETTLEBELL'] : id === 9 ? ['BOX'] : [], techniques: id === 2 ? ['KIPPING', 'STRICT'] : []}))
   };
 
+  const previewWod = vi.fn();
   const readableTexts = vi.fn().mockImplementation((check: {texts: string[]}) => of(check.texts.map(t => t !== 'abc')));
   const init = (inputs: Record<string, unknown> = {}) => {
     fixture = TestBed.createComponent(WodEditorComponent);
@@ -59,7 +70,7 @@ describe('WodEditorComponent', () => {
         {provide: WodService, useValue: {getReferenceData: () => of({implementSizes: {
           kettlebellKg: [4, 6, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48], kettlebellLb: [9, 13, 18, 26, 35, 44, 53, 62, 70, 80, 88, 106],
           dumbbellKg: [2.5, 5, 7.5, 10], dumbbellLb: [5, 10, 15], medballKg: [3, 4, 6, 9], medballLb: [6, 10, 14, 20],
-          boxCm: [51, 61, 76], boxIn: [20, 24, 30]}, categories: ['GIRLS', 'HERO']}), getWod: () => of({title: '18.2'})}},
+          boxCm: [51, 61, 76], boxIn: [20, 24, 30]}, categories: ['GIRLS', 'HERO']}), getWod: () => of({title: '18.2'}), previewWod}},
         {provide: BalanceService, useValue: {readableTexts}},
         {provide: UnitService, useValue: {unitSystem: signal('METRIC'), massUnit: signal('KG')}}]
     }).compileComponents();
@@ -113,8 +124,9 @@ describe('WodEditorComponent', () => {
     component.form.controls.rows.at(0).patchValue({percentOfRm: 80});
     expect(component.buildRequest().movements[0]).toMatchObject({sets: 5, repsScheme: '3', percentOfRm: 80, rmReps: 1});
 
-    component.setCategory('AMRAP');
-    expect(component.buildRequest().movements[0]).toMatchObject({percentOfRm: null, rmReps: null});
+    // A strength EMOM also prescribes a percentage (lot E format profiles); For Load › Max prescribes none
+    component.setCategory('EMOM');
+    expect(component.buildRequest().movements[0]).toMatchObject({percentOfRm: 80, rmReps: 1});
 
     const saved = {
       id: 31, title: 'Squat', wodType: 'FOR_LOAD', structure: 'SETS', scoreType: 'WEIGHT', isPublic: false, competition: false,
@@ -264,7 +276,9 @@ describe('WodEditorComponent', () => {
       movements: [{id: 1, orderIndex: 1, movement: {id: 3, name: 'Back Squat'}, repsScheme: '5', sets: 5, weight: 100, weightUnit: 'KG'}]
     } as unknown as WodResponse;
     init({initial: saved});
-    expect(component.form.getRawValue()).toMatchObject({category: 'FOR_LOAD', structure: 'SETS', sets: '5x5', title: 'Back Squat 5x5'});
+    // The saved title is the generated one: it stays generated (an empty field following the format)
+    expect(component.form.getRawValue()).toMatchObject({category: 'FOR_LOAD', structure: 'SETS', sets: '5x5', title: ''});
+    expect(component.buildRequest().title).toBe('Back Squat 5x5');
     expect(component.form.controls.rows.at(0).getRawValue()).toMatchObject({movementId: 3, weight: 100, reps: ''});
   });
 
@@ -491,5 +505,62 @@ describe('WodEditorComponent', () => {
     component.rulesOf(0).patchValue({scaledOnly: true});
     const preview = component.preview();
     expect(preview.movements[0]).toMatchObject({movement: {id: 2, name: 'Pull-up'}, rules: {scaledOnly: true}});
+  });
+
+  it('should preview what Aldebaran reads (usual names), and show its refusal', async () => {
+    TestBed.overrideComponent(WodEditorComponent, {remove: {imports: [WodWhiteboardComponent]}, add: {imports: [FakeWhiteboardComponent]}});
+    vi.useFakeTimers();
+    try {
+      init();
+      pick(0, 2);
+      previewWod.mockReturnValueOnce(of({title: 'Served', movements: [{id: 1, orderIndex: 1, movement: {id: 2, name: 'Pull-up'},
+        display: {usualNameEn: 'Back Squat'}}]}));
+      component.tab.set('preview');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(400);
+      expect(previewWod).toHaveBeenCalledTimes(1);
+      expect(component.preview().title).toBe('Served');
+
+      previewWod.mockReturnValueOnce(throwError(() => new HttpErrorResponse({status: 400, error: {detail: 'Une seule ligne'}})));
+      component.form.patchValue({title: 'Other'});
+      fixture.detectChanges();
+      vi.advanceTimersByTime(400);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('#editor-refusal')?.textContent).toContain('Une seule ligne');
+      expect(component.preview().title).toBe('Other');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('should offer only what the format takes (profiles of Aldebaran): an N RM line has no measure nor load', () => {
+    init();
+    (component as unknown as {profiles: {set: (p: unknown) => void}}).profiles.set(PROFILES);
+    component.setCategory('FOR_LOAD');
+    component.setStructure('MAX');
+    component.setSets('5RM');
+    pick(0, 3);
+    component.form.controls.rows.at(0).patchValue({weight: 100, percentOfRm: 80});
+    fixture.detectChanges();
+    const row = fixture.nativeElement.querySelector('#editor-rows li, ol li') as HTMLElement;
+    expect(row.querySelector('.measure-select')).toBeNull();
+    expect(row.querySelector('.percent-input')).toBeNull();
+    // No team tab in For Load › Sets (a team max exists), no family for a coach
+    component.setStructure('SETS');
+    fixture.detectChanges();
+    const tabs = [...fixture.nativeElement.querySelectorAll('[id^="brn-tabs-label-"]')].map((b: Element) => b.id);
+    expect(tabs).not.toContain('brn-tabs-label-team');
+    expect(fixture.nativeElement.querySelector('#editor-family')).toBeNull();
+    component.setStructure('MAX');
+    component.setSets('5RM');
+
+    const request = component.buildRequest();
+    expect(request).toMatchObject({scoreType: 'WEIGHT', repMax: 5});
+    expect(request.movements[0]).toMatchObject({repsScheme: '5', sets: undefined, weight: undefined, percentOfRm: null});
+
+    // A Tabata line is a max
+    component.setCategory('TABATA');
+    expect(component.form.controls.rows.at(0).controls.measure.value).toBe('MAX');
+    expect(component.buildRequest().scoreType).toBe('REPS');
   });
 });

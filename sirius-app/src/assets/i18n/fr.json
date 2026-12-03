@@ -921,7 +921,9 @@
       "ADD_BUY_IN": "Ajouter un buy-in",
       "ADD_CASH_OUT": "Ajouter un cash-out",
       "SEGMENT": "Partie du WOD",
-      "PERCENT": "% du 1RM"
+      "PERCENT": "% du 1RM",
+      "LADDER_END": "Dernier palier",
+      "LADDER_END_OPEN": "ouvert"
     },
     "CATALOGUE_SUBTITLE": "Les WODs de référence : Girls, Hero, benchmarks, Open… Programme-les dans une séance de ta box.",
     "SEGMENTS": {

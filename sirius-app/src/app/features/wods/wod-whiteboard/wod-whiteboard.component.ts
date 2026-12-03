@@ -69,6 +69,8 @@ export class WodWhiteboardComponent {
   private readonly recordService = inject(RecordService);
   private readonly wodService = inject(WodService);
   readonly wod = input.required<WodResponse>();
+  /** A title written before the format on the same line ("Fran · For Time"), e.g. in a session block. */
+  readonly heading = input<string | null>(null);
 
   // --- STATE (SIGNALS & VARIABLES) ---
   /** The user's records, loaded only for a WOD prescribing loads as a percentage (D58). */
@@ -129,6 +131,22 @@ export class WodWhiteboardComponent {
     return badges;
   });
   /** The framed parts in order: the linked WOD, the buy-in, the rounds (blocks or relay groups), the cash-out. */
+  /**
+   * The heading, unless the board already says every word of it: a generated title ("Thruster 5RM", "Back Squat
+   * 5x5") only repeats the format and the lines, a real name ("Fran") stays.
+   */
+  readonly shownHeading = computed(() => {
+    const heading = this.heading()?.trim();
+    if (!heading) return null;
+    const w = this.board();
+    const squash = (text: string) => text.toLowerCase().replace(/[\s·×]+/g, '');
+    const board = squash([this.formatLine(w), ...this.frames().flatMap(f => [f.scheme, f.right,
+      ...f.movements.map(wm => `${this.quantity(wm, f.wod, f.omitScheme)} ${wm.sets ? `${wm.sets}x${wm.repsScheme ?? ''}` : ''}
+        ${this.movementName(wm, f.wod)} ${wm.movement.name}`)])].join(' '));
+    const words = heading.split(/[\s·/,\-]+/).map(squash).filter(Boolean);
+    return words.every(word => board.includes(word)) ? null : heading;
+  });
+
   readonly frames = computed<BoardFrame[]>(() => {
     const w = this.board();
     const lines = this.sortedMovements();
@@ -143,6 +161,15 @@ export class WodWhiteboardComponent {
     if (cashOut.length) frames.push(this.segmentFrame('BUY_OUT', cashOut, w));
     return frames;
   });
+
+  /** The line's variant, so the movement page opens on it (Back Squat, not the bare Air Squat). */
+  variantQuery(wm: WodMovementResponse): Record<string, string> | null {
+    const techniques = [...(wm.techniques ?? []),
+      ...(wm.componentTechniques ?? []).map(c => `${c.componentOrder}:${c.technique}`)];
+    const equipment = wm.equipment ?? [];
+    if (!techniques.length && !equipment.length) return null;
+    return {techniques: techniques.join(','), equipment: equipment.join(',')};
+  }
 
   /** Whether a line prescribes its load as a percentage of an RM. */
   readonly hasPercentLoads = computed(() => (this.wod().movements ?? []).some(wm => !!wm.percentOfRm));
@@ -246,6 +273,11 @@ export class WodWhiteboardComponent {
     return FORMAT_SCHEME.test(scheme) && !/^for time$/i.test(scheme) ? scheme : format;
   }
 
+  /** For Load › Max: one N RM test or a total of maxes, written "5RM Thruster" line by line. */
+  isMaxTest(wod: WodResponse): boolean {
+    return wod.wodType === 'FOR_LOAD' && wod.structure === 'MAX';
+  }
+
   /**
    * Rep scheme line, only when it adds something: the structure ("5 rounds", "3 x (15 / 30 / 15)") or
    * reps shared by the movements ("21-15-9"). A restated format or a list of the movement quantities
@@ -267,8 +299,12 @@ export class WodWhiteboardComponent {
       return this.translate.instant('WOD.BOARD.DEATH_BY', {start: wod.ladderStart ?? 1, step: wod.ladderStep ?? 1});
     }
     if (wod.ladderStart && wod.ladderStep) {
-      const rungs = [0, 1, 2, 3].map(i => (wod.ladderStart as number) + i * (wod.ladderStep as number));
-      return `${rungs.join('-')}…`;
+      const start = wod.ladderStart, step = wod.ladderStep, end = wod.rules?.ladderEnd;
+      const count = end && end >= start ? Math.floor((end - start) / step) + 1 : null;
+      // Up to 6 rungs written in full ("2-4-6-8-10"), else the first ones and the last ("3-6-9…30"), open: "3-6-9-12…"
+      if (count && count <= 6) return Array.from({length: count}, (_, i) => start + i * step).join('-');
+      const rungs = [0, 1, 2, ...(count ? [] : [3])].map(i => start + i * step);
+      return `${rungs.join('-')}…${count ? start + (count - 1) * step : ''}`;
     }
     return '';
   }
@@ -304,6 +340,11 @@ export class WodWhiteboardComponent {
    * calories or distance; the duration only when nothing else is given.
    */
   quantity(wm: WodMovementResponse, wod: WodResponse, omitScheme: string | null | undefined = wod.repScheme): string {
+    // For Load › Max: "5RM Thruster", N from the WOD (repMax), else the line's reps (CrossFit Total: "1RM Back Squat")
+    if (this.isMaxTest(wod)) {
+      const n = wod.repMax ?? (/^\d+$/.test(wm.repsScheme?.trim() ?? '') ? Number(wm.repsScheme) : null);
+      return n ? `${n}RM` : '';
+    }
     // "max" is written "Max" on the board; women's reps after the men's ("20/15")
     const female = wm.rules?.repsSchemeFemale;
     const scheme = wm.repsScheme && female && female !== wm.repsScheme ? `${wm.repsScheme}/${female}` : wm.repsScheme;
@@ -325,7 +366,7 @@ export class WodWhiteboardComponent {
   movementName(wm: WodMovementResponse, wod: WodResponse): string {
     const reps = wm.repsScheme?.trim() || (ladderValues(wod.repScheme ?? '') ? wod.repScheme ?? '' : '');
     const measured = wm.distance != null || wm.calories != null || (!reps && wm.durationSeconds != null);
-    const plural = !!reps && !measured && !/^1(?![\d-])/.test(reps);
+    const plural = !!reps && !measured && !this.isMaxTest(wod) && !/^1(?![\d-])/.test(reps);
     const name = boardName(
       {name: wm.movement.name, allowed: wm.movement.equipment, equipment: wm.equipment, techniques: wm.techniques, display: wm.display}, plural);
     return this.partnerCarry(wm, wod) ? `${this.translate.instant('WOD.BOARD.SPLITS.PARTNER')} ${name}` : name;
@@ -411,7 +452,7 @@ export class WodWhiteboardComponent {
     }
     return [{
       ...this.frame('main', 'MAIN', w, lines),
-      scheme: this.repSchemeLine(w) || this.structureLine(w),
+      scheme: this.isMaxTest(w) ? '' : this.repSchemeLine(w) || this.structureLine(w),
       right: w.wodType === 'FOR_TIME' && w.rounds && w.rounds > 1 ? this.translate.instant('WOD.BOARD.ROUNDS', {count: w.rounds}) : '',
       after: after.filter(Boolean)
     }];

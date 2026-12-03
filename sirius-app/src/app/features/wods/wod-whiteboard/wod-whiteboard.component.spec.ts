@@ -331,6 +331,11 @@ describe('WodWhiteboardComponent', () => {
     expect(component.formatLine(component.wod())).toBe('WOD.WOD_TYPES.TABATA 8 x 20s / 10s');
     expect(component.restLabel(component.wod())).toBe('');
     expect(component.structureLine(buildWod({wodType: 'FOR_TIME', structure: 'LADDER', ladderStart: 3, ladderStep: 3}))).toBe('3-6-9-12…');
+    // The last rung (Feeks climbs to 16): in full up to 6 rungs, else the first ones and the last
+    expect(component.structureLine(buildWod({wodType: 'FOR_TIME', structure: 'LADDER', ladderStart: 2, ladderStep: 2,
+      rules: {ladderEnd: 10}}))).toBe('2-4-6-8-10');
+    expect(component.structureLine(buildWod({wodType: 'FOR_TIME', structure: 'LADDER', ladderStart: 3, ladderStep: 3,
+      rules: {ladderEnd: 30}}))).toBe('3-6-9…30');
     expect(component.structureLine(buildWod({wodType: 'EMOM', structure: 'DEATH_BY', ladderStart: 1, ladderStep: 1})))
       .toBe('WOD.BOARD.DEATH_BY');
   });
@@ -376,5 +381,31 @@ describe('WodWhiteboardComponent', () => {
     expect(line('1')).toBe('Hang Power Clean');
     expect(line('1-1-1')).toBe('Hang Power Cleans');
     expect(line(undefined, {calories: 20})).toBe('Hang Power Clean');
+  });
+
+  it('should write an N RM test "5RM Thruster" on one line, without the WOD scheme (For Load › Max)', () => {
+    init(buildWod({wodType: 'FOR_LOAD', structure: 'MAX', scoreType: 'WEIGHT', repMax: 5, repScheme: '5RM', timeCapSeconds: undefined,
+      movements: [{id: 11, movement: movement(1, 'Thruster'), orderIndex: 1, repsScheme: '5'}]}));
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('[data-slot="scheme"]')).toBeNull();
+    const row = el.querySelector('li')!;
+    expect(row.querySelector('span.font-bold')!.textContent!.trim()).toBe('5RM');
+    expect(row.querySelector('.movement-name')!.textContent!.trim()).toBe('Thruster');
+    // A total of maxes: each line its own N
+    const total = buildWod({wodType: 'FOR_LOAD', structure: 'MAX', scoreType: 'LOAD', repMax: null, repScheme: undefined,
+      movements: [{id: 11, movement: movement(1, 'Back Squat'), orderIndex: 1, repsScheme: '1'}]});
+    expect(component.quantity(total.movements[0], total)).toBe('1RM');
+  });
+
+  it('should write the heading before the format on the same line', () => {
+    init();
+    fixture.componentRef.setInput('heading', 'Fran');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#format-line')!.textContent!.replace(/\s+/g, ' ').trim())
+      .toBe('Fran · WOD.WOD_TYPES.FOR_TIME');
+    // A generated title only repeats the board
+    fixture.componentRef.setInput('heading', 'Thruster / Pull-up');
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#board-heading')).toBeNull();
   });
 });

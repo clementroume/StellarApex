@@ -52,6 +52,8 @@ export interface WodRules {
   teamWomen?: number | null;
   teamScoreMode?: TeamScoreMode | null;
   relayHandover?: RelayHandover | null;
+  // Ascending ladder: reps of the last rung (Feeks climbs to 16), or open to the time cap
+  ladderEnd?: number | null;
 }
 
 /** A block of contiguous lines (lot E): its rounds, time window and rest after. */
@@ -480,6 +482,38 @@ export interface WodReferenceData {
   unitGroups: Record<string, string[]>;
   // --- Real sizes of the weighted implements (D155) ---
   implementSizes?: ImplementSizes;
+  // --- What makes sense in each format, keyed "FOR_TIME:ROUNDS" (lot E, phase 5 bis) ---
+  formatProfiles?: Record<string, FormatProfile>;
+}
+
+/** A structure field of a WOD, allowed or required by its format profile. */
+export type FormatField = 'ROUNDS' | 'REST' | 'WORK' | 'TIME_CAP' | 'EMOM_INTERVAL' | 'EMOM_ROUNDS' | 'LADDER'
+  | 'LADDER_END' | 'REPS_PER_ROUND' | 'REP_MAX' | 'ATTEMPTS';
+/** What a line may ask to do. */
+export type LineQuantity = 'REPS' | 'MAX' | 'CALORIES' | 'DISTANCE' | 'TIME';
+/** How a line may prescribe its load: fixed, % of RM or bodyweight ratio. */
+export type LineLoad = 'FIXED' | 'PERCENT' | 'BODYWEIGHT';
+
+/** What makes sense in a WOD format, decided by Aldebaran (FormatProfile): the editor shows only this. */
+export interface FormatProfile {
+  structure: string;
+  wodType: string;
+  // Score types allowed, the default first
+  scoreTypes: string[];
+  requiredFields: FormatField[];
+  allowedFields: FormatField[];
+  // Where the reps of a line come from: the line, the WOD (scheme, ladder, N RM) or none (max effort)
+  lineReps: 'LINE' | 'WOD' | 'NONE';
+  quantities: LineQuantity[];
+  // Empty: no load on the line (the load of an N RM is its result)
+  loads: LineLoad[];
+  team: boolean;
+  segments: boolean;
+  carriedLoad: boolean;
+  blocks: boolean;
+  cutoff: boolean;
+  minLines: number;
+  maxLines?: number | null;
 }
 
 

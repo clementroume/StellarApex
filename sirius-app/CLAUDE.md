@@ -137,7 +137,8 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   `lineHeightPair`, `lineLoadFor`: box values, never converted here); implement sizes come from
   `WodReferenceData.implementSizes`; the editor keeps each line's unit of origin.
 - WOD prescription display: `features/wods/wod-whiteboard` (WOD detail and session blocks; lot E mockup v4): format
-  line + orange time pastille (only the time is orange), yellow badges (team and composition, relay, a split shared by
+  line (after the optional `heading`, the session block's WOD title, hidden when the board already says each of its
+  words, i.e. a generated title; For Load › Max lines read "5RM Thruster") + orange time pastille (only the time is orange), yellow badges (team and composition, relay, a split shared by
   every line, partition, carried load), then framed lines (`frames()`: linked WOD first, fetched by `followsWodId`;
   buy-in; one frame per block "Block N" + rounds / time window, else per relay group with H/F pastilles, else one frame
   with the scheme as header; cash-out), texts between frames (rest, Then, time gained, repeat). Men/women values
@@ -152,7 +153,11 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   `line-options` folded per line: women's reps, increments, cut-off, unbroken, bodyweight ratio, standard...), Team
   (`editor-team`: size, mode, composition, relay groups), Scaled (`scaled-line` + Scaled format), Advanced
   (`editor-advanced`: blocks, carried load, partition, time gained, linked WOD search, score mode), Preview (the
-  whiteboard, and the points to check `editorWarnings()`, a red dot on their tab, never blocking). Form groups and
+  whiteboard, and the points to check `editorWarnings()`, a red dot on their tab, never blocking). Format profiles
+  (`format-profile.ts`: `profileOf`, `allows`, `measuresOf`, `fitProfile` cuts the request to the format) decide the
+  fields, tabs, measures and score types shown; the preview tab asks `WodService.previewWod` and shows Aldebaran's
+  refusal; a title equal to the generated one is cleared on load so it keeps following the format; the family select
+  is admin only. Form groups and
   request builders live in `wod-editor.form.ts`; whatever the editor does not show (WOD rules, line length, notes,
   complex group, position values, ownership) is kept from `initial` and sent back unchanged. Scheme / sets parsing in
   `wod-editor.utils.ts`; kettlebell / dumbbell / medball weights and the three box heights are picked from the real

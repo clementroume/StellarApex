@@ -4,7 +4,7 @@ import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {HlmInput} from '@spartan-ng/helm/input';
 import {HlmTextarea} from '@spartan-ng/helm/textarea';
 import {NativeSelectDirective} from '../../../../shared/component/native-select/native-select.directive';
-import {PerformedBy} from '../../../../api/aldebaran/models/wod.model';
+import {FormatProfile, PerformedBy} from '../../../../api/aldebaran/models/wod.model';
 import {hasLineOptions, LineRulesForm} from '../wod-editor.form';
 
 /**
@@ -28,6 +28,11 @@ export class LineOptionsComponent {
   readonly team = input(false);
   /** The carried load is on some lines only: each line says whether it carries it. */
   readonly carriedSome = input(false);
+  /** The format's profile: options it does not take are not offered (null while it loads: all). */
+  readonly profile = input<FormatProfile | null>(null);
+  protected readonly allowsBodyweight = computed(() => this.profile()?.loads.includes('BODYWEIGHT') ?? true);
+  protected readonly allowsCutoff = computed(() => this.profile()?.cutoff ?? true);
+  protected readonly allowsMax = computed(() => this.profile()?.quantities.includes('MAX') ?? true);
   readonly revision = input(0);
   readonly open = signal(false);
   protected readonly performers: PerformedBy[] = ['MEN', 'WOMEN'];

@@ -11,7 +11,11 @@
   }
   <!-- Format and time (orange: only the time), then the yellow badges -->
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-    <p id="format-line" class="text-2xl font-bold">{{ formatLine(w) }}</p>
+    <p id="format-line" class="text-2xl font-extrabold">
+      @if (shownHeading(); as title) {
+        <span id="board-heading">{{ title }}</span><span class="text-muted-foreground" aria-hidden="true"> · </span>
+      }{{ formatLine(w) }}
+    </p>
     @if (timePill(w); as time) {
       <span id="time-pill" class="rounded-md bg-accent/15 px-2.5 py-0.5 text-sm font-bold text-accent whitespace-nowrap">{{ time }}</span>
     }
@@ -44,7 +48,7 @@
                 }
               }
               @if (frame.scheme) {
-                <span class="text-xl font-bold" data-slot="scheme">{{ frame.scheme }}</span>
+                <span class="text-xl font-extrabold" data-slot="scheme">{{ frame.scheme }}</span>
               }
             </span>
             @if (frame.right || frame.sexes.length > 0) {
@@ -57,7 +61,7 @@
             }
           </div>
         }
-        <ul class="flex flex-col divide-y divide-border" [class.pl-4]="!!frame.scheme">
+        <ul class="flex flex-col divide-y divide-border">
           @for (wm of frame.movements; track wm.id) {
             <ng-container [ngTemplateOutlet]="line" [ngTemplateOutletContext]="{wm, frame}"/>
           }
@@ -78,7 +82,7 @@
       @if (quantity(wm, frame.wod, frame.omitScheme); as qty) {
         <span class="font-bold">{{ qty }}</span>
       }
-      <a [routerLink]="['/movements', wm.movement.id]"
+      <a [routerLink]="['/movements', wm.movement.id]" [queryParams]="variantQuery(wm)"
          class="movement-name font-semibold hover:text-primary transition-colors">{{ movementName(wm, frame.wod) }}</a>
       @for (measure of measures(wm); track $index) {
         <span class="font-semibold text-primary" data-slot="measure">{{ measure.values.join('/') }} {{ measure.unit }}</span>

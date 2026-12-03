@@ -50,14 +50,16 @@ public record WodRulesDto(
     @Min(value = 0, message = "{validation.value.positive}") Integer teamMen,
     @Min(value = 0, message = "{validation.value.positive}") Integer teamWomen,
     TeamScoreMode teamScoreMode,
-    RelayHandover relayHandover) {
+    RelayHandover relayHandover,
+    // --- Ascending ladder: reps of the last rung (Feeks climbs to 16), or open to the time cap ---
+    @Min(value = 1, message = "{validation.value.positive}") Integer ladderEnd) {
 
   /** No rule set (the defaults). */
   public static final WodRulesDto NONE =
       new WodRulesDto(
           false, null, null, null, null, false, ScoreMode.NORMAL, false, null, null, false, null,
           null, false, null, false, true, null, null, null, null, null, null, null, null, null,
-          null, null);
+          null, null, null);
 
   /** Defaults: score mode NORMAL, carried load on all lines. */
   public WodRulesDto {
@@ -101,6 +103,6 @@ public record WodRulesDto(
         barIntervalSeconds, attemptsPerLift, partitioned, carriedLoadType, carriedLoadOptional,
         carriedLoadAllLines, standardEn, standardFr, scaledStructure, scaledRounds,
         scaledRepsPerRound, scaledTimeCapSeconds, scaledRepScheme, teamMen, teamWomen,
-        teamScoreMode, relayHandover);
+        teamScoreMode, relayHandover, ladderEnd);
   }
 }

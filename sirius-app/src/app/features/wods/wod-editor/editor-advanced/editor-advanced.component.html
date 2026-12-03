@@ -1,6 +1,6 @@
 @let g = group();
 <div [formGroup]="g" class="flex flex-col gap-3" [attr.data-revision]="revision()">
-  @for (name of switches; track name) {
+  @for (name of switches(); track name) {
     <div class="rounded-xl border" [attr.data-advanced]="name">
       <label class="flex items-center justify-between gap-3 p-3 cursor-pointer">
         <span class="flex flex-col">

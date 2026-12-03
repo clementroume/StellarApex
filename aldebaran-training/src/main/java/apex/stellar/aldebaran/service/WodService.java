@@ -321,6 +321,21 @@ public class WodService {
   }
 
   /**
+   * The WOD as it would be saved, without saving it: lines normalized by the catalog, their display
+   * (usual names), equivalences and modalities, after the same format checks as a creation. Gym,
+   * competition and team ownership are not checked (the editor's preview, before the WOD has a
+   * place).
+   *
+   * @param request The WOD being written.
+   * @return The WOD as it reads, without id.
+   * @throws InvalidWodException if the WOD breaks a format rule.
+   */
+  @Transactional(readOnly = true)
+  public WodResponse previewWod(WodRequest request) {
+    return wodMapper.toResponse(build(request, null, true, false));
+  }
+
+  /**
    * Copies a WOD (prescription, texts and movements) into a gym or as a personal WOD of the caller.
    * The copy is never public, is not locked by the scores of its source and keeps a link to it.
    *
@@ -537,17 +552,49 @@ public class WodService {
    * @return The saved entity.
    */
   private Wod create(WodRequest request, Long sourceWodId, boolean standalone) {
+    Wod wod = build(request, sourceWodId, standalone, true);
+
+    // 3. Save & Map
+    Wod savedWod = wodRepository.save(wod);
+
+    log.info(
+        "Created WOD id={} with {} movements", savedWod.getId(), savedWod.getMovements().size());
+
+    // Mapping occurs inside the transaction (caller), avoiding LazyInitializationException
+    return savedWod;
+  }
+
+  /**
+   * Builds and checks a new WOD authored by the current user, without saving it.
+   *
+   * @param request The WOD definition.
+   * @param sourceWodId The WOD it was copied from, or null.
+   * @param standalone False for the WOD of a session block.
+   * @param placed Whether the WOD is about to be saved: catalog code, competition and team checks.
+   * @return The checked entity.
+   */
+  private Wod build(WodRequest request, Long sourceWodId, boolean standalone, boolean placed) {
     Long authorId = securityService.getCurrentUserId();
 
     // 1. Build Entity
     Wod wod = wodMapper.toEntity(request);
     wod.setAuthorId(authorId);
+    // The family (Girls, Hero, Open...) is the admin's: catalog WODs and their copies (D200)
+    if (sourceWodId == null && !securityService.isCurrentUserAdmin()) {
+      wod.setCategory(null);
+    }
     wod.setSourceWodId(sourceWodId);
     wod.setStandalone(standalone);
-    assignCatalogCode(wod);
-    checkCompetition(wod);
+    if (placed) {
+      assignCatalogCode(wod);
+      checkCompetition(wod);
+    }
     checkStructure(wod);
-    checkTeam(wod);
+    if (placed) {
+      checkTeam(wod);
+    } else if (wod.getTeamSize() == null) {
+      wod.setTeamMode(null);
+    }
 
     // Ensure collections are initialized
     if (wod.getMovements() == null) {
@@ -582,15 +629,8 @@ public class WodService {
     wod.getModalities().addAll(CatalogRules.modalities(wod.getMovements()));
 
     checkRecordFields(wod);
-
-    // 3. Save & Map
-    Wod savedWod = wodRepository.save(wod);
-
-    log.info(
-        "Created WOD id={} with {} movements", savedWod.getId(), savedWod.getMovements().size());
-
-    // Mapping occurs inside the transaction (caller), avoiding LazyInitializationException
-    return savedWod;
+    FormatProfiles.check(wod);
+    return wod;
   }
 
   /**
@@ -744,8 +784,12 @@ public class WodService {
             .findByIdWithMovements(id)
             .orElseThrow(() -> new ResourceNotFoundException("error.wod.not.found", id));
 
-    // 3. Update Scalar Fields
+    // 3. Update Scalar Fields (the family stays the admin's: catalog WODs, D200)
+    WodCategory category = existingWod.getCategory();
     wodMapper.updateEntity(request, existingWod);
+    if (!securityService.isCurrentUserAdmin()) {
+      existingWod.setCategory(category);
+    }
     assignCatalogCode(existingWod);
     checkCompetition(existingWod);
     checkStructure(existingWod);
@@ -755,6 +799,7 @@ public class WodService {
     mergeWodMovements(existingWod, request.movements());
     applyModel(existingWod, request);
     checkRecordFields(existingWod);
+    FormatProfiles.check(existingWod);
 
     // 5. Save & Return
     Wod savedWod = wodRepository.save(existingWod);
@@ -812,7 +857,8 @@ public class WodService {
     }
 
     return new WodReferenceData(
-        wodTypes, structures, categories, scoreTypes, unitGroups, UnitEquivalence.sizes());
+        wodTypes, structures, categories, scoreTypes, unitGroups, UnitEquivalence.sizes(),
+        FormatProfiles.all());
   }
 
   /**

@@ -72,6 +72,10 @@ public class WodRules {
   @Column(name = "attempts_per_lift")
   private Integer attemptsPerLift;
 
+  /** Ascending ladder: reps of the last rung, or null (open to the time cap). */
+  @Column(name = "ladder_end")
+  private Integer ladderEnd;
+
   /** Lines of the WOD done in any order and split freely (Murph); buy-in and buy-out kept. */
   @Column(name = "partitioned", nullable = false)
   private boolean partitioned;
