@@ -95,7 +95,7 @@ describe('WodQuickFormComponent', () => {
     component.onSubmit();
 
     const request: WodRequest = submitted.mock.calls[0][0];
-    expect(request).toMatchObject({title: 'Back Squat 5x5', wodType: 'FOR_LOAD', structure: 'SETS', repScheme: '5x5', vestWeight: null});
+    expect(request).toMatchObject({title: 'Back Squat 5x5', wodType: 'FOR_LOAD', structure: 'SETS', repScheme: '5x5', carriedLoad: null});
     expect(request.movements[0]).toMatchObject({sets: 5, repsScheme: '5', weight: 100});
   });
 
@@ -158,7 +158,7 @@ describe('WodQuickFormComponent', () => {
     pick(2, 6);
     component.form.controls.rows.at(0).patchValue({distance: 1600});
     component.form.controls.rows.at(2).patchValue({distance: 1600});
-    component.form.patchValue({vestWeight: 9, vestWeightFemale: 6});
+    component.form.patchValue({carriedLoad: 9, carriedLoadFemale: 6});
     fixture.detectChanges();
 
     expect(component.measureOfRow(0)).toBe('DISTANCE');
@@ -166,7 +166,7 @@ describe('WodQuickFormComponent', () => {
     expect(headings.map(h => h.dataset['segment'])).toEqual(['BUY_IN', 'MAIN', 'BUY_OUT']);
     const request = component.buildRequest();
     expect(request).toMatchObject({wodType: 'FOR_TIME', structure: 'ROUNDS', scoreType: 'TIME', rounds: 20, timeCapSeconds: 3600,
-      vestWeight: 9, vestWeightFemale: 6, vestWeightUnit: 'KG', repScheme: undefined});
+      carriedLoad: 9, carriedLoadFemale: 6, carriedLoadUnit: 'KG', repScheme: undefined});
     expect(request.movements.map(m => m.segment)).toEqual(['BUY_IN', 'MAIN', 'BUY_OUT']);
     expect(request.movements[0]).toMatchObject({distance: 1600, distanceUnit: 'METERS', repsScheme: undefined});
     expect(request.title).toBe('WOD.QUICK.N_ROUNDS Running / Pull-up / Running');
@@ -266,7 +266,7 @@ describe('WodQuickFormComponent', () => {
   it('should read a former "5 rounds" For Time as Rounds, with its measures, parts and vest', () => {
     const saved = {
       id: 31, title: 'Murph', wodType: 'FOR_TIME', scoreType: 'TIME', isPublic: false, competition: false,
-      repScheme: '20 rounds', vestWeight: 20, vestWeightFemale: 14, vestWeightUnit: 'LBS',
+      repScheme: '20 rounds', carriedLoad: 20, carriedLoadFemale: 14, carriedLoadUnit: 'LBS',
       modalities: [], createdAt: '', updatedAt: '',
       movements: [
         {id: 1, orderIndex: 1, movement: {id: 6, name: 'Running'}, distance: 1600, distanceUnit: 'METERS', segment: 'BUY_IN'},
@@ -274,7 +274,7 @@ describe('WodQuickFormComponent', () => {
       ]
     } as unknown as WodResponse;
     init({initial: saved});
-    expect(component.form.getRawValue()).toMatchObject({category: 'FOR_TIME', structure: 'ROUNDS', rounds: 20, vestWeight: 20});
+    expect(component.form.getRawValue()).toMatchObject({category: 'FOR_TIME', structure: 'ROUNDS', rounds: 20, carriedLoad: 20});
     expect(component.form.controls.rows.at(0).getRawValue()).toMatchObject({measure: 'DISTANCE', segment: 'BUY_IN'});
     expect(component.measureOfRow(1)).toBe('MAX');
     expect(component.buildRequest().movements[1].repsScheme).toBe('max');

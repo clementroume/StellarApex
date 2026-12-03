@@ -116,7 +116,7 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
 - Loads, distances and heights are shown through `core/services/unit.service.ts` (`formatLoad`,
   `formatDistance`: user's metric/imperial choice, men/women pairs "43/29 kg"); never print a stored unit.
   Lifted loads in scores use `formatScoreLoad` / `convertScoreLoad` (0.5 kg / 1 lb precision).
-  Men/women pairs with the user's division highlighted: `loadPair` / `distancePair` (`MeasurePair.mine`);
+  Men/women pairs: `loadPair` / `distancePair` (`MeasurePair.mine` = the user's division, no longer highlighted on the whiteboard);
   body weights / heights of the athlete profile: `bodyWeightFromKg` / `heightFromCm` and back.
 - Competition WODs: `WodResponse.capabilities.canJudge` decides the athlete selector of the score form
   (`GymService.getAthletes`), and so does the teammates list of a team WOD (boxes only, never a program);
@@ -136,10 +136,15 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   Prescribed loads and box heights are shown from `WodMovementResponse.equivalents` (`UnitService.lineLoadPair`,
   `lineHeightPair`, `lineLoadFor`: box values, never converted here); implement sizes come from
   `WodReferenceData.implementSizes`; the quick form keeps each line's unit of origin.
-- WOD prescription display: `features/wods/wod-whiteboard` (WOD detail and session blocks). Movement
+- WOD prescription display: `features/wods/wod-whiteboard` (WOD detail and session blocks; lot E mockup v4): format
+  line + orange time pastille (only the time is orange), yellow badges (team and composition, relay, a split shared by
+  every line, partition, carried load), then framed lines (`frames()`: linked WOD first, fetched by `followsWodId`;
+  buy-in; one frame per block "Block N" + rounds / time window, else per relay group with H/F pastilles, else one frame
+  with the scheme as header; cash-out), texts between frames (rest, Then, time gained, repeat). Men/women values
+  "95/65 lb", no division highlighted. Line pastilles in CrossFit English (`linePills`). The RX / Scaled switch
+  (`board()`) applies the Scaled format and the `scaledRemoved` / `scaledOnly` lines. Movement
   names are written in CrossFit English whatever the language (`features/wods/movement-board-name.ts`:
-  usual name and remaining words from `WodMovementResponse.display`, variants built into the name, plural for reps: "9 Hang Power Cleans", "Bar Muscle-Ups"), team split
-  after the line ("(each)", "(synchro)", partner carry); a buy-in is written before the format line. Coaches and
+  usual name and remaining words from `WodMovementResponse.display`, variants built into the name, plural for reps: "9 Hang Power Cleans", "Bar Muscle-Ups"), partner carry. Coaches and
   athletes write WODs with `features/wods/wod-quick-form` (`initial`, `defaultFormat`, `(submitted)`
   hands the `WodRequest` back; categories / sub-categories (`CATEGORIES`, `STRUCTURES`),
   measures per movement, scheme / sets parsing in `wod-quick.utils.ts`; kettlebell / dumbbell / medball weights

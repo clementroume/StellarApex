@@ -929,15 +929,56 @@
       "BUY_OUT": "Cash-out"
     },
     "BOARD": {
-      "ROUNDS_FOR_TIME": "{{count}} rounds for time",
       "DEATH_BY": "{{start}} rep(s) la 1re minute, +{{step}} chaque minute",
       "REST": "Repos {{rest}} entre les rounds",
-      "VEST": "Gilet",
       "SPLITS": {
-        "EACH": "each",
-        "TOGETHER": "synchro",
-        "PARTNER": "Partner",
-        "ALONGSIDE": "together"
+        "PARTNER": "Partner"
+      },
+      "ROUNDS": "{{count}} rounds",
+      "BLOCK": "Bloc {{index}}",
+      "THEN": "Puis",
+      "TIME_GAIN": "Fini à temps → +{{gain}}",
+      "TIME_GAIN_ROUNDS": "Tous les {{count}} rounds → +{{gain}}",
+      "REPEAT_BLOCKS": "Répéter les blocs jusqu'à la fin",
+      "REST_AFTER": "Repos {{rest}}",
+      "RELAY": "Relayeur {{index}}",
+      "GROUP": "Groupe {{index}}",
+      "FOLLOWS_SHARED": "Puis dans le temps restant",
+      "FOLLOWS_UNKNOWN": "Suite d'un WOD lié",
+      "COMPOSITION": "{{men}} H + {{women}} F",
+      "SEX": {
+        "MEN": "H",
+        "WOMEN": "F"
+      },
+      "PARTITIONED": "Fractionnement libre",
+      "CARRIED": {
+        "VEST": "Gilet",
+        "BACKPACK": "Sac à dos",
+        "OPTIONAL": "facultatif"
+      },
+      "HANDOVER": {
+        "EVERY_SET": "Relais à chaque série",
+        "EVERY_ROUND": "Relais à chaque round"
+      },
+      "BODYWEIGHT": "× poids du corps",
+      "PILLS": {
+        "EACH": "Each",
+        "EACH_IN_TURN": "Each, in turn",
+        "TOGETHER": "Synchro",
+        "ALONGSIDE": "Together",
+        "UNBROKEN": "Unbroken",
+        "MAX": "Max",
+        "CUTOFF": "Cut-off {{time}}",
+        "INCREMENT": "+{{count}} / round",
+        "INCREMENT_ROUNDS": "+{{count}} / {{rounds}} rounds",
+        "REP_DISTANCE": "1 rep = {{distance}}",
+        "AT_ONCE": "{{count}} at once",
+        "MEN": "Men",
+        "WOMEN": "Women",
+        "WITH_VEST": "With vest",
+        "WITH_BACKPACK": "With backpack",
+        "GROUP": "Group {{index}}",
+        "SCALED_ONLY": "Scaled only"
       }
     },
     "STRUCTURES": {

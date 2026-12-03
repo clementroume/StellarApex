@@ -8,6 +8,7 @@ import {UnitService} from '../../../core/services/unit.service';
 import {AuthService} from '../../../api/antares/services/auth.service';
 import {UserResponse} from '../../../api/antares/models/user.model';
 import {RecordService} from '../../../api/aldebaran/services/record.service';
+import {WodService} from '../../../api/aldebaran/services/wod.service';
 import {of} from 'rxjs';
 
 describe('WodWhiteboardComponent', () => {
@@ -43,6 +44,7 @@ describe('WodWhiteboardComponent', () => {
     };
   const currentUser = signal<Partial<UserResponse> | null>({division: null});
   const recordService = {getMyRecords: vi.fn().mockName('RecordService.getMyRecords'), version: signal(0)};
+  const wodService = {getWod: vi.fn().mockName('WodService.getWod')};
 
   const init = (wod: WodResponse = buildWod()) => {
     fixture = TestBed.createComponent(WodWhiteboardComponent);
@@ -70,7 +72,8 @@ describe('WodWhiteboardComponent', () => {
           }
         },
         {provide: AuthService, useValue: {currentUser}},
-        {provide: RecordService, useValue: recordService}
+        {provide: RecordService, useValue: recordService},
+        {provide: WodService, useValue: wodService}
       ]
     }).compileComponents();
   });
@@ -122,16 +125,19 @@ describe('WodWhiteboardComponent', () => {
     expect(component.quantity({...wod.movements[0], repsScheme: undefined, sets: 3}, wod)).toBe('3 x');
   });
 
-  it('should write the format with its duration, and the time cap only when it is not the duration', () => {
+  it('should write the format, and the duration or the time cap in the time pastille', () => {
     init();
     const amrap = buildWod({wodType: 'AMRAP', timeCapSeconds: 1200});
 
-    expect(component.formatLine(amrap)).toBe('WOD.WOD_TYPES.AMRAP WOD.FIELDS.DURATION_MINUTES');
-    expect(component.timeCapLabel(amrap)).toBe('');
-    expect(component.formatLine({...amrap, timeCapSeconds: 425})).toBe("WOD.WOD_TYPES.AMRAP 7'05");
+    expect(component.formatLine(amrap)).toBe('WOD.WOD_TYPES.AMRAP');
+    expect(component.timePill(amrap)).toBe('WOD.FIELDS.DURATION_MINUTES');
+    expect(component.timePill({...amrap, timeCapSeconds: 425})).toBe("7'05");
+    expect(component.formatLine({...amrap, rounds: 5})).toBe('5 × WOD.WOD_TYPES.AMRAP');
     expect(component.formatLine(buildWod())).toBe('WOD.WOD_TYPES.FOR_TIME');
-    expect(component.timeCapLabel(buildWod())).toBe("WOD.FIELDS.TIME_CAP 10'");
-    expect(component.timeCapLabel(buildWod({timeCapSeconds: undefined}))).toBe('');
+    expect(component.timePill(buildWod())).toBe("WOD.FIELDS.TIME_CAP 10'");
+    expect(component.timePill(buildWod({rules: {timeCapSecondsFemale: 720}}))).toBe("WOD.FIELDS.TIME_CAP 10'/12'");
+    expect(component.timePill(buildWod({timeCapSeconds: undefined}))).toBe('');
+    expect(fixture.nativeElement.querySelector('#time-pill').textContent).toContain("10'");
     expect(component.formatLine(buildWod({wodType: 'EMOM', emomInterval: 60, emomRounds: 10})))
       .toBe('WOD.WOD_TYPES.EMOM WOD.FIELDS.DURATION_MINUTES');
     expect(component.formatLine(buildWod({wodType: 'EMOM', emomInterval: 120, emomRounds: 5})))
@@ -225,9 +231,10 @@ describe('WodWhiteboardComponent', () => {
     const board: HTMLElement = fixture.nativeElement;
     expect(board.querySelector('.badge-secondary')).toBeNull();
   });
-  it('should write rounds, rest, vest and the buy-in / cash-out parts', () => {
+  it('should write the rounds in the frame, rest under it, the carried load as a badge and the buy-in / cash-out frames', () => {
     init(buildWod({
-      title: 'Murph', rounds: 20, restSeconds: 120, vestWeight: 20, vestWeightFemale: 14, vestWeightUnit: 'LBS',
+      title: 'Murph', rounds: 20, restSeconds: 120, carriedLoad: 20, carriedLoadFemale: 14, carriedLoadUnit: 'LBS',
+      rules: {carriedLoadType: 'VEST', carriedLoadOptional: true, partitioned: true},
       movements: [
         {id: 1, movement: movement(6, 'Running'), orderIndex: 1, distance: 1600, distanceUnit: 'METERS', segment: 'BUY_IN'},
         {id: 2, movement: movement(2, 'Pull-up'), orderIndex: 2, repsScheme: '5'},
@@ -235,14 +242,88 @@ describe('WodWhiteboardComponent', () => {
       ]
     }));
     const board: HTMLElement = fixture.nativeElement;
-    expect(board.querySelector('#format-line')?.textContent).toContain('WOD.BOARD.ROUNDS_FOR_TIME');
-    expect(board.querySelector('#rest-badge')?.textContent).toContain('WOD.BOARD.REST');
-    expect(board.querySelector('#vest-badge')?.textContent).toContain('20/14 LBS');
-    expect([...board.querySelectorAll('[data-segment]')].map(e => e.getAttribute('data-segment'))).toEqual(['BUY_IN', 'BUY_OUT']);
-    expect(board.querySelectorAll('ul').length).toBe(3);
-    // Buy-in, then the format line and the rounds, then the cash-out
-    const order = [...board.querySelectorAll('[data-segment], #format-line')].map(e => e.getAttribute('data-segment') ?? 'FORMAT');
-    expect(order).toEqual(['BUY_IN', 'FORMAT', 'BUY_OUT']);
+    expect(board.querySelector('#format-line')?.textContent).toContain('WOD.WOD_TYPES.FOR_TIME');
+    expect(board.querySelector('#carried-load-badge')?.textContent).toContain('WOD.BOARD.CARRIED.VEST 20/14 LBS · WOD.BOARD.CARRIED.OPTIONAL');
+    expect(board.querySelector('#partition-badge')).not.toBeNull();
+    const frames = [...board.querySelectorAll('[data-slot="frame"]')];
+    expect(frames.map(f => f.getAttribute('data-segment'))).toEqual(['BUY_IN', null, 'BUY_OUT']);
+    expect(frames[1].querySelector('[data-slot="frame-right"]')?.textContent).toContain('WOD.BOARD.ROUNDS');
+    expect([...board.querySelectorAll('[data-slot="between"]')].map(e => e.textContent)).toEqual(['WOD.BOARD.REST']);
+  });
+
+  it('should frame each block with its rounds or time window, the time gained between and the repeat after', () => {
+    const lines = [1, 2].map(i => ({id: i, movement: movement(i, 'Pull-up'), orderIndex: i, repsScheme: '10', rules: {blockIndex: i}}));
+    init(buildWod({wodType: 'AMRAP', timeCapSeconds: 480, blocks: [{blockIndex: 1, timeCapSeconds: 240}, {blockIndex: 2, timeCapSeconds: 240}],
+      rules: {timeGainSeconds: 240}, movements: lines}));
+    expect(component.frames().map(f => [f.label, f.right])).toEqual([['WOD.BOARD.BLOCK', '0:00 – 4:00'], ['WOD.BOARD.BLOCK', '4:00 – 8:00']]);
+    expect(component.frames()[0].after).toEqual(['WOD.BOARD.TIME_GAIN']);
+
+    init(buildWod({wodType: 'AMRAP', blocks: [{blockIndex: 1, rounds: 2}, {blockIndex: 2, rounds: 2}], rules: {blocksRepeat: true}, movements: lines}));
+    expect(component.frames().map(f => f.right)).toEqual(['WOD.BOARD.ROUNDS', 'WOD.BOARD.ROUNDS']);
+    expect(component.frames().map(f => f.after)).toEqual([['WOD.BOARD.THEN'], ['WOD.BOARD.REPEAT_BLOCKS']]);
+  });
+
+  it('should frame each relay group with its place, its H/F pastilles and the scheme its lines share', () => {
+    init(buildWod({
+      teamSize: 2, teamMode: 'YOU_GO_I_GO', rules: {teamMen: 1, teamWomen: 1},
+      teamGroups: [{groupIndex: 1, size: 1, women: 1}, {groupIndex: 2, size: 1, men: 1}],
+      movements: [
+        {id: 1, movement: movement(1, 'Clean'), orderIndex: 1, repsScheme: '21-15-9', rules: {groupIndex: 1}},
+        {id: 2, movement: movement(2, 'Ring Dip'), orderIndex: 2, repsScheme: '21-15-9', rules: {groupIndex: 1}},
+        {id: 3, movement: movement(3, 'Snatch'), orderIndex: 3, repsScheme: '30', rules: {groupIndex: 2}}
+      ]
+    }));
+    const [first, second] = component.frames();
+    expect([first.scheme, first.right, first.sexes]).toEqual(['21-15-9', 'WOD.BOARD.RELAY', ['WOMEN']]);
+    expect(component.quantity(first.movements[0], first.wod, first.omitScheme)).toBe('');
+    expect([second.scheme, second.sexes]).toEqual(['', ['MEN']]);
+    expect(component.quantity(second.movements[0], second.wod, second.omitScheme)).toBe('30');
+    expect(fixture.nativeElement.querySelector('#team-badge').textContent).toContain('WOD.TEAM.OF · WOD.BOARD.COMPOSITION');
+    expect(fixture.nativeElement.querySelector('#team-mode-badge')).not.toBeNull();
+  });
+
+  it('should write the line pastilles in CrossFit English', () => {
+    init();
+    const wod = component.wod();
+    const line = (rules: object) => component.linePills({...wod.movements[0], rules}, wod).map(p => p.text);
+    expect(line({unbroken: true, maxReps: true})).toEqual(['WOD.BOARD.PILLS.UNBROKEN', 'WOD.BOARD.PILLS.MAX']);
+    expect(line({cutoffSeconds: 480, cutoffSecondsFemale: 540, repsIncrement: 2})).toEqual(['WOD.BOARD.PILLS.CUTOFF', 'WOD.BOARD.PILLS.INCREMENT']);
+    expect(line({repDistance: 5, repDistanceUnit: 'FEET', workersAtOnce: 3, performedBy: 'WOMEN'}))
+      .toEqual(['WOD.BOARD.PILLS.REP_DISTANCE', 'WOD.BOARD.PILLS.AT_ONCE', 'WOD.BOARD.PILLS.WOMEN']);
+    expect(component.measures({...wod.movements[0], weight: undefined, rules: {bodyweightRatio: 1.5, bodyweightRatioFemale: 1}}))
+      .toEqual([{values: ['1.5', '1'], unit: 'WOD.BOARD.BODYWEIGHT', mine: null}]);
+    expect(component.quantity({...wod.movements[0], repsScheme: '20', rules: {repsSchemeFemale: '15'}}, wod)).toBe('20/15');
+    expect(component.quantity({...wod.movements[0], repsScheme: undefined,
+      positionValues: [{position: 2, field: 'REPS', value: 13}, {position: 1, field: 'REPS', value: 15}]}, wod)).toBe('15-13');
+  });
+
+  it('should show the Scaled format, hide the lines removed in Scaled and add the Scaled-only lines', () => {
+    init(buildWod({repScheme: '21-15-9', timeCapSeconds: 600, rules: {scaledRepScheme: '15-12-9', scaledTimeCapSeconds: 720},
+      movements: [
+        {id: 11, movement: movement(1, 'Thruster'), orderIndex: 1, repsScheme: '21-15-9'},
+        {id: 12, movement: movement(2, 'Bar Muscle-up'), orderIndex: 2, repsScheme: '21-15-9', rules: {scaledRemoved: true}},
+        {id: 13, movement: movement(3, 'Jumping Pull-up'), orderIndex: 3, repsScheme: '21-15-9', rules: {scaledOnly: true}}
+      ]}));
+    expect(fixture.nativeElement.querySelector('#board-version')).not.toBeNull();
+    expect(component.sortedMovements().map(m => m.movement.name)).toEqual(['Thruster', 'Bar Muscle-up']);
+
+    component.version.set('SCALED');
+    fixture.detectChanges();
+    expect(component.sortedMovements().map(m => m.movement.name)).toEqual(['Thruster', 'Jumping Pull-up']);
+    expect(component.frames()[0].scheme).toBe('15-12-9');
+    expect(component.timePill(component.board())).toBe("WOD.FIELDS.TIME_CAP 12'");
+    expect(component.linePills(component.sortedMovements()[1], component.board()).map(p => p.text)).toEqual(['WOD.BOARD.PILLS.SCALED_ONLY']);
+  });
+
+  it('should write the linked WOD first, with a link, then "in the remaining time"', () => {
+    const first = buildWod({id: 5, title: '18.2', repScheme: '1-2-3',
+      movements: [{id: 51, movement: movement(4, 'Burpee'), orderIndex: 1, repsScheme: '1-2-3'}]});
+    wodService.getWod.mockReturnValue(of(first));
+    init(buildWod({rules: {followsWodId: 5, followsSharedCap: true}}));
+    expect(wodService.getWod).toHaveBeenCalledWith(5);
+    const [followed] = component.frames();
+    expect([followed.label, followed.link, followed.after]).toEqual(['18.2', ['/wods', 5], ['WOD.BOARD.FOLLOWS_SHARED']]);
+    expect(fixture.nativeElement.querySelector('[data-slot="frame"] a').textContent).toContain('18.2');
   });
 
   it('should write intervals, an ascending ladder and a Death by', () => {
@@ -254,16 +335,27 @@ describe('WodWhiteboardComponent', () => {
       .toBe('WOD.BOARD.DEATH_BY');
   });
 
-  it('should show the team and how much each line asks from it', () => {
+  it('should show the team and how much each line asks from it, a split shared by every line as a badge', () => {
     init(buildWod({
       teamSize: 2, teamMode: 'YOU_GO_I_GO',
-      movements: [{id: 1, movement: movement(2, 'Pull-up'), orderIndex: 1, repsScheme: '50', teamSplit: 'EACH'}]
+      movements: [
+        {id: 1, movement: movement(2, 'Pull-up'), orderIndex: 1, repsScheme: '50', teamSplit: 'EACH'},
+        {id: 2, movement: movement(3, 'Push-up'), orderIndex: 2, repsScheme: '50'}
+      ]
     }));
     expect(fixture.nativeElement.querySelector('#team-badge').textContent).toContain('WOD.TEAM.OF');
-    const [pullUp] = component.wod().movements;
-    expect(component.quantity(pullUp, component.wod())).toBe('50');
-    expect(component.teamSplit(pullUp, component.wod())).toBe('(WOD.BOARD.SPLITS.EACH)');
-    expect(fixture.nativeElement.querySelector('.team-split').textContent.trim()).toBe('(WOD.BOARD.SPLITS.EACH)');
+    const pullUp = component.sortedMovements()[0];
+    expect(component.quantity(pullUp, component.board())).toBe('50');
+    expect(component.teamSplit(pullUp, component.board())).toBe('WOD.BOARD.PILLS.EACH');
+    expect(fixture.nativeElement.querySelector('.team-split').textContent.trim()).toBe('WOD.BOARD.PILLS.EACH');
+    expect(fixture.nativeElement.querySelector('#split-badge')).toBeNull();
+
+    init(buildWod({teamSize: 2, movements: [
+      {id: 1, movement: movement(2, 'Pull-up'), orderIndex: 1, repsScheme: '50', teamSplit: 'EACH'},
+      {id: 2, movement: movement(3, 'Push-up'), orderIndex: 2, repsScheme: '50', teamSplit: 'EACH'}
+    ]}));
+    expect(fixture.nativeElement.querySelector('#split-badge').textContent).toContain('WOD.BOARD.PILLS.EACH');
+    expect(fixture.nativeElement.querySelector('.team-split')).toBeNull();
   });
 
   it('should write a carry done together as a partner carry, without a split', () => {

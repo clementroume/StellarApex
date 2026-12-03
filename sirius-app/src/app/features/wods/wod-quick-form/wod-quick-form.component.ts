@@ -176,8 +176,8 @@ export class WodQuickFormComponent implements OnInit {
     ladderStep: new FormControl<number | null>(3, Validators.min(1)),
     // Strength / skill sets ("5x5", "5-5-3-3-1", or free text)
     sets: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(50)}),
-    vestWeight: new FormControl<number | null>(null, Validators.min(0)),
-    vestWeightFemale: new FormControl<number | null>(null, Validators.min(0)),
+    carriedLoad: new FormControl<number | null>(null, Validators.min(0)),
+    carriedLoadFemale: new FormControl<number | null>(null, Validators.min(0)),
     // Team WOD: athletes per team and how they share the work
     teamSize: new FormControl<number>(2, {nonNullable: true}),
     teamMode: new FormControl<TeamMode>('YOU_GO_I_GO', {nonNullable: true}),
@@ -552,7 +552,7 @@ export class WodQuickFormComponent implements OnInit {
       };
     });
     const minutes = v.minutes != null && v.minutes > 0 ? Math.round(v.minutes * 60) : undefined;
-    const vest = this.withVest() && (v.vestWeight != null || v.vestWeightFemale != null);
+    const vest = this.withVest() && (v.carriedLoad != null || v.carriedLoadFemale != null);
     const notes = v.notes.trim() || undefined;
     const fr = this.lang() === 'fr';
     const emom = category === 'EMOM';
@@ -579,9 +579,9 @@ export class WodQuickFormComponent implements OnInit {
       ladderStart: startStep ? v.ladderStart : null,
       ladderStep: startStep ? v.ladderStep : null,
       repScheme: values ? values.join('-') : withSets(category) ? v.sets.trim() || undefined : undefined,
-      vestWeight: vest ? v.vestWeight : null,
-      vestWeightFemale: vest ? v.vestWeightFemale : null,
-      vestWeightUnit: vest ? this.vestUnit() ?? this.unitService.massUnit() : null,
+      carriedLoad: vest ? v.carriedLoad : null,
+      carriedLoadFemale: vest ? v.carriedLoadFemale : null,
+      carriedLoadUnit: vest ? this.vestUnit() ?? this.unitService.massUnit() : null,
       teamSize: this.showTeam() ? v.teamSize : null,
       teamMode: this.showTeam() ? v.teamMode : null,
       movements
@@ -686,14 +686,14 @@ export class WodQuickFormComponent implements OnInit {
       ladderStart: wod.ladderStart ?? (structure === 'DEATH_BY' ? 1 : 3),
       ladderStep: wod.ladderStep ?? (structure === 'DEATH_BY' ? 1 : 3),
       sets: withSets(category) ? wod.repScheme ?? '' : '',
-      vestWeight: wod.vestWeight ?? null,
-      vestWeightFemale: wod.vestWeightFemale ?? null,
+      carriedLoad: wod.carriedLoad ?? null,
+      carriedLoadFemale: wod.carriedLoadFemale ?? null,
       title: wod.title ?? '',
       notes: (this.lang() === 'fr' ? wod.notesFr || wod.notesEn : wod.notesEn || wod.notesFr) ?? ''
     });
     this.showNotes.set(!!this.form.controls.notes.value);
-    this.showVest.set(wod.vestWeight != null || wod.vestWeightFemale != null);
-    this.vestUnit.set(wod.vestWeightUnit ?? null);
+    this.showVest.set(wod.carriedLoad != null || wod.carriedLoadFemale != null);
+    this.vestUnit.set(wod.carriedLoadUnit ?? null);
     this.withScaled.set(wod.movements.some(wm => !!wm.scaled));
     this.showTeam.set(!!wod.teamSize);
     if (wod.teamSize) this.form.patchValue({teamSize: wod.teamSize, teamMode: wod.teamMode ?? 'YOU_GO_I_GO'});

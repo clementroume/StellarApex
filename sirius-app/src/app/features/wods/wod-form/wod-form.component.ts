@@ -169,9 +169,9 @@ export class WodFormComponent implements OnInit {
     workSeconds: [null as number | null, [Validators.min(1)]],
     ladderStart: [null as number | null, [Validators.min(1)]],
     ladderStep: [null as number | null, [Validators.min(1)]],
-    vestWeight: [null as number | null, [Validators.min(0)]],
-    vestWeightFemale: [null as number | null, [Validators.min(0)]],
-    vestWeightUnit: [this.unitService.massUnit() as string],
+    carriedLoad: [null as number | null, [Validators.min(0)]],
+    carriedLoadFemale: [null as number | null, [Validators.min(0)]],
+    carriedLoadUnit: [this.unitService.massUnit() as string],
     movements: this.fb.array([], minLengthArray(1))
   }, {validators: gymRequiredForGymVisibility});
 
@@ -532,9 +532,9 @@ export class WodFormComponent implements OnInit {
       workSeconds: wod.workSeconds ?? null,
       ladderStart: wod.ladderStart ?? null,
       ladderStep: wod.ladderStep ?? null,
-      vestWeight: wod.vestWeight ?? null,
-      vestWeightFemale: wod.vestWeightFemale ?? null,
-      vestWeightUnit: wod.vestWeightUnit ?? this.unitService.massUnit()
+      carriedLoad: wod.carriedLoad ?? null,
+      carriedLoadFemale: wod.carriedLoadFemale ?? null,
+      carriedLoadUnit: wod.carriedLoadUnit ?? this.unitService.massUnit()
     });
 
     this.movementsFormArray.clear();
@@ -650,9 +650,9 @@ export class WodFormComponent implements OnInit {
       workSeconds: v.workSeconds,
       ladderStart: v.ladderStart,
       ladderStep: v.ladderStep,
-      vestWeight: v.vestWeight,
-      vestWeightFemale: v.vestWeightFemale,
-      vestWeightUnit: v.vestWeight == null && v.vestWeightFemale == null ? null : v.vestWeightUnit,
+      carriedLoad: v.carriedLoad,
+      carriedLoadFemale: v.carriedLoadFemale,
+      carriedLoadUnit: v.carriedLoad == null && v.carriedLoadFemale == null ? null : v.carriedLoadUnit,
       movements
     };
   }

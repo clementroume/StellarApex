@@ -4,8 +4,107 @@ import {MovementResponse, MovementSummaryResponse} from './movement.model';
 export type WodSegment = 'BUY_IN' | 'MAIN' | 'BUY_OUT';
 
 /** How the members of a team share the work, and how much a line asks from them. */
-export type TeamMode = 'YOU_GO_I_GO' | 'SPLIT' | 'SYNCHRO';
-export type TeamSplit = 'TOTAL' | 'EACH' | 'TOGETHER';
+export type TeamMode = 'YOU_GO_I_GO' | 'SPLIT' | 'SYNCHRO' | 'PARALLEL' | 'STAGGERED';
+export type TeamSplit = 'TOTAL' | 'EACH' | 'EACH_IN_TURN' | 'TOGETHER';
+
+/** Lot E (D198): score mode, computed team score, relay handover, carried load, line sex, position field. */
+export type ScoreMode = 'NORMAL' | 'SUM_OF_ROUND_TIMES';
+export type TeamScoreMode = 'SUM_OF_MEMBER_BESTS' | 'TOTAL_LOAD_LIFTED' | 'SUM_OF_GROUP_TIMES';
+export type RelayHandover = 'WHOLE_WOD' | 'EVERY_SET' | 'EVERY_ROUND';
+export type CarriedLoadType = 'VEST' | 'BACKPACK';
+export type PerformedBy = 'MEN' | 'WOMEN';
+export type PositionField = 'REPS' | 'WEIGHT' | 'WEIGHT_FEMALE' | 'DISTANCE' | 'CALORIES';
+
+/**
+ * Rules of a WOD (lot E, D198, Aldebaran WodRulesDto): blocks repeated, time gained, linked WOD, score mode,
+ * women's values, carried load details, rare rules text, official Scaled format, team composition and relay.
+ */
+export interface WodRules {
+  blocksRepeat?: boolean;
+  timeGainSeconds?: number | null;
+  timeGainEveryRounds?: number | null;
+  followsWodId?: number | null;
+  followsStartOffsetSeconds?: number | null;
+  followsSharedCap?: boolean;
+  scoreMode?: ScoreMode;
+  // A TIME score where the longest is the best (a hold)
+  higherIsBetter?: boolean;
+  repsPerRoundFemale?: number | null;
+  timeCapSecondsFemale?: number | null;
+  restAsNeeded?: boolean;
+  barIntervalSeconds?: number | null;
+  attemptsPerLift?: number | null;
+  // Lines done in any order, split freely (Murph); buy-in and cash-out kept
+  partitioned?: boolean;
+  carriedLoadType?: CarriedLoadType | null;
+  carriedLoadOptional?: boolean;
+  // The load is on every line (default), else on the lines with carriesLoad
+  carriedLoadAllLines?: boolean;
+  standardEn?: string | null;
+  standardFr?: string | null;
+  scaledStructure?: string | null;
+  scaledRounds?: number | null;
+  scaledRepsPerRound?: number | null;
+  scaledTimeCapSeconds?: number | null;
+  scaledRepScheme?: string | null;
+  // Imposed composition (both null = free)
+  teamMen?: number | null;
+  teamWomen?: number | null;
+  teamScoreMode?: TeamScoreMode | null;
+  relayHandover?: RelayHandover | null;
+}
+
+/** A block of contiguous lines (lot E): its rounds, time window and rest after. */
+export interface WodBlock {
+  blockIndex: number;
+  rounds?: number | null;
+  timeCapSeconds?: number | null;
+  restAfterSeconds?: number | null;
+}
+
+/** A relay group of a team WOD (lot E): sizes add up to the team size. */
+export interface WodTeamGroup {
+  groupIndex: number;
+  size: number;
+  men?: number | null;
+  women?: number | null;
+}
+
+/** Rules of a WOD line (lot E, Aldebaran LineRulesDto). */
+export interface LineRules {
+  blockIndex?: number | null;
+  groupIndex?: number | null;
+  // One rep = this distance (17.2 lunges: 5 ft): the score entry turns a distance into reps
+  repDistance?: number | null;
+  repDistanceUnit?: string | null;
+  repsSchemeFemale?: string | null;
+  distanceScheme?: string | null;
+  repsIncrement?: number | null;
+  repsIncrementEveryRounds?: number | null;
+  bodyweightRatio?: number | null;
+  bodyweightRatioFemale?: number | null;
+  unbroken?: boolean;
+  maxReps?: boolean;
+  cutoffSeconds?: number | null;
+  cutoffSecondsFemale?: number | null;
+  partnerHoldLine?: number | null;
+  scaledRemoved?: boolean;
+  scaledOnly?: boolean;
+  scaledStandardEn?: string | null;
+  scaledStandardFr?: string | null;
+  standardEn?: string | null;
+  standardFr?: string | null;
+  workersAtOnce?: number | null;
+  performedBy?: PerformedBy | null;
+  carriesLoad?: boolean;
+}
+
+/** A value of a line per round or relay place (lot E). */
+export interface PositionValue {
+  position: number;
+  field: PositionField;
+  value: number;
+}
 
 export type WodScope = 'ALL' | 'MINE' | 'GYM' | 'PUBLIC';
 
@@ -93,10 +192,10 @@ export interface WodRequest {
   // Ascending ladder (3-6-9...): first rung and step
   ladderStart?: number | null;
   ladderStep?: number | null;
-  // Weight vest worn for the whole WOD (men's, women's), in vestWeightUnit
-  vestWeight?: number | null;
-  vestWeightFemale?: number | null;
-  vestWeightUnit?: string | null;
+  // Carried load (vest, backpack: rules.carriedLoadType), men's and women's, in carriedLoadUnit
+  carriedLoad?: number | null;
+  carriedLoadFemale?: number | null;
+  carriedLoadUnit?: string | null;
   // --- Sub-category of the format (For Time: ROUNDS, SCHEME, CHIPPER...) ---
   structure?: string | null;
   // --- Team WOD: athletes per team (2 to 6) and how they share the work ---
@@ -104,6 +203,10 @@ export interface WodRequest {
   teamMode?: TeamMode | null;
   // --- N of an "N RM" test (For Load WOD with one movement), or null ---
   repMax?: number | null;
+  // --- WOD model of lot E (D198) ---
+  rules?: WodRules;
+  blocks?: WodBlock[];
+  teamGroups?: WodTeamGroup[];
   movements: WodMovementRequest[];
 }
 
@@ -146,10 +249,10 @@ export interface WodResponse {
   // Ascending ladder (3-6-9...): first rung and step
   ladderStart?: number | null;
   ladderStep?: number | null;
-  // Weight vest worn for the whole WOD (men's, women's), in vestWeightUnit
-  vestWeight?: number | null;
-  vestWeightFemale?: number | null;
-  vestWeightUnit?: string | null;
+  // Carried load (vest, backpack: rules.carriedLoadType), men's and women's, in carriedLoadUnit
+  carriedLoad?: number | null;
+  carriedLoadFemale?: number | null;
+  carriedLoadUnit?: string | null;
   // --- Sub-category of the format (For Time: ROUNDS, SCHEME, CHIPPER...) ---
   structure?: string | null;
   // --- Team WOD: athletes per team (2 to 6) and how they share the work ---
@@ -161,6 +264,10 @@ export interface WodResponse {
   movements: WodMovementResponse[];
   // --- Rights ---
   capabilities?: WodCapabilities;
+  // --- WOD model of lot E (D198) ---
+  rules?: WodRules;
+  blocks?: WodBlock[];
+  teamGroups?: WodTeamGroup[];
   // --- Audit ---
   createdAt: string;
   updatedAt: string;
@@ -217,6 +324,9 @@ export interface WodMovementRequest {
   componentTechniques?: ComponentTechnique[];
   // --- This line in the WOD's official Scaled version, or null (kept RX) ---
   scaled?: WodScaledLineRequest | null;
+  // --- Lot E: line rules and values per position ---
+  rules?: LineRules;
+  positionValues?: PositionValue[];
 }
 
 /**
@@ -353,6 +463,9 @@ export interface WodMovementResponse {
   equivalents?: LineEquivalents | null;
   // --- This line in the WOD's official Scaled version, or null (kept RX) ---
   scaled?: WodScaledLineResponse | null;
+  // --- Lot E: line rules and values per position ---
+  rules?: LineRules;
+  positionValues?: PositionValue[];
 }
 
 export interface WodReferenceData {

@@ -208,12 +208,12 @@
         <div class="flex flex-col gap-1.5">
           <span class="text-sm font-medium">{{ 'WOD.QUICK.VEST' | translate }}</span>
           <div class="flex items-center gap-2">
-            <input type="number" min="0" step="0.5" id="wod-vest" formControlName="vestWeight" hlmInput class="h-11 md:h-10 w-24"
+            <input type="number" min="0" step="0.5" id="wod-vest" formControlName="carriedLoad" hlmInput class="h-11 md:h-10 w-24"
                    [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
             <span aria-hidden="true">/</span>
-            <input type="number" min="0" step="0.5" formControlName="vestWeightFemale" hlmInput class="h-11 md:h-10 w-24"
+            <input type="number" min="0" step="0.5" formControlName="carriedLoadFemale" hlmInput class="h-11 md:h-10 w-24"
                    [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
-            <select formControlName="vestWeightUnit" appNativeSelect class="w-24" [attr.aria-label]="'WOD.QUICK.VEST' | translate">
+            <select formControlName="carriedLoadUnit" appNativeSelect class="w-24" [attr.aria-label]="'WOD.QUICK.VEST' | translate">
               @for (u of massUnits(); track u) {
                 <option [value]="u">{{ u }}</option>
               }
