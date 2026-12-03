@@ -234,9 +234,22 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
 * **WOD structure** (former V14, written by the Sirius quick editor): `rounds` (a "rounds for time": Helen
   = `FOR_TIME` + 3), `restSeconds` (between rounds, or the rest of an interval), `workSeconds`
   (intervals, Tabata 20 s), `ladderStart` / `ladderStep` (ascending ladder 3-6-9..., Death by 1 + 1),
-  weight vest `vestWeight` / `vestWeightFemale` / `vestWeightUnit` (Murph), and per WOD movement
-  `segment` = `BUY_IN`, `MAIN` (default) or `BUY_OUT`. A descending ladder and strength sets stay in
-  `repScheme`.
+  carried load `carriedLoad` / `carriedLoadFemale` / `carriedLoadUnit` (Murph vest; V13 of lot E renamed
+  `vest_weight*`), and per WOD movement `segment` = `BUY_IN`, `MAIN` (default) or `BUY_OUT`. A descending
+  ladder and strength sets stay in `repScheme`.
+* **WOD model of lot E** (V13, D198): `WodRequest.rules` (`WodRulesDto`, embeddable `WodRules`: blocks repeated,
+  time gained, linked WOD `followsWodId` with start offset and shared cap, score mode, `higherIsBetter` (TIME only),
+  women's reps per round and time cap, rest as needed, bar interval, attempts per lift, `partitioned` (lines in any
+  order, Murph), carried load type / optional / on all lines, rare rules `standardEn/Fr`, official Scaled format
+  (structure, rounds, reps per round, time cap, rep scheme as columns), imposed team composition, team score and
+  relay handover), `blocks` (`wod_blocks`: contiguous lines, rounds, time cap, rest after) and `teamGroups`
+  (`wod_team_groups`: relay groups, sizes adding up to the team size, sexes within the composition). Per line,
+  `rules` (`LineRulesDto`, embeddable `LineRules`: block, group, rep distance, women's reps, distance scheme,
+  increments, body weight ratio, unbroken, max reps, cut-off, partner hold, Scaled removed / only and texts, workers
+  at once, performed by, carries the load) and `positionValues` (`wod_movement_position_values`: a value per round
+  or position). Consistency lives in `WodModelRules` (pure, 400); a WOD follows a public WOD, a WOD of its box or,
+  for a personal WOD, one of its author's WODs; a copy follows the target box's copy of the linked WOD, else the
+  public one. Rows of blocks, groups and position values are updated in place by index.
 * **WOD texts and loads**: description and notes, and each WOD movement's notes and scaling options,
   exist in English and French (`*En` / `*Fr`, either may be empty; clients fall back on the other
   language). A WOD movement holds men's / women's pairs: load (`weight` / `weightFemale`, one

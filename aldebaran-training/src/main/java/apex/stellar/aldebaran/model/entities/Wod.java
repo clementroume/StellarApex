@@ -6,6 +6,7 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
@@ -38,6 +39,7 @@ import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
+import org.hibernate.annotations.BatchSize;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -198,18 +200,21 @@ public class Wod {
   @Min(1)
   private Integer ladderStep;
 
-  /** Weight vest worn for the whole WOD (Murph), men's and women's, in {@code vestWeightUnit}. */
-  @Column(name = "vest_weight")
+  /**
+   * Carried load (vest or backpack: {@code rules.carriedLoadType}), men's and women's, in {@code
+   * carriedLoadUnit}: worn on every line, or on the lines that say so (lot E, D198).
+   */
+  @Column(name = "carried_load")
   @DecimalMin("0.0")
-  private Double vestWeight;
+  private Double carriedLoad;
 
-  @Column(name = "vest_weight_female")
+  @Column(name = "carried_load_female")
   @DecimalMin("0.0")
-  private Double vestWeightFemale;
+  private Double carriedLoadFemale;
 
   @Enumerated(EnumType.STRING)
-  @Column(name = "vest_weight_unit", length = 10)
-  private Unit vestWeightUnit;
+  @Column(name = "carried_load_unit", length = 10)
+  private Unit carriedLoadUnit;
 
   @Column(name = "emom_rounds")
   @Min(0)
@@ -240,6 +245,38 @@ public class Wod {
   @Builder.Default
   @ToString.Exclude
   private List<WodMovement> movements = new ArrayList<>();
+
+  /** Rules added by lot E (D198): blocks repeat, time gained, linked WOD, score mode... */
+  @Embedded @Builder.Default private WodRules rules = new WodRules();
+
+  /** Blocks of contiguous lines (lot E), empty without blocks. */
+  @OneToMany(mappedBy = "wod", cascade = CascadeType.ALL, orphanRemoval = true)
+  @OrderBy("blockIndex ASC")
+  @BatchSize(size = 50)
+  @Builder.Default
+  @ToString.Exclude
+  private List<WodBlock> blocks = new ArrayList<>();
+
+  /** Relay groups of a team WOD (lot E), empty without groups. */
+  @OneToMany(mappedBy = "wod", cascade = CascadeType.ALL, orphanRemoval = true)
+  @OrderBy("groupIndex ASC")
+  @BatchSize(size = 50)
+  @Builder.Default
+  @ToString.Exclude
+  private List<WodTeamGroup> teamGroups = new ArrayList<>();
+
+  /**
+   * The rules of the WOD, never null (Hibernate leaves an embedded value null when all its columns
+   * are).
+   *
+   * @return The rules.
+   */
+  public WodRules getRules() {
+    if (rules == null) {
+      rules = new WodRules();
+    }
+    return rules;
+  }
 
   // --- Audit ---
   @CreatedDate
@@ -288,7 +325,11 @@ public class Wod {
     // Work split as the team likes
     SPLIT,
     // Everyone at the same time
-    SYNCHRO
+    SYNCHRO,
+    // Teams side by side, each member on their own station
+    PARALLEL,
+    // Members start one after the other
+    STAGGERED
   }
 
   /** Sub-category of a WOD format, guiding its entry ({@link #allowedIn} gives its formats). */
@@ -309,9 +350,10 @@ public class Wod {
     // Tabata: 8 x 20 s / 10 s, or other work / rest
     CLASSIC(WodType.TABATA),
     CUSTOM(WodType.TABATA),
-    // For Load: sets x reps, 1RM / heavy single, weightlifting complex
+    // For Load: sets x reps
     SETS(WodType.FOR_LOAD),
-    MAX(WodType.FOR_LOAD),
+    // For Load: 1RM / heavy single; For Quality: a max effort with a score (Lynne, hold)
+    MAX(WodType.FOR_LOAD, WodType.FOR_QUALITY),
     COMPLEX(WodType.FOR_LOAD),
     // For Quality
     PRACTICE(WodType.FOR_QUALITY);

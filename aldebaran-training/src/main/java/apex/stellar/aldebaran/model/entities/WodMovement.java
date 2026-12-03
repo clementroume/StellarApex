@@ -8,6 +8,7 @@ import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -223,6 +224,29 @@ public class WodMovement {
   @ToString.Exclude
   private Set<WodScaledLine> scaledLines = new HashSet<>();
 
+  /** Rules added by lot E (D198): block, relay group, variable quantities, cut-off... */
+  @Embedded @Builder.Default private LineRules rules = new LineRules();
+
+  /** Values of the line by place in the relay (lot E), empty when they do not change. */
+  @OneToMany(mappedBy = "wodMovement", cascade = CascadeType.ALL, orphanRemoval = true)
+  @BatchSize(size = 50)
+  @Builder.Default
+  @ToString.Exclude
+  private Set<WodMovementPositionValue> positionValues = new HashSet<>();
+
+  /**
+   * The rules of the line, never null (Hibernate leaves an embedded value null when all its columns
+   * are).
+   *
+   * @return The rules.
+   */
+  public LineRules getRules() {
+    if (rules == null) {
+      rules = new LineRules();
+    }
+    return rules;
+  }
+
   /**
    * The line in the WOD's official Scaled version.
    *
@@ -310,8 +334,13 @@ public class WodMovement {
 
   /** Quantity of a line in a team WOD. */
   public enum TeamSplit {
+    // Shared as the team likes
     TOTAL,
+    // Every member does it
     EACH,
+    // Every member does it, one after the other (relay)
+    EACH_IN_TURN,
+    // All members at once (synchro, Worm)
     TOGETHER
   }
 }

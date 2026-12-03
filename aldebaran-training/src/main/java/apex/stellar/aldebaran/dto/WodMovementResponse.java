@@ -4,6 +4,7 @@ import apex.stellar.aldebaran.model.entities.ComponentTechnique;
 import apex.stellar.aldebaran.model.entities.WodMovement.Segment;
 import apex.stellar.aldebaran.model.entities.WodMovement.TeamSplit;
 import apex.stellar.aldebaran.model.enums.Unit;
+import java.util.List;
 import java.util.Set;
 
 /** Nested DTO for WodResponse. */
@@ -67,4 +68,8 @@ public record WodMovementResponse(
     LineEquivalents equivalents,
 
     // --- This line in the WOD's official Scaled version, or null (kept RX) ---
-    WodScaledLineResponse scaled) {}
+    WodScaledLineResponse scaled,
+    // --- Rules added by lot E (D198) ---
+    LineRulesDto rules,
+    // --- Values by place in the relay (lot E), by place ---
+    List<PositionValueDto> positionValues) {}

@@ -340,10 +340,19 @@ def wods_file(c: Catalog, name: str, wods: list[dict]) -> str:
     sql = header(name, "catalog WODs")
     # Catalog WODs belong to the platform: no author, gym or source
     sql += upsert_entities(db, "wods", wods,
-                           {"author_id": None, "gym_id": None, "source_wod_id": None}) + "\n"
-    sql += replace_children(db, "wod_modalities", [r for r in db.rows("wod_modalities") if r["wod_id"] in ids],
-                            {"wod_id": ref_entity("wods", "w", "wod", c.wod_code)},
-                            "wod_id", WOD_OWNER, codes) + "\n"
+                           {"author_id": None, "gym_id": None, "source_wod_id": None,
+                            "follows_wod_id": None}) + "\n"
+    # Linked WOD (18.2a follows 18.2): by code, once both exist (same file, or an earlier one)
+    follows = [[literal(w["code"], "varchar"), literal(c.wod_code[w["follows_wod_id"]], "varchar")]
+               for w in wods if w.get("follows_wod_id") in c.wod_code]
+    if follows:
+        sql += ("UPDATE wods w SET follows_wod_id = f.id\n"
+                f"FROM (VALUES\n{values(follows)}\n) AS v(code, follows)\n"
+                "JOIN wods f ON f.code = v.follows\nWHERE w.code = v.code;\n\n")
+    for table in ("wod_modalities", "wod_blocks", "wod_team_groups"):
+        sql += replace_children(db, table, [r for r in db.rows(table) if r["wod_id"] in ids],
+                                {"wod_id": ref_entity("wods", "w", "wod", c.wod_code)},
+                                "wod_id", WOD_OWNER, codes) + "\n"
 
     # WOD lines: updated in place by (WOD code, order), never deleted (scores reference them)
     types = db.columns("wod_movements")
@@ -360,7 +369,8 @@ def wods_file(c: Catalog, name: str, wods: list[dict]) -> str:
                 "ON CONFLICT (wod_id, order_index) DO UPDATE SET\n  " + ",\n  ".join(updates) + ";\n\n")
 
     line = ref_line(c, "l")
-    for table in ("wod_movement_equipment", "wod_movement_techniques", "wod_movement_component_techniques"):
+    for table in ("wod_movement_equipment", "wod_movement_techniques", "wod_movement_component_techniques",
+                  "wod_movement_position_values"):
         rows = [r for r in db.rows(table) if r["wod_movement_id"] in line_ids]
         sql += replace_children(db, table, rows, {"wod_movement_id": line}, "wod_movement_id",
                                 LINE_OWNER, codes) + "\n"

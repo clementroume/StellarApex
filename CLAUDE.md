@@ -268,7 +268,7 @@ Rules common to every lot session (the brief of a lot only lists what is specifi
   with `WodMovement.complexGroup`; For Quality `PRACTICE`), optional `category` (Girls, Hero, Open...),
   structure in fields, not in a free scheme: `rounds` (Helen = For Time + 3 rounds), `restSeconds`,
   `workSeconds` (intervals, Tabata), `ladderStart`/`ladderStep` (ascending ladder, Death by), `repScheme`
-  for a descending ladder or strength sets, weight vest `vestWeight(Female)`, buy-in / buy-out lines
+  for a descending ladder or strength sets, carried load `carriedLoad(Female)` (vest / backpack, lot E rules in `WodRequest.rules`, blocks, relay groups), buy-in / buy-out lines
   (`WodMovement.segment`);
   `scoreType` as officially scored (EMOM such as Chelsea = `ROUNDS`, 1RM = `WEIGHT`, every AMRAP =
   `REPS` stored as total reps, shown/entered as rounds + reps when the WOD has `repsPerRound`),

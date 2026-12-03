@@ -42,7 +42,7 @@ class WodCapabilityServiceTest {
     return new WodResponse(
         10L, "Fran", null, null, null, 50L, gymId, false, false, null, true,
         null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-        null, null, null, Set.of(), List.of(), null, null, null);
+        null, null, null, Set.of(), List.of(), null, null, null, null, null, null);
   }
 
   private static AldebaranUserPrincipal member(String gymRole, List<String> permissions) {
@@ -123,7 +123,7 @@ class WodCapabilityServiceTest {
         new WodResponse(
             10L, "26.1", null, null, null, 50L, 101L, false, true, 7L, true, null, null, null, null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, Set.of(),
-            List.of(), null, null, null);
+            List.of(), null, null, null, null, null, null);
 
     assertTrue(
         capabilityService

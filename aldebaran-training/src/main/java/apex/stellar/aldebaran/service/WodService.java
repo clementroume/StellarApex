@@ -5,6 +5,8 @@ import static apex.stellar.aldebaran.config.RedisCacheConfig.CACHE_WODS;
 import apex.stellar.aldebaran.client.AntaresClient;
 import apex.stellar.aldebaran.dto.MovementComponentDto;
 import apex.stellar.aldebaran.dto.MovementResponse;
+import apex.stellar.aldebaran.dto.PositionValueDto;
+import apex.stellar.aldebaran.dto.WodBlockDto;
 import apex.stellar.aldebaran.dto.WodCopyRequest;
 import apex.stellar.aldebaran.dto.WodFacetsResponse;
 import apex.stellar.aldebaran.dto.WodMovementRequest;
@@ -15,6 +17,7 @@ import apex.stellar.aldebaran.dto.WodReferenceData;
 import apex.stellar.aldebaran.dto.WodRequest;
 import apex.stellar.aldebaran.dto.WodResponse;
 import apex.stellar.aldebaran.dto.WodSummaryResponse;
+import apex.stellar.aldebaran.dto.WodTeamGroupDto;
 import apex.stellar.aldebaran.exception.DataConflictException;
 import apex.stellar.aldebaran.exception.InvalidWodException;
 import apex.stellar.aldebaran.exception.ResourceNotFoundException;
@@ -27,8 +30,11 @@ import apex.stellar.aldebaran.model.entities.Wod.WodCategory;
 import apex.stellar.aldebaran.model.entities.Wod.WodStructure;
 import apex.stellar.aldebaran.model.entities.Wod.WodType;
 import apex.stellar.aldebaran.model.entities.Wod;
+import apex.stellar.aldebaran.model.entities.WodBlock;
 import apex.stellar.aldebaran.model.entities.WodMovement;
+import apex.stellar.aldebaran.model.entities.WodMovementPositionValue;
 import apex.stellar.aldebaran.model.entities.WodScaledLine;
+import apex.stellar.aldebaran.model.entities.WodTeamGroup;
 import apex.stellar.aldebaran.model.enums.Technique;
 import apex.stellar.aldebaran.model.enums.Unit;
 import apex.stellar.aldebaran.model.enums.WodScope;
@@ -48,6 +54,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -362,12 +369,17 @@ public class WodService {
                 source.workSeconds(),
                 source.ladderStart(),
                 source.ladderStep(),
-                source.vestWeight(),
-                source.vestWeightFemale(),
-                source.vestWeightUnit(),
+                source.carriedLoad(),
+                source.carriedLoadFemale(),
+                source.carriedLoadUnit(),
                 source.structure(),
                 source.teamSize(),
-                source.teamMode())
+                source.teamMode(),
+                null,
+                source.rules().withFollowsWodId(
+                    followedInCopy(source.rules().followsWodId(), request.gymId())),
+                source.blocks(),
+                source.teamGroups())
             .ownedBy(
                 request.gymId(),
                 request.competition(),
@@ -376,6 +388,28 @@ public class WodService {
     Wod saved = create(copy, id, true);
     log.info("Copied WOD id={} into WOD id={} (gym {})", id, saved.getId(), saved.getGymId());
     return wodMapper.toResponse(saved);
+  }
+
+  /**
+   * The WOD a copy follows (D198): the target gym's latest copy of the WOD its source follows, else
+   * that WOD when it is public, else none (a private WOD of another gym is never linked).
+   *
+   * @param followsWodId The WOD the source follows, or null.
+   * @param gymId The target gym, or null.
+   * @return The WOD the copy follows, or null.
+   */
+  private Long followedInCopy(Long followsWodId, Long gymId) {
+    if (followsWodId == null) {
+      return null;
+    }
+    if (gymId != null) {
+      Optional<Wod> boxCopy =
+          wodRepository.findFirstByGymIdAndSourceWodIdOrderByIdDesc(gymId, followsWodId);
+      if (boxCopy.isPresent()) {
+        return boxCopy.get().getId();
+      }
+    }
+    return wodRepository.findById(followsWodId).filter(Wod::isPublic).map(Wod::getId).orElse(null);
   }
 
   /**
@@ -466,7 +500,9 @@ public class WodService {
         wm.componentTechniques(),
         wm.length(),
         wm.lengthUnit(),
-        toScaledRequest(wm.scaled()));
+        toScaledRequest(wm.scaled()),
+        wm.rules(),
+        wm.positionValues());
   }
 
   /** The request that rebuilds a line of the official Scaled version (copy of a WOD). */
@@ -536,9 +572,11 @@ public class WodService {
               wm.setWod(wod);
               wm.setMovement(movement);
               applyScaled(wm, item.scaled());
+              applyLineModel(wm, item);
 
               wod.getMovements().add(wm);
             });
+    applyModel(wod, request);
     // One modality per line: family, usual name, load (D127)
     wod.getModalities().clear();
     wod.getModalities().addAll(CatalogRules.modalities(wod.getMovements()));
@@ -713,8 +751,9 @@ public class WodService {
     checkStructure(existingWod);
     checkTeam(existingWod);
 
-    // 4. Smart Merge Movements
+    // 4. Smart Merge Movements, then the blocks, relay groups and rules (lot E)
     mergeWodMovements(existingWod, request.movements());
+    applyModel(existingWod, request);
     checkRecordFields(existingWod);
 
     // 5. Save & Return
@@ -822,6 +861,7 @@ public class WodService {
       applyCatalogRules(target, movementResponse);
       target.setMovement(movement);
       applyScaled(target, req.scaled());
+      applyLineModel(target, req);
       updatedList.add(target);
     }
 
@@ -902,6 +942,120 @@ public class WodService {
         && s.getDurationSeconds() == null;
   }
 
+  /**
+   * Applies the WOD model of lot E (D198): rules, blocks and relay groups (rows updated in place by
+   * index: unique per WOD), then checks the whole model and the linked WOD.
+   *
+   * @param wod The WOD with its lines.
+   * @param request The request.
+   * @throws InvalidWodException if the model is inconsistent.
+   */
+  private void applyModel(Wod wod, WodRequest request) {
+    wod.setRules(wodMapper.toRules(request.rules()));
+
+    Map<Integer, WodBlock> blocks = new HashMap<>();
+    wod.getBlocks().forEach(b -> blocks.put(b.getBlockIndex(), b));
+    List<WodBlock> keptBlocks = new ArrayList<>();
+    for (WodBlockDto dto : request.blocks()) {
+      WodBlock block = blocks.get(dto.blockIndex());
+      if (block == null || keptBlocks.contains(block)) {
+        block = WodBlock.builder().wod(wod).blockIndex(dto.blockIndex()).build();
+      }
+      block.setRounds(dto.rounds());
+      block.setTimeCapSeconds(dto.timeCapSeconds());
+      block.setRestAfterSeconds(dto.restAfterSeconds());
+      keptBlocks.add(block);
+    }
+    wod.getBlocks().retainAll(keptBlocks);
+    keptBlocks.stream().filter(b -> !wod.getBlocks().contains(b)).forEach(wod.getBlocks()::add);
+
+    Map<Integer, WodTeamGroup> groups = new HashMap<>();
+    wod.getTeamGroups().forEach(g -> groups.put(g.getGroupIndex(), g));
+    List<WodTeamGroup> keptGroups = new ArrayList<>();
+    for (WodTeamGroupDto dto : request.teamGroups()) {
+      WodTeamGroup group = groups.get(dto.groupIndex());
+      if (group == null || keptGroups.contains(group)) {
+        group = WodTeamGroup.builder().wod(wod).groupIndex(dto.groupIndex()).build();
+      }
+      group.setSize(dto.size());
+      group.setMen(dto.men());
+      group.setWomen(dto.women());
+      keptGroups.add(group);
+    }
+    wod.getTeamGroups().retainAll(keptGroups);
+    keptGroups.stream()
+        .filter(g -> !wod.getTeamGroups().contains(g))
+        .forEach(wod.getTeamGroups()::add);
+
+    WodModelRules.normalizeAndCheck(wod);
+    checkFollows(wod);
+  }
+
+  /**
+   * A WOD follows a WOD it may see the scores of (D198, 18.2a after 18.2): a public WOD follows a
+   * public WOD, a box WOD a WOD of the same box or a public WOD, a personal WOD one of its author's
+   * WODs or a public WOD; never itself.
+   *
+   * @param wod The WOD about to be saved.
+   * @throws ResourceNotFoundException if the WOD followed does not exist.
+   * @throws InvalidWodException if the link is not allowed.
+   */
+  private void checkFollows(Wod wod) {
+    Long followsId = wod.getRules().getFollowsWodId();
+    if (followsId == null) {
+      return;
+    }
+    if (followsId.equals(wod.getId())) {
+      throw new InvalidWodException("error.wod.follows.not.allowed");
+    }
+    Wod followed =
+        wodRepository
+            .findById(followsId)
+            .orElseThrow(() -> new ResourceNotFoundException("error.wod.not.found", followsId));
+    boolean allowed;
+    if (followed.isPublic()) {
+      allowed = true;
+    } else if (wod.isPublic()) {
+      allowed = false;
+    } else if (wod.getGymId() != null) {
+      allowed = wod.getGymId().equals(followed.getGymId());
+    } else {
+      allowed = followed.getGymId() == null && Objects.equals(wod.getAuthorId(), followed.getAuthorId());
+    }
+    if (!allowed) {
+      throw new InvalidWodException("error.wod.follows.not.allowed");
+    }
+  }
+
+  /**
+   * Applies the rules of a line (lot E) and its per-position values, updated in place by position
+   * and field (unique per line).
+   *
+   * @param line The line.
+   * @param request Its request.
+   */
+  private void applyLineModel(WodMovement line, WodMovementRequest request) {
+    line.setRules(wodMapper.toLineRules(request.rules()));
+    Map<String, WodMovementPositionValue> existing = new HashMap<>();
+    line.getPositionValues().forEach(v -> existing.put(v.getPosition() + ":" + v.getField(), v));
+    Set<WodMovementPositionValue> kept = new HashSet<>();
+    for (PositionValueDto dto : request.positionValues()) {
+      WodMovementPositionValue value = existing.remove(dto.position() + ":" + dto.field());
+      if (value == null) {
+        value =
+            WodMovementPositionValue.builder()
+                .wodMovement(line)
+                .position(dto.position())
+                .field(dto.field())
+                .build();
+      }
+      value.setValue(dto.value());
+      kept.add(value);
+    }
+    line.getPositionValues().retainAll(kept);
+    line.getPositionValues().addAll(kept);
+  }
+
   /** Writes a line in its canonical form and checks it against its catalog movement. */
   private void applyCatalogRules(WodMovement line, MovementResponse movement) {
     List<Set<Technique>> components =
@@ -948,6 +1102,7 @@ public class WodService {
     target.setTeamSplit(temp.getTeamSplit());
     target.setPercentOfRm(temp.getPercentOfRm());
     target.setRmReps(temp.getRmReps());
+    target.setRules(temp.getRules());
 
     target.getEquipment().clear();
     if (temp.getEquipment() != null) {

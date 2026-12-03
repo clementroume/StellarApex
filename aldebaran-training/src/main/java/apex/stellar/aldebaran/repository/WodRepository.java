@@ -42,6 +42,15 @@ public interface WodRepository extends JpaRepository<Wod, Long> {
    */
   boolean existsByCode(String code);
 
+  /**
+   * Finds the latest copy of a WOD in a gym (copy of a linked WOD: 18.2a follows the box's 18.2).
+   *
+   * @param gymId The gym.
+   * @param sourceWodId The WOD copied.
+   * @return The latest copy, if any.
+   */
+  Optional<Wod> findFirstByGymIdAndSourceWodIdOrderByIdDesc(Long gymId, Long sourceWodId);
+
   // -------------------------------------------------------------------------
   // FULL ENTITY QUERIES (Eager Loading)
   // -------------------------------------------------------------------------

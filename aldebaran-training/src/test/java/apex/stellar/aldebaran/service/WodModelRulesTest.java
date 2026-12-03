@@ -1,0 +1,188 @@
+package apex.stellar.aldebaran.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import apex.stellar.aldebaran.exception.InvalidWodException;
+import apex.stellar.aldebaran.model.entities.Wod;
+import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
+import apex.stellar.aldebaran.model.entities.WodBlock;
+import apex.stellar.aldebaran.model.entities.WodMovement;
+import apex.stellar.aldebaran.model.entities.WodTeamGroup;
+import apex.stellar.aldebaran.model.enums.PerformedBy;
+import apex.stellar.aldebaran.model.enums.RelayHandover;
+import java.util.ArrayList;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+class WodModelRulesTest {
+
+  private static Wod wod(ScoreType scoreType, Integer teamSize, int lines) {
+    List<WodMovement> movements = new ArrayList<>();
+    for (int i = 1; i <= lines; i++) {
+      WodMovement line = new WodMovement();
+      line.setOrderIndex(i);
+      movements.add(line);
+    }
+    return Wod.builder().scoreType(scoreType).teamSize(teamSize).movements(movements).build();
+  }
+
+  private static WodBlock block(int index) {
+    return WodBlock.builder().blockIndex(index).build();
+  }
+
+  private static WodTeamGroup group(int index, int size, Integer men, Integer women) {
+    return WodTeamGroup.builder().groupIndex(index).size(size).men(men).women(women).build();
+  }
+
+  private static void assertRefused(Wod wod, String key) {
+    assertThatThrownBy(() -> WodModelRules.normalizeAndCheck(wod))
+        .isInstanceOf(InvalidWodException.class)
+        .extracting("messageKey")
+        .isEqualTo(key);
+  }
+
+  @Test
+  @DisplayName("Blocks: numbered from 1, contiguous lines, known blocks")
+  void blocks() {
+    Wod ok = wod(ScoreType.REPS, null, 3);
+    ok.getBlocks().addAll(List.of(block(1), block(2)));
+    ok.getMovements().get(0).getRules().setBlockIndex(1);
+    ok.getMovements().get(1).getRules().setBlockIndex(1);
+    ok.getMovements().get(2).getRules().setBlockIndex(2);
+    ok.getRules().setBlocksRepeat(true);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(ok)).doesNotThrowAnyException();
+    assertThat(ok.getRules().isBlocksRepeat()).isTrue();
+
+    Wod gap = wod(ScoreType.REPS, null, 1);
+    gap.getBlocks().addAll(List.of(block(1), block(3)));
+    assertRefused(gap, "error.wod.blocks.numbering");
+
+    Wod split = wod(ScoreType.REPS, null, 3);
+    split.getBlocks().addAll(List.of(block(1), block(2)));
+    split.getMovements().get(0).getRules().setBlockIndex(1);
+    split.getMovements().get(1).getRules().setBlockIndex(2);
+    split.getMovements().get(2).getRules().setBlockIndex(1);
+    assertRefused(split, "error.wod.blocks.contiguous");
+
+    Wod unknown = wod(ScoreType.REPS, null, 1);
+    unknown.getMovements().getFirst().getRules().setBlockIndex(1);
+    assertRefused(unknown, "error.wod.blocks.unknown");
+  }
+
+  @Test
+  @DisplayName("Repeating blocks without blocks is dropped")
+  void blocksRepeat_WithoutBlocks_Dropped() {
+    Wod w = wod(ScoreType.REPS, null, 1);
+    w.getRules().setBlocksRepeat(true);
+    WodModelRules.normalizeAndCheck(w);
+    assertThat(w.getRules().isBlocksRepeat()).isFalse();
+  }
+
+  @Test
+  @DisplayName("Relay groups add up to the team size and fit the imposed composition")
+  void groups() {
+    Wod ok = wod(ScoreType.TIME, 4, 2);
+    ok.getRules().setTeamMen(2);
+    ok.getRules().setTeamWomen(2);
+    ok.getTeamGroups().addAll(List.of(group(1, 2, 1, 1), group(2, 2, 1, 1)));
+    ok.getMovements().get(1).getRules().setGroupIndex(2);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(ok)).doesNotThrowAnyException();
+
+    Wod size = wod(ScoreType.TIME, 4, 1);
+    size.getTeamGroups().addAll(List.of(group(1, 2, null, null), group(2, 1, null, null)));
+    assertRefused(size, "error.wod.team.groups.size");
+
+    Wod sexes = wod(ScoreType.TIME, 4, 1);
+    sexes.getRules().setTeamMen(2);
+    sexes.getRules().setTeamWomen(2);
+    sexes.getTeamGroups().addAll(List.of(group(1, 2, 2, 0), group(2, 2, 1, 1)));
+    assertRefused(sexes, "error.wod.team.groups.composition");
+
+    Wod unknown = wod(ScoreType.TIME, 2, 1);
+    unknown.getTeamGroups().add(group(1, 2, null, null));
+    unknown.getMovements().getFirst().getRules().setGroupIndex(2);
+    assertRefused(unknown, "error.wod.team.groups.unknown");
+  }
+
+  @Test
+  @DisplayName("Imposed composition: both counts, adding up to the team size")
+  void composition() {
+    Wod half = wod(ScoreType.TIME, 2, 1);
+    half.getRules().setTeamMen(1);
+    assertRefused(half, "error.wod.team.composition");
+
+    Wod wrong = wod(ScoreType.TIME, 4, 1);
+    wrong.getRules().setTeamMen(1);
+    wrong.getRules().setTeamWomen(1);
+    assertRefused(wrong, "error.wod.team.composition");
+
+    Wod noWomen = wod(ScoreType.TIME, 2, 1);
+    noWomen.getRules().setTeamMen(2);
+    noWomen.getRules().setTeamWomen(0);
+    noWomen.getMovements().getFirst().getRules().setPerformedBy(PerformedBy.WOMEN);
+    assertRefused(noWomen, "error.wod.team.performed.by");
+  }
+
+  @Test
+  @DisplayName("Without team, the team rules are cleared")
+  void noTeam_ClearsTeamRules() {
+    Wod w = wod(ScoreType.TIME, null, 1);
+    w.getRules().setTeamMen(1);
+    w.getRules().setRelayHandover(RelayHandover.EVERY_ROUND);
+    w.getTeamGroups().add(group(1, 2, null, null));
+    w.getMovements().getFirst().getRules().setGroupIndex(1);
+    WodModelRules.normalizeAndCheck(w);
+    assertThat(w.getRules().getTeamMen()).isNull();
+    assertThat(w.getRules().getRelayHandover()).isNull();
+    assertThat(w.getTeamGroups()).isEmpty();
+    assertThat(w.getMovements().getFirst().getRules().getGroupIndex()).isNull();
+  }
+
+  @Test
+  @DisplayName("Higher is better: time scores only")
+  void higherIsBetter_TimeOnly() {
+    Wod reps = wod(ScoreType.REPS, null, 1);
+    reps.getRules().setHigherIsBetter(true);
+    assertRefused(reps, "error.wod.higher.is.better.time");
+
+    Wod time = wod(ScoreType.TIME, null, 1);
+    time.getRules().setHigherIsBetter(true);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(time)).doesNotThrowAnyException();
+  }
+
+  @Test
+  @DisplayName("A line is not both removed from and added to the Scaled version")
+  void scaledFlags_Exclusive() {
+    Wod w = wod(ScoreType.TIME, null, 1);
+    w.getMovements().getFirst().getRules().setScaledRemoved(true);
+    w.getMovements().getFirst().getRules().setScaledOnly(true);
+    assertRefused(w, "error.wod.line.scaled.exclusive");
+  }
+
+  @Test
+  @DisplayName("Carried load on all lines clears the per-line flag; no load clears its details")
+  void carriedLoad() {
+    Wod all = wod(ScoreType.TIME, null, 1);
+    all.setCarriedLoad(20.0);
+    all.getMovements().getFirst().getRules().setCarriesLoad(true);
+    WodModelRules.normalizeAndCheck(all);
+    assertThat(all.getMovements().getFirst().getRules().isCarriesLoad()).isFalse();
+
+    Wod some = wod(ScoreType.TIME, null, 1);
+    some.setCarriedLoad(20.0);
+    some.getRules().setCarriedLoadAllLines(false);
+    some.getMovements().getFirst().getRules().setCarriesLoad(true);
+    WodModelRules.normalizeAndCheck(some);
+    assertThat(some.getMovements().getFirst().getRules().isCarriesLoad()).isTrue();
+
+    Wod none = wod(ScoreType.TIME, null, 1);
+    none.getRules().setCarriedLoadOptional(true);
+    none.getRules().setCarriedLoadAllLines(false);
+    WodModelRules.normalizeAndCheck(none);
+    assertThat(none.getRules().isCarriedLoadOptional()).isFalse();
+    assertThat(none.getRules().isCarriedLoadAllLines()).isTrue();
+  }
+}
