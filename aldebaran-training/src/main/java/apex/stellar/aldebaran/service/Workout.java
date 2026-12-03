@@ -68,6 +68,15 @@ public record Workout(
    * @return The lines done, the prescription without a score.
    */
   public List<WodMovement> lines() {
+    List<WodMovement> done = linesDone();
+    if (score != null && score.isWithoutCarriedLoad()) {
+      // The carried load left aside (Murph without vest, D198)
+      return done.stream().map(LineVersions::withoutCarriedLoad).toList();
+    }
+    return done;
+  }
+
+  private List<WodMovement> linesDone() {
     List<WodMovement> rx = wod.getMovements().stream().sorted(BalanceCalculator.LINE_ORDER).toList();
     if (score == null && scaled) {
       return rx.stream().map(LineVersions::scaled).toList();

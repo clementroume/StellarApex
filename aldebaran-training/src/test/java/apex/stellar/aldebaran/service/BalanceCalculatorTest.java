@@ -556,4 +556,98 @@ class BalanceCalculatorTest {
     assertThat(moving(women, QUADS)).isCloseTo(0.5, within(1e-9));
   }
 
+
+  // --- WOD model of lot E (D198) ---
+
+  @Test
+  @DisplayName("Lot E: For Quality \"5 x 5\" reads the line's sets, never the WOD's text")
+  void forQualityLineSets() {
+    Wod skill = wod(WodType.FOR_QUALITY, ScoreType.NONE);
+    skill.setRepScheme("5x5");
+    line(skill, PULL_UP, "5").setSets(5);
+
+    assertThat(moving(totals(skill, null), LATS)).isCloseTo(2.5, within(1e-9));
+  }
+
+  @Test
+  @DisplayName("Lot E: a line of a block repeats the block's rounds")
+  void blockRounds() {
+    Wod blocks = wod(WodType.FOR_TIME, ScoreType.TIME);
+    line(blocks, PULL_UP, "10").getRules().setBlockIndex(1);
+    line(blocks, PUSH_UP, "15").getRules().setBlockIndex(2);
+    blocks.getBlocks().add(apex.stellar.aldebaran.model.entities.WodBlock.builder().blockIndex(1).rounds(3).build());
+    blocks.getBlocks().add(apex.stellar.aldebaran.model.entities.WodBlock.builder().blockIndex(2).build());
+
+    WeekTotals totals = totals(blocks, timed(600));
+
+    assertThat(moving(totals, LATS)).isCloseTo(3, within(1e-9));
+    assertThat(moving(totals, CHEST)).isCloseTo(1, within(1e-9));
+  }
+
+  @Test
+  @DisplayName("Lot E: an AMRAP of repeated blocks unrolls the score through the blocks")
+  void repeatedBlocksUnrolled() {
+    Wod tiers = wod(WodType.AMRAP, ScoreType.REPS);
+    tiers.setTimeCapSeconds(1200);
+    tiers.getRules().setBlocksRepeat(true);
+    line(tiers, PULL_UP, "10").getRules().setBlockIndex(1);
+    line(tiers, PUSH_UP, "15").getRules().setBlockIndex(2);
+    tiers.getBlocks().add(apex.stellar.aldebaran.model.entities.WodBlock.builder().blockIndex(1).rounds(2).build());
+    tiers.getBlocks().add(apex.stellar.aldebaran.model.entities.WodBlock.builder().blockIndex(2).build());
+
+    // 20 pull-ups, 15 push-ups, then 20 pull-ups again and 5 push-ups
+    WeekTotals totals = totals(tiers, Score.builder().date(DAY).reps(60).build());
+
+    assertThat(moving(totals, LATS)).isCloseTo(4, within(1e-9));
+    assertThat(moving(totals, CHEST)).isCloseTo(20.0 / 15, within(1e-9));
+  }
+
+  @Test
+  @DisplayName("Lot E: the Hold line of a partner WOD counts no volume")
+  void partnerHoldNotCounted() {
+    Wod partner = wod(WodType.FOR_TIME, ScoreType.TIME);
+    line(partner, PULL_UP, "20").getRules().setPartnerHoldLine(2);
+    line(partner, PUSH_UP, "1 min");
+
+    WeekTotals totals = totals(partner, timed(300));
+
+    assertThat(moving(totals, LATS)).isCloseTo(2, within(1e-9));
+    assertThat(moving(totals, CHEST)).isZero();
+  }
+
+  @Test
+  @DisplayName("Lot E: a relay group's line is the group's part of the team; a line for the other sex counts 0")
+  void relayGroups() {
+    Wod relay = wod(WodType.FOR_TIME, ScoreType.TIME);
+    relay.setTeamSize(4);
+    relay.getTeamGroups().add(apex.stellar.aldebaran.model.entities.WodTeamGroup.builder().groupIndex(1).size(2).build());
+    relay.getTeamGroups().add(apex.stellar.aldebaran.model.entities.WodTeamGroup.builder().groupIndex(2).size(2).build());
+    WodMovement pulls = line(relay, PULL_UP, "20");
+    pulls.setTeamSplit(WodMovement.TeamSplit.EACH);
+    pulls.getRules().setGroupIndex(1);
+    WodMovement push = line(relay, PUSH_UP, "30");
+    push.setTeamSplit(WodMovement.TeamSplit.EACH);
+    push.getRules().setPerformedBy(apex.stellar.aldebaran.model.enums.PerformedBy.WOMEN);
+
+    WeekTotals totals = totals(new Workout(relay, timed(600), DAY, null, Division.MEN, 4));
+
+    assertThat(moving(totals, LATS)).isCloseTo(1, within(1e-9));
+    assertThat(moving(totals, CHEST)).isZero();
+  }
+
+  @Test
+  @DisplayName("Lot E: a line carrying the WOD's load is loaded, unless the score left it aside")
+  void carriedLoad() {
+    Wod murph = wod(WodType.FOR_TIME, ScoreType.TIME);
+    murph.setCarriedLoad(20.0);
+    line(murph, PULL_UP, "100").getRules().setCarriesLoad(true);
+
+    WeekTotals vest = totals(murph, timed(2700));
+    Score without = timed(2400);
+    without.setWithoutCarriedLoad(true);
+    WeekTotals none = totals(murph, without);
+
+    assertThat(vest.modalities()).containsKey(Modality.WEIGHTLIFTING).doesNotContainKey(Modality.GYMNASTICS);
+    assertThat(none.modalities()).containsKey(Modality.GYMNASTICS).doesNotContainKey(Modality.WEIGHTLIFTING);
+  }
 }

@@ -366,6 +366,14 @@ missing or older-rules weeks it needs (`WeeklyBalanceService`, advisory lock per
   score; else one set per minute of work; unreadable text counts 0. A team line `TOTAL` is divided by the smaller of
   the team size and the members (D128). Minutes outside Skill / Accessory blocks: For Time = the time (cap when
   capped), AMRAP = its duration, EMOM / Tabata / rests / team turns = intervals;
+* WOD model of lot E (D198, `RULES_VERSION` 4): a line of a block repeats the block's rounds, and blocks repeated
+  until the cap unroll the score block by block; a line's `sets` multiply a single value (For Quality "5 x 5" = 5 sets
+  of 5, never the WOD's free text; V13 moved the "N x M" texts of For Quality WODs to their lines); the Hold line of a
+  partner WOD counts nothing; a relay group's EACH / EACH_IN_TURN / TOGETHER line counts the group's part of the team,
+  a line for the other sex nothing; a line carrying the WOD's load (`LineRules.carriesLoad`, every line when the load
+  is on all of them) is weightlifting, unless the score left the load aside; a single dumbbell held in one hand (the
+  movement's dumbbell base) triggers the `ONE_ARM` adjustments (D199); one kettlebell keeps `ONE_ARM` as a real
+  variant (held in one hand, Suitcase Deadlift), normalization no longer removes it;
 * strength (For Load, scored by load, or any score with sets, D122): completed sets, warm-ups under half the best set
   left out, a set of 1 to 5 reps worth half; one movement or one complex reads the athlete's sets, several lines
   the prescription.

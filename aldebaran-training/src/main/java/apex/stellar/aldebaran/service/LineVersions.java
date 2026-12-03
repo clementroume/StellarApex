@@ -28,7 +28,7 @@ public final class LineVersions {
    * @return The copy; its collections are new sets.
    */
   public static WodMovement copy(WodMovement line) {
-    return WodMovement.builder()
+    WodMovement copy = WodMovement.builder()
         .id(line.getId())
         .wod(line.getWod())
         .movement(line.getMovement())
@@ -60,6 +60,24 @@ public final class LineVersions {
         .notesEn(line.getNotesEn())
         .notesFr(line.getNotesFr())
         .build();
+    copy.setRules(line.getRules().copy());
+    copy.setPositionValues(line.getPositionValues());
+    return copy;
+  }
+
+  /**
+   * The line as done without the WOD's carried load (score {@code withoutCarriedLoad}, D198).
+   *
+   * @param line The line.
+   * @return A copy that carries no load, or the line itself when it carries none.
+   */
+  public static WodMovement withoutCarriedLoad(WodMovement line) {
+    if (!line.getRules().isCarriesLoad()) {
+      return line;
+    }
+    WodMovement copy = copy(line);
+    copy.getRules().setCarriesLoad(false);
+    return copy;
   }
 
   /**

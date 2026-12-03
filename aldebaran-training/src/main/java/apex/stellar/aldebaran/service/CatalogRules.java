@@ -150,6 +150,13 @@ public final class CatalogRules {
       return;
     }
     String redundant = base == 1 ? ONE_ARM : DOUBLE;
+    if (ONE_ARM.equals(redundant)
+        && !line.getEquipment().contains(Equipment.DUMBBELL.name())
+        && line.getEquipment().contains(Equipment.KETTLEBELL.name())) {
+      // One kettlebell may be held with both hands (goblet, deadlift): ONE_ARM is a real variant
+      // (Suitcase Deadlift, D199)
+      return;
+    }
     if (techniques.contains(redundant)) {
       techniques.remove(redundant);
     }
@@ -432,7 +439,8 @@ public final class CatalogRules {
 
   /** A load moved with the body, written on the line. */
   private static boolean carriesLoad(WodMovement line) {
-    if (positive(line.getWeight())
+    if (line.getRules().isCarriesLoad() // the WOD's carried load (vest, backpack; D198)
+        || positive(line.getWeight())
         || positive(line.getWeightFemale())
         || positive(line.getPercentOfRm())) {
       return true;
@@ -502,15 +510,36 @@ public final class CatalogRules {
       roles.put(mm.getMuscle(), mm.getRole());
     }
     Map<Muscle, MuscleRole> changes = new HashMap<>();
+    Collection<String> triggers = techniques;
+    if (!techniques.contains(ONE_ARM) && oneDumbbell(movement, equipment, techniques)) {
+      // One object held in one hand triggers the ONE_ARM adjustments (D199)
+      triggers = new HashSet<>(techniques);
+      triggers.add(ONE_ARM);
+    }
     for (MovementRoleAdjustment adjustment : movement.getRoleAdjustments()) {
       Collection<String> line =
-          adjustment.getTriggerKind() == TriggerKind.TECHNIQUE ? techniques : equipment;
+          adjustment.getTriggerKind() == TriggerKind.TECHNIQUE ? triggers : equipment;
       if (line.contains(adjustment.getTrigger())) {
         changes.merge(adjustment.getMuscle(), adjustment.getRole(), CatalogRules::lowest);
       }
     }
     roles.putAll(changes);
     return roles;
+  }
+
+  /**
+   * A line done with a single dumbbell held in one hand (the movement's dumbbell base, D199). A
+   * single kettlebell is often held with both hands (goblet, deadlift): it writes {@code ONE_ARM},
+   * which normalization keeps.
+   */
+  private static boolean oneDumbbell(
+      Movement movement, Collection<String> equipment, Collection<String> techniques) {
+    if (!equipment.contains(Equipment.DUMBBELL.name())
+        || movement.getRoleAdjustments().stream()
+            .noneMatch(a -> a.getTriggerKind() == TriggerKind.TECHNIQUE && ONE_ARM.equals(a.getTrigger()))) {
+      return false;
+    }
+    return Integer.valueOf(1).equals(implementCount(Spec.of(movement), equipment, techniques));
   }
 
   private static MuscleRole lowest(MuscleRole a, MuscleRole b) {

@@ -172,3 +172,15 @@ ALTER TABLE scores
     ADD COLUMN without_carried_load BOOLEAN NOT NULL DEFAULT FALSE,
     -- Computed team score (sum of the members' bests, total load lifted): the member's own value, in kg
     ADD COLUMN member_value_kg      DOUBLE PRECISION CHECK (member_value_kg IS NULL OR member_value_kg >= 0);
+
+-- "5 x 5" of For Quality (D198): the structure alone counts, never the WOD's free text. A WOD written
+-- "N x M" gives its lines N sets (and M reps when the line has none).
+UPDATE wod_movements wm
+SET sets        = CAST(substring(w.rep_scheme FROM '^\s*(\d+)\s*[xX×]\s*\d+\s*$') AS INTEGER),
+    reps_scheme = COALESCE(wm.reps_scheme, substring(w.rep_scheme FROM '^\s*\d+\s*[xX×]\s*(\d+)\s*$'))
+FROM wods w
+WHERE w.id = wm.wod_id
+  AND w.wod_type = 'FOR_QUALITY'
+  AND wm.sets IS NULL
+  AND (wm.reps_scheme IS NULL OR wm.reps_scheme ~ '^\s*\d+\s*$')
+  AND w.rep_scheme ~ '^\s*\d+\s*[xX×]\s*\d+\s*$';

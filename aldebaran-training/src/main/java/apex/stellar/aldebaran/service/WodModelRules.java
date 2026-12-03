@@ -98,15 +98,19 @@ final class WodModelRules {
     }
   }
 
-  /** The carried load's details mean nothing without a load; the per-line flag only on some lines. */
+  /**
+   * The carried load's details mean nothing without a load. Each line says whether it carries the
+   * load (every line when the load is on all of them), so the balance reads the line alone.
+   */
   private static void normalizeCarriedLoad(Wod wod, WodRules rules) {
-    if (wod.getCarriedLoad() == null) {
+    boolean load = wod.getCarriedLoad() != null && wod.getCarriedLoad() > 0;
+    if (!load) {
       rules.setCarriedLoadType(null);
       rules.setCarriedLoadOptional(false);
       rules.setCarriedLoadAllLines(true);
-    }
-    if (rules.isCarriedLoadAllLines()) {
       wod.getMovements().forEach(line -> line.getRules().setCarriesLoad(false));
+    } else if (rules.isCarriedLoadAllLines()) {
+      wod.getMovements().forEach(line -> line.getRules().setCarriesLoad(true));
     }
   }
 

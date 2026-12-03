@@ -163,13 +163,14 @@ class WodModelRulesTest {
   }
 
   @Test
-  @DisplayName("Carried load on all lines clears the per-line flag; no load clears its details")
+  @DisplayName("Carried load on all lines marks every line; no load clears its details")
   void carriedLoad() {
     Wod all = wod(ScoreType.TIME, null, 1);
     all.setCarriedLoad(20.0);
     all.getMovements().getFirst().getRules().setCarriesLoad(true);
+    all.getMovements().getFirst().getRules().setCarriesLoad(false);
     WodModelRules.normalizeAndCheck(all);
-    assertThat(all.getMovements().getFirst().getRules().isCarriesLoad()).isFalse();
+    assertThat(all.getMovements().getFirst().getRules().isCarriesLoad()).isTrue();
 
     Wod some = wod(ScoreType.TIME, null, 1);
     some.setCarriedLoad(20.0);
@@ -179,10 +180,12 @@ class WodModelRulesTest {
     assertThat(some.getMovements().getFirst().getRules().isCarriesLoad()).isTrue();
 
     Wod none = wod(ScoreType.TIME, null, 1);
+    none.getMovements().getFirst().getRules().setCarriesLoad(true);
     none.getRules().setCarriedLoadOptional(true);
     none.getRules().setCarriedLoadAllLines(false);
     WodModelRules.normalizeAndCheck(none);
     assertThat(none.getRules().isCarriedLoadOptional()).isFalse();
     assertThat(none.getRules().isCarriedLoadAllLines()).isTrue();
+    assertThat(none.getMovements().getFirst().getRules().isCarriesLoad()).isFalse();
   }
 }

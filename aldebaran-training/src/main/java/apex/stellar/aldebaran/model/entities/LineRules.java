@@ -108,4 +108,38 @@ public class LineRules {
   /** The WOD's carried load is worn on this line (when it is not on all the lines). */
   @Column(name = "carries_load", nullable = false)
   private boolean carriesLoad;
+
+  /**
+   * A detached copy (the balance reads a line as done without touching the WOD's).
+   *
+   * @return The copy.
+   */
+  public LineRules copy() {
+    LineRules copy = new LineRules();
+    copy.blockIndex = blockIndex;
+    copy.groupIndex = groupIndex;
+    copy.repDistance = repDistance;
+    copy.repDistanceUnit = repDistanceUnit;
+    copy.repsSchemeFemale = repsSchemeFemale;
+    copy.distanceScheme = distanceScheme;
+    copy.repsIncrement = repsIncrement;
+    copy.repsIncrementEveryRounds = repsIncrementEveryRounds;
+    copy.bodyweightRatio = bodyweightRatio;
+    copy.bodyweightRatioFemale = bodyweightRatioFemale;
+    copy.unbroken = unbroken;
+    copy.maxReps = maxReps;
+    copy.cutoffSeconds = cutoffSeconds;
+    copy.cutoffSecondsFemale = cutoffSecondsFemale;
+    copy.partnerHoldLine = partnerHoldLine;
+    copy.scaledRemoved = scaledRemoved;
+    copy.scaledOnly = scaledOnly;
+    copy.scaledStandardEn = scaledStandardEn;
+    copy.scaledStandardFr = scaledStandardFr;
+    copy.standardEn = standardEn;
+    copy.standardFr = standardFr;
+    copy.workersAtOnce = workersAtOnce;
+    copy.performedBy = performedBy;
+    copy.carriesLoad = carriesLoad;
+    return copy;
+  }
 }

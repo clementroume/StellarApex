@@ -69,9 +69,10 @@ class CatalogRulesTest {
     CatalogRules.normalize(two, oneArm);
     assertThat(oneArm.getTechniques()).containsExactly("ONE_ARM");
 
+    // One kettlebell held in one hand is a real variant (D199): ONE_ARM kept
     WodMovement kettlebell = line(Set.of("KETTLEBELL"), Set.of("ONE_ARM"));
     CatalogRules.normalize(two, kettlebell);
-    assertThat(kettlebell.getTechniques()).isEmpty();
+    assertThat(kettlebell.getTechniques()).containsExactly("ONE_ARM");
   }
 
   @Test
@@ -212,6 +213,26 @@ class CatalogRulesTest {
     assertThat(CatalogRules.effectiveRoles(m, Set.of("POWER"), Set.of())).containsEntry(glutes, MuscleRole.SYNERGIST);
     Map<Muscle, MuscleRole> both = CatalogRules.effectiveRoles(m, Set.of("POWER", "HANG"), Set.of());
     assertThat(both).containsEntry(glutes, MuscleRole.STABILIZER);
+  }
+
+  @Test
+  @DisplayName("D199: a single dumbbell held in one hand triggers the ONE_ARM adjustments, a kettlebell does not")
+  void effectiveRoles_oneDumbbell() {
+    Movement m = movement(2L, "Deadlift");
+    m.getEquipment().addAll(Set.of(Equipment.DUMBBELL, Equipment.KETTLEBELL));
+    m.getDumbbellBases().add(new DumbbellBase("", 1));
+    Muscle obliques = Muscle.builder().id(2L).medicalName("Obliques").build();
+    m.getTargetedMuscles().add(MovementMuscle.builder().muscle(obliques).role(MuscleRole.STABILIZER).build());
+    m.getRoleAdjustments().add(adjustment(m, "ONE_ARM", obliques, MuscleRole.SYNERGIST));
+
+    assertThat(CatalogRules.effectiveRoles(m, Set.of(), Set.of("DUMBBELL")))
+        .containsEntry(obliques, MuscleRole.SYNERGIST);
+    assertThat(CatalogRules.effectiveRoles(m, Set.of("DOUBLE"), Set.of("DUMBBELL")))
+        .containsEntry(obliques, MuscleRole.STABILIZER);
+    assertThat(CatalogRules.effectiveRoles(m, Set.of(), Set.of("KETTLEBELL")))
+        .containsEntry(obliques, MuscleRole.STABILIZER);
+    assertThat(CatalogRules.effectiveRoles(m, Set.of("ONE_ARM"), Set.of("KETTLEBELL")))
+        .containsEntry(obliques, MuscleRole.SYNERGIST);
   }
 
   private static MovementRoleAdjustment adjustment(Movement m, String trigger, Muscle muscle, MuscleRole role) {

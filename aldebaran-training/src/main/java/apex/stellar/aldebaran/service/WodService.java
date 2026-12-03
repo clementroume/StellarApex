@@ -989,6 +989,9 @@ public class WodService {
 
     WodModelRules.normalizeAndCheck(wod);
     checkFollows(wod);
+    // A line that carries the WOD's load counts as loaded (D127, D198)
+    wod.getModalities().clear();
+    wod.getModalities().addAll(CatalogRules.modalities(wod.getMovements()));
   }
 
   /**
