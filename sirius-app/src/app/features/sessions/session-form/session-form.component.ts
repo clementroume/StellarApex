@@ -32,7 +32,7 @@ import {problemDetailOf} from '../../../core/models/problem-detail.model';
 import {PageComponent} from '../../../shared/component/page/page.component';
 import {NativeSelectDirective} from '../../../shared/component/native-select/native-select.directive';
 import {StaffGymPickerComponent, staffGymSelection} from '../../box/staff-gym';
-import {WodQuickFormComponent} from '../../wods/wod-quick-form/wod-quick-form.component';
+import {WodEditorComponent} from '../../wods/wod-editor/wod-editor.component';
 import {addDays, isTextKind, localDate, mondayOf, shortDay, toLocalInput} from '../session.utils';
 
 import {heroArrowDown, heroArrowUp, heroEye, heroLockClosed, heroMagnifyingGlass, heroPencilSquare, heroPlus, heroTrash, heroXMark} from '@ng-icons/heroicons/outline';
@@ -75,7 +75,7 @@ type BlockForm = FormGroup<{
   selector: 'app-session-form',
   standalone: true,
   imports: [RouterLink, ReactiveFormsModule, TranslatePipe, NgIcon, HlmButton, HlmInput, HlmTextarea, HlmSpinner,
-    CdkTrapFocus, PageComponent, NativeSelectDirective, StaffGymPickerComponent, WodQuickFormComponent],
+    CdkTrapFocus, PageComponent, NativeSelectDirective, StaffGymPickerComponent, WodEditorComponent],
   templateUrl: './session-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })

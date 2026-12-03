@@ -1,11 +1,34 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, OnInit, output, signal} from '@angular/core';
-import {toSignal} from '@angular/core/rxjs-interop';
+import {ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, OnInit, output, signal} from '@angular/core';
+import {takeUntilDestroyed, toSignal} from '@angular/core/rxjs-interop';
+import {HttpContext} from '@angular/common/http';
+import {catchError, debounceTime, distinctUntilChanged, map, of, switchMap, tap} from 'rxjs';
 import {FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators} from '@angular/forms';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {NgIcon, provideIcons} from '@ng-icons/core';
 import {HlmButton} from '@spartan-ng/helm/button';
 import {HlmInput} from '@spartan-ng/helm/input';
 import {HlmTextarea} from '@spartan-ng/helm/textarea';
+import {HlmTabsImports} from '@spartan-ng/helm/tabs';
+import {BalanceService} from '../../../api/aldebaran/services/balance.service';
+import {BYPASS_LOADER} from '../../../core/interceptors/loading.interceptor';
+import {WodWhiteboardComponent} from '../wod-whiteboard/wod-whiteboard.component';
+import {EditorTeamComponent} from './editor-team/editor-team.component';
+import {EditorAdvancedComponent} from './editor-advanced/editor-advanced.component';
+import {LineOptionsComponent} from './line-options/line-options.component';
+import {
+  advancedForm,
+  blocksRequest,
+  EDITOR_TABS,
+  EditorTab,
+  editorWarnings,
+  LineRulesForm,
+  lineRulesForm,
+  lineRulesRequest,
+  scaledFormatForm,
+  teamForm,
+  teamGroupsRequest,
+  wodRulesRequest
+} from './wod-editor.form';
 import {MovementService} from '../../../api/aldebaran/services/movement.service';
 import {WodService} from '../../../api/aldebaran/services/wod.service';
 import {MovementReferenceData, MovementResponse, MovementSummaryResponse, UsualNameOption} from '../../../api/aldebaran/models/movement.model';
@@ -14,8 +37,9 @@ import {
   WodMovementResponse,
   WodRequest,
   WodResponse,
-  TeamMode,
+  PositionValue,
   TeamSplit,
+  WodRules,
   WodSegment,
   ComponentTechnique,
   ImplementSizes
@@ -48,9 +72,10 @@ import {
   WodCategory,
   withSegments,
   withSets
-} from './wod-quick.utils';
+} from './wod-editor.utils';
 
-import {heroPlus, heroTrash} from '@ng-icons/heroicons/outline';
+import {heroArrowDown, heroArrowUp, heroClipboardDocumentList, heroEye, heroPlus, heroTrash, heroUserGroup} from '@ng-icons/heroicons/outline';
+import {hugeChartDecrease, hugeDumbbell01, hugeSlidersHorizontal} from '@ng-icons/huge-icons';
 const SCORE_TYPES = ['TIME', 'ROUNDS', 'REPS', 'WEIGHT', 'LOAD', 'CALORIES', 'DISTANCE', 'NONE'];
 /** Values suggested per format (a tap fills the field). */
 const LADDER_HINTS = ['21-15-9', '15-12-9', '10-9-8-7-6-5-4-3-2-1', '50-40-30-20-10'];
@@ -89,41 +114,59 @@ type MovementRow = FormGroup<{
   heightUnit: FormControl<string>;
   // The line in the official Scaled version (lot S, D154)
   scaled: ScaledLineForm;
+  // Unit of the distance: the line's own when edited (1 mile stays 1 mile), metres for a new line
+  distanceUnit: FormControl<string>;
+  // Lot E: line rules, values per position (kept as they were), complex group and per-line sets kept
+  rules: LineRulesForm;
+  positionValues: FormControl<PositionValue[]>;
+  // Line fields the editor does not show, kept as they were (shuttle length, line notes, complex group...)
+  kept: FormControl<KeptLine>;
 }>;
 
+/** Fields of a line the editor does not show. */
+type KeptLine = Pick<WodMovementRequest, 'length' | 'lengthUnit' | 'durationDisplayUnit' | 'notesEn' | 'notesFr' | 'complexGroup'>;
+
 /**
- * Quick WOD editor for coaches and athletes (session blocks, personal WODs). Two rows of chips: the
- * category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its sub-category (For Time:
- * Rounds, Une fois, Schéma, Chipper, Ladder...), which brings the usual score type and the few
- * structure fields it needs (rounds, rest, scheme values or start + step, interval, sets); the rep
- * scheme is generated, never typed freely. Each movement
- * line has a quantity measure (reps, max, distance, calories, time) chosen from its catalogue
- * movement, the load / height it usually needs in the user's units, folded equipment and technique, and a buy-in /
- * cash-out part on Rounds and AMRAP. A weight vest and notes are folded options. Writes in the
- * user's language only; the full WOD form stays for public WODs. Hands the `WodRequest` back
- * (`submitted`); the caller saves it.
+ * The WOD editor (lot E, D198, mockup v4), one for everyone (coaches, athletes, admins; rights decided by
+ * Aldebaran): tabs WOD · Movements · Team · Scaled · Advanced · Preview, saved from any tab. The WOD tab picks
+ * the category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its sub-category, which brings the
+ * usual score type and the few structure fields it needs (the rep scheme is generated, never typed freely),
+ * with the title, the family (Girls, Hero...) and the texts (the user's language first). Each movement line has
+ * a quantity measure chosen from its catalogue movement, the load / height it usually needs, folded equipment
+ * and technique and folded "More options" (line rules). The team, the official Scaled version and the rare
+ * functions (blocks, carried load, partition, time gained, linked WOD, score modes) have their own tabs; the
+ * preview shows the whiteboard and the points to check (never blocking). Rules the editor does not show are
+ * kept as they were. Content projected with `[publication]` goes in the WOD tab (box, public, competition).
+ * Hands the `WodRequest` back (`submitted`); the caller saves it.
  */
 @Component({
-  viewProviders: [provideIcons({heroPlus, heroTrash})],
-  selector: 'app-wod-quick-form',
+  viewProviders: [provideIcons({heroArrowDown, heroArrowUp, heroClipboardDocumentList, heroEye, heroPlus, heroTrash, heroUserGroup,
+    hugeChartDecrease, hugeDumbbell01, hugeSlidersHorizontal})],
+  selector: 'app-wod-editor',
   standalone: true,
   imports: [ReactiveFormsModule, TranslatePipe, NgIcon, HlmButton, HlmInput, HlmTextarea, MovementComboboxComponent, VariantPickerComponent,
-    NativeSelectDirective, ScaledLineComponent],
-  templateUrl: './wod-quick-form.component.html',
+    NativeSelectDirective, ScaledLineComponent, HlmTabsImports, EditorTeamComponent, EditorAdvancedComponent, LineOptionsComponent,
+    WodWhiteboardComponent],
+  templateUrl: './wod-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class WodQuickFormComponent implements OnInit {
+export class WodEditorComponent implements OnInit {
   // --- INJECTIONS ---
   private readonly movementService = inject(MovementService);
   private readonly wodService = inject(WodService);
   private readonly unitService = inject(UnitService);
   private readonly translate = inject(TranslateService);
+  private readonly balanceService = inject(BalanceService);
+  private readonly destroyRef = inject(DestroyRef);
 
   // --- STATE (SIGNALS & VARIABLES) ---
   /** WOD to edit (a block's own WOD), or null for a new one. */
   readonly initial = input<WodResponse | null>(null);
   /** Category of a new WOD (e.g. FOR_LOAD for a Skill block). */
   readonly defaultFormat = input('FOR_TIME');
+  /** Label of the save button ("Done" in a session, "Save" on the WOD page). */
+  readonly submitLabel = input('SESSION.FORM.WOD_DONE');
+  readonly busy = input(false);
   readonly submitted = output<WodRequest>();
   readonly cancelled = output<void>();
 
@@ -138,13 +181,24 @@ export class WodQuickFormComponent implements OnInit {
   /** Full movements (allowed variants), loaded when picked. */
   private readonly details = signal<Record<number, MovementResponse>>({});
   protected readonly showScoreType = signal(false);
-  protected readonly showNotes = signal(false);
-  protected readonly showVest = signal(false);
+  protected readonly tabs = EDITOR_TABS;
+  protected readonly tabIcons: Record<EditorTab, string> = {
+    wod: 'heroClipboardDocumentList', movements: 'hugeDumbbell01', team: 'heroUserGroup', scaled: 'hugeChartDecrease',
+    advanced: 'hugeSlidersHorizontal', preview: 'heroEye'
+  };
+  readonly tab = signal<EditorTab>('wod');
+  /** Bumped on every form change: the child tabs are OnPush and read the form. */
+  protected readonly revision = signal(0);
+  /** WOD families (Girls, Hero, Open...), from Aldebaran's reference data. */
+  protected readonly families = signal<string[]>([]);
+  /** Per line: true when the weekly balance cannot read its text (D121, warning only). */
+  private readonly unreadable = signal<boolean[]>([]);
+  /** WOD rules the editor does not show, kept as they were. */
+  private keptRules: WodRules = {};
+  /** WOD fields the editor does not show, kept as they were (rep max of a test, women's AMRAP round...). */
+  private kept: Partial<WodResponse> = {};
   /** Team WOD option unfolded (team size, mode, total / each / together per line). */
-  protected readonly showTeam = signal(false);
-  protected readonly teamSizes = [2, 3, 4, 5, 6];
-  protected readonly teamModes: TeamMode[] = ['YOU_GO_I_GO', 'SPLIT', 'SYNCHRO'];
-  protected readonly teamSplits: TeamSplit[] = ['TOTAL', 'EACH', 'TOGETHER'];
+  protected readonly teamSplits: TeamSplit[] = ['TOTAL', 'EACH', 'EACH_IN_TURN', 'TOGETHER'];
   /** Rows showing every extra measure. */
   protected readonly expanded = signal<Set<number>>(new Set());
   /** Open equipment / technique choices, keyed "row:field". */
@@ -154,7 +208,7 @@ export class WodQuickFormComponent implements OnInit {
   protected readonly withScaled = signal(false);
   /** Real sizes of kettlebells, dumbbells, medballs and plyo boxes, from Aldebaran (D155). */
   protected readonly sizes = signal<ImplementSizes | null>(null);
-  /** Unit of the vest: the WOD's own when edited, the user's for a new WOD. */
+  /** Unit of the carried load: the WOD's own when edited, the user's for a new WOD. */
   private readonly vestUnit = signal<string | null>(null);
 
   readonly form = new FormGroup({
@@ -178,16 +232,63 @@ export class WodQuickFormComponent implements OnInit {
     sets: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(50)}),
     carriedLoad: new FormControl<number | null>(null, Validators.min(0)),
     carriedLoadFemale: new FormControl<number | null>(null, Validators.min(0)),
-    // Team WOD: athletes per team and how they share the work
-    teamSize: new FormControl<number>(2, {nonNullable: true}),
-    teamMode: new FormControl<TeamMode>('YOU_GO_I_GO', {nonNullable: true}),
     title: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(100)}),
-    notes: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(4000)}),
+    // Family of the WOD (Girls, Hero, Open...), not the format
+    family: new FormControl<string | null>(null),
+    notesFr: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(4000)}),
+    notesEn: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(4000)}),
+    descriptionFr: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(4000)}),
+    descriptionEn: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(4000)}),
+    tiebreakFr: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(1000)}),
+    tiebreakEn: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(1000)}),
+    // Lot E: team, official Scaled format, advanced functions
+    team: teamForm(),
+    scaledFormat: scaledFormatForm(),
+    advanced: advancedForm(),
     rows: new FormArray<MovementRow>([])
   });
   protected readonly value = toSignal(this.form.valueChanges, {initialValue: this.form.getRawValue()});
 
   // --- COMPUTED STATE ---
+  /** Bumped on every form change: child tabs are OnPush and read the form. */
+  protected readonly primaryLang = computed<'Fr' | 'En'>(() => this.lang() === 'fr' ? 'Fr' : 'En');
+  protected readonly secondaryLang = computed<'Fr' | 'En'>(() => this.primaryLang() === 'Fr' ? 'En' : 'Fr');
+  protected readonly teamOn = computed(() => !!this.value().team?.enabled);
+  protected readonly blocksOn = computed(() => !!this.value().advanced?.blocksOn);
+  protected readonly blockCount = computed(() => this.blocksOn() ? this.value().advanced?.blocks?.length ?? 0 : 0);
+  protected readonly groupCount = computed(() => {
+    const t = this.value().team;
+    return t?.enabled && t.relayGroups ? t.groups?.length ?? 0 : 0;
+  });
+  /** The carried load is on some lines only: each line then says whether it carries it. */
+  protected readonly carriedSome = computed(() => {
+    const a = this.value().advanced;
+    return !!a?.carriedOn && a.carriedLoadAllLines === false;
+  });
+  /** Points to check, shown in the preview with a red dot on their tab; never blocking. */
+  readonly warnings = computed(() => {
+    this.value();
+    return editorWarnings({
+      lines: this.form.controls.rows.controls.map(r => ({
+        movementId: r.controls.movementId.value,
+        blockIndex: r.controls.rules.controls.blockIndex.value,
+        groupIndex: r.controls.rules.controls.groupIndex.value
+      })),
+      unreadable: this.unreadable(),
+      team: this.form.controls.team,
+      advanced: this.form.controls.advanced,
+      carriedLoad: this.form.controls.carriedLoad.value,
+      carriedLoadFemale: this.form.controls.carriedLoadFemale.value
+    });
+  });
+  protected readonly warnedTabs = computed(() => new Set(this.warnings().map(w => w.tab)));
+  /** The WOD as written, for the preview whiteboard (movement names from the catalogue). */
+  readonly preview = computed<WodResponse>(() => {
+    this.value();
+    this.movements();
+    this.details();
+    return this.previewWod();
+  });
   private readonly lang = computed(() => this.translate.currentLang() ?? this.translate.fallbackLang() ?? 'en');
   private readonly metric = computed(() => this.unitService.unitSystem() === 'METRIC');
   protected readonly massLabel = computed(() => this.metric() ? 'kg' : 'lb');
@@ -199,7 +300,7 @@ export class WodQuickFormComponent implements OnInit {
   /** "FOR_TIME:ROUNDS": one key for the template switches. */
   protected readonly format = computed(() => `${this.category()}:${this.structure()}`);
   protected readonly timed = computed(() => timed(this.category(), this.structure()));
-  protected readonly withVest = computed(() => this.category() !== 'FOR_LOAD' && this.category() !== 'FOR_QUALITY');
+  protected readonly withVest = computed(() => this.value().advanced?.carriedOn === true);
   protected readonly withSegments = computed(() => withSegments(this.category(), this.structure()));
   protected readonly withSets = computed(() => withSets(this.category()));
   protected readonly setsHints = computed(() => this.withSets() ? SETS_HINTS[this.structure()] ?? [] : []);
@@ -232,7 +333,14 @@ export class WodQuickFormComponent implements OnInit {
       this.movements.set([...list].sort((a, b) => a.name.localeCompare(b.name))));
     this.movementService.getUsualNames().subscribe(list => this.usualNames.set(list));
     this.movementService.getReferenceData().subscribe(reference => this.referenceData.set(reference));
-    this.wodService.getReferenceData().subscribe({next: reference => this.sizes.set(reference.implementSizes ?? null), error: () => {}});
+    this.wodService.getReferenceData().subscribe({
+      next: reference => {
+        this.sizes.set(reference.implementSizes ?? null);
+        this.families.set(reference.categories ?? []);
+      },
+      error: () => {}
+    });
+    this.watchLineTexts();
     const initial = this.initial();
     if (initial) {
       this.fill(initial);
@@ -364,6 +472,7 @@ export class WodQuickFormComponent implements OnInit {
     if (this.form.invalid || rows.length === 0 || rows.some(r => r.controls.movementId.value == null)) {
       this.form.markAllAsTouched();
       rows.forEach(r => r.controls.movementId.markAsTouched());
+      this.tab.set(rows.length === 0 || rows.some(r => r.controls.movementId.invalid) ? 'movements' : 'wod');
       return;
     }
     this.submitted.emit(this.buildRequest());
@@ -499,6 +608,95 @@ export class WodQuickFormComponent implements OnInit {
     return this.form.controls.rows.at(index).controls[field].value.includes(value);
   }
 
+  /** Whether a tab has a point to check (red dot). */
+  isWarned(tab: EditorTab): boolean {
+    return this.warnedTabs().has(tab);
+  }
+
+  /** Blocks for the line's block picker: "Block 1", "Block 2"... */
+  blockIndexes(): number[] {
+    return Array.from({length: this.blockCount()}, (_, i) => i + 1);
+  }
+
+  groupIndexes(): number[] {
+    return Array.from({length: this.groupCount()}, (_, i) => i + 1);
+  }
+
+  rulesOf(index: number): LineRulesForm {
+    return this.form.controls.rows.at(index).controls.rules;
+  }
+
+  /** Moves a line up or down (within the whole list; buy-in and cash-out keep their place by their part). */
+  moveRow(index: number, delta: -1 | 1): void {
+    const rows = this.form.controls.rows;
+    const target = index + delta;
+    if (target < 0 || target >= rows.length) return;
+    const row = rows.at(index);
+    rows.removeAt(index, {emitEvent: false});
+    rows.insert(target, row);
+    this.expanded.set(new Set());
+    this.variantsOpen.set(new Set());
+  }
+
+  /** The movement name of a line, for the Scaled tab. */
+  rowName(index: number): string {
+    const r = this.form.controls.rows.at(index).getRawValue();
+    return usualNameOf(this.usualNames(), r.movementId, this.lineTechniques(r), r.equipment)?.nameEn
+      ?? this.movements().find(m => m.id === r.movementId)?.name ?? '–';
+  }
+
+  /**
+   * Asks Aldebaran which line texts the weekly balance cannot read (D121: repetitions for strength, a Death by
+   * ladder): a warning in the preview, never a block. Blank texts are not asked; a failed check warns nothing.
+   */
+  private watchLineTexts(): void {
+    this.form.valueChanges.pipe(
+      tap(() => this.revision.update(n => n + 1)),
+      map(() => {
+        const request = this.buildRequest();
+        return {
+          texts: request.movements.map(m => (m.repsScheme ?? '').trim()),
+          wodType: request.wodType, scoreType: request.scoreType,
+          ladderStart: request.ladderStart ?? null, ladderStep: request.ladderStep ?? null, repMax: request.repMax ?? null
+        };
+      }),
+      distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+      tap(() => this.unreadable.set([])),
+      debounceTime(400),
+      switchMap(check => check.texts.some(t => t)
+        ? this.balanceService.readableTexts(check, new HttpContext().set(BYPASS_LOADER, true))
+          .pipe(catchError(() => of(check.texts.map(() => true))))
+        : of(check.texts.map(() => true))),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe(flags => this.unreadable.set(flags.map(readable => !readable)));
+  }
+
+  /** The request shown as a WOD response, for the preview whiteboard. */
+  private previewWod(): WodResponse {
+    const request = this.buildRequest();
+    const initial = this.initial();
+    const movementOf = (id: number) => {
+      const summary = this.movements().find(m => m.id === id);
+      const detail = this.details()[id];
+      return {id, name: summary?.name ?? detail?.name ?? '–', category: summary?.category ?? detail?.category,
+        equipment: detail?.equipment ?? []} as WodMovementResponse['movement'];
+    };
+    return {
+      ...request,
+      id: initial?.id ?? 0,
+      modalities: [],
+      createdAt: '',
+      updatedAt: '',
+      movements: request.movements.map((m, i) => ({
+        ...m,
+        id: -(i + 1),
+        orderIndex: m.orderIndex ?? i + 1,
+        movement: movementOf(m.movementId),
+        scaled: m.scaled ? {...m.scaled, movement: movementOf(m.scaled.movementId ?? m.movementId)} as never : null
+      })) as WodMovementResponse[]
+    } as WodResponse;
+  }
+
   buildRequest(): WodRequest {
     const v = this.form.getRawValue();
     const category = v.category;
@@ -509,6 +707,12 @@ export class WodQuickFormComponent implements OnInit {
     const metric = this.metric();
     const segments = withSegments(category, structure);
     const complex = category === 'FOR_LOAD' && structure === 'COMPLEX';
+    const team = v.team.enabled;
+    const context = {
+      blocks: v.advanced.blocksOn && v.advanced.blocks.length > 0,
+      groups: team && v.team.relayGroups && v.team.groups.length > 0,
+      carriedSome: v.advanced.carriedOn && !v.advanced.carriedLoadAllLines
+    };
     const movements: WodMovementRequest[] = v.rows.map((r, i) => {
       const measure = r.measure;
       let repsScheme: string | undefined;
@@ -521,12 +725,13 @@ export class WodQuickFormComponent implements OnInit {
       const load = r.weight != null || r.weightFemale != null;
       const height = r.height != null || r.heightFemale != null;
       return {
+        ...r.kept,
         movementId: r.movementId as number,
         orderIndex: i + 1,
         repsScheme,
         sets: sets ? sets.sets : undefined,
         distance: measure === 'DISTANCE' ? r.distance ?? undefined : undefined,
-        distanceUnit: measure === 'DISTANCE' && r.distance != null ? 'METERS' : undefined,
+        distanceUnit: measure === 'DISTANCE' && r.distance != null ? r.distanceUnit : undefined,
         calories: measure === 'CALORIES' ? r.calories ?? undefined : undefined,
         caloriesFemale: measure === 'CALORIES' ? r.caloriesFemale ?? undefined : undefined,
         durationSeconds: measure === 'TIME' ? r.durationSeconds ?? undefined : undefined,
@@ -540,21 +745,23 @@ export class WodQuickFormComponent implements OnInit {
         techniques: r.techniques,
         componentTechniques: r.componentTechniques,
         segment: segments ? r.segment : 'MAIN',
-        teamSplit: this.showTeam() ? r.teamSplit : 'TOTAL',
-        complexGroup: complex ? 1 : null,
+        teamSplit: team ? r.teamSplit : 'TOTAL',
+        complexGroup: complex ? r.kept.complexGroup ?? 1 : null,
         percentOfRm: category === 'FOR_LOAD' ? r.percentOfRm ?? null : null,
         rmReps: category === 'FOR_LOAD' && r.percentOfRm != null ? r.rmReps ?? 1 : null,
         // The line in the official Scaled version, in the line's units
         scaled: this.withScaled()
           ? scaledLineRequest(this.form.controls.rows.at(i).controls.scaled,
-            {weightUnit: r.weightUnit, distanceUnit: 'METERS', heightUnit: r.heightUnit})
-          : null
+            {weightUnit: r.weightUnit, distanceUnit: r.distanceUnit, heightUnit: r.heightUnit})
+          : null,
+        rules: lineRulesRequest(this.form.controls.rows.at(i).controls.rules, context),
+        positionValues: r.positionValues
       };
     });
     const minutes = v.minutes != null && v.minutes > 0 ? Math.round(v.minutes * 60) : undefined;
     const vest = this.withVest() && (v.carriedLoad != null || v.carriedLoadFemale != null);
-    const notes = v.notes.trim() || undefined;
-    const fr = this.lang() === 'fr';
+    const text = (value: string) => value.trim() || undefined;
+    const repMax = category === 'FOR_LOAD' && structure === 'MAX' ? /^\s*(\d+)\s*RM\s*$/i.exec(v.sets)?.[1] : undefined;
     const emom = category === 'EMOM';
     const tabata = category === 'TABATA';
     const intervals = emom && structure === 'INTERVALS';
@@ -563,10 +770,18 @@ export class WodQuickFormComponent implements OnInit {
       wodType: category,
       structure,
       scoreType: v.scoreType,
-      isPublic: false,
-      competition: false,
-      notesFr: fr ? notes : undefined,
-      notesEn: fr ? undefined : notes,
+      category: v.family || null,
+      isPublic: this.kept.isPublic ?? false,
+      competition: this.kept.competition ?? false,
+      gymId: this.kept.gymId,
+      authorId: this.kept.authorId,
+      notesFr: text(v.notesFr),
+      notesEn: text(v.notesEn),
+      descriptionFr: text(v.descriptionFr),
+      descriptionEn: text(v.descriptionEn),
+      tiebreakFr: text(v.tiebreakFr),
+      tiebreakEn: text(v.tiebreakEn),
+      repMax: repMax ? Number(repMax) : this.kept.repMax ?? null,
       timeCapSeconds: timed(category, structure) ? minutes : undefined,
       repsPerRound: category === 'AMRAP' && structure === 'ROUNDS' && v.scoreType === 'REPS'
         ? this.repsPerRound(v.rows) : undefined,
@@ -582,8 +797,12 @@ export class WodQuickFormComponent implements OnInit {
       carriedLoad: vest ? v.carriedLoad : null,
       carriedLoadFemale: vest ? v.carriedLoadFemale : null,
       carriedLoadUnit: vest ? this.vestUnit() ?? this.unitService.massUnit() : null,
-      teamSize: this.showTeam() ? v.teamSize : null,
-      teamMode: this.showTeam() ? v.teamMode : null,
+      teamSize: team ? v.team.size : null,
+      teamMode: team ? v.team.mode : null,
+      rules: wodRulesRequest(this.keptRules, this.form.controls.team, this.form.controls.scaledFormat, this.withScaled(),
+        this.form.controls.advanced),
+      blocks: blocksRequest(this.form.controls.advanced),
+      teamGroups: teamGroupsRequest(this.form.controls.team),
       movements
     };
   }
@@ -689,14 +908,27 @@ export class WodQuickFormComponent implements OnInit {
       carriedLoad: wod.carriedLoad ?? null,
       carriedLoadFemale: wod.carriedLoadFemale ?? null,
       title: wod.title ?? '',
-      notes: (this.lang() === 'fr' ? wod.notesFr || wod.notesEn : wod.notesEn || wod.notesFr) ?? ''
+      family: wod.category ?? null,
+      notesFr: wod.notesFr ?? '', notesEn: wod.notesEn ?? '',
+      descriptionFr: wod.descriptionFr ?? '', descriptionEn: wod.descriptionEn ?? '',
+      tiebreakFr: wod.tiebreakFr ?? '', tiebreakEn: wod.tiebreakEn ?? ''
     });
-    this.showNotes.set(!!this.form.controls.notes.value);
-    this.showVest.set(wod.carriedLoad != null || wod.carriedLoadFemale != null);
+    this.keptRules = {...(wod.rules ?? {})};
+    this.kept = {isPublic: wod.isPublic, competition: wod.competition, gymId: wod.gymId, authorId: wod.authorId,
+      repMax: wod.repMax ?? null};
+    this.form.setControl('team', teamForm(wod));
+    this.form.setControl('scaledFormat', scaledFormatForm(wod));
+    this.form.setControl('advanced', advancedForm(wod));
+    if (wod.rules?.followsWodId) {
+      this.wodService.getWod(wod.rules.followsWodId).subscribe({
+        next: followed => this.form.controls.advanced.controls.followsTitle.setValue(followed.title),
+        error: () => {}
+      });
+    }
     this.vestUnit.set(wod.carriedLoadUnit ?? null);
-    this.withScaled.set(wod.movements.some(wm => !!wm.scaled));
-    this.showTeam.set(!!wod.teamSize);
-    if (wod.teamSize) this.form.patchValue({teamSize: wod.teamSize, teamMode: wod.teamMode ?? 'YOU_GO_I_GO'});
+    const r = wod.rules ?? {};
+    this.withScaled.set(wod.movements.some(wm => !!wm.scaled || !!wm.rules?.scaledOnly || !!wm.rules?.scaledRemoved)
+      || [r.scaledRounds, r.scaledTimeCapSeconds, r.scaledRepScheme].some(x => x != null && x !== ''));
     const shared = this.sharedReps();
     // Buy-in lines first, cash-out lines last, whatever their order in older WODs
     const rank = (wm: WodMovementResponse) => SEGMENTS.indexOf(wm.segment ?? 'MAIN');
@@ -717,8 +949,12 @@ export class WodQuickFormComponent implements OnInit {
         percentOfRm: wm.percentOfRm ?? null,
         rmReps: wm.rmReps ?? null,
         weightUnit: wm.weightUnit ?? undefined,
-        heightUnit: wm.heightUnit ?? undefined
-      }, wm.scaled));
+        heightUnit: wm.heightUnit ?? undefined,
+        distanceUnit: wm.distanceUnit ?? undefined,
+        positionValues: wm.positionValues ?? [],
+        kept: {length: wm.length, lengthUnit: wm.lengthUnit, durationDisplayUnit: wm.durationDisplayUnit,
+          notesEn: wm.notesEn, notesFr: wm.notesFr, complexGroup: wm.complexGroup}
+      }, wm.scaled, wm));
       this.loadDetail(wm.movement.id);
     });
   }
@@ -732,8 +968,8 @@ export class WodQuickFormComponent implements OnInit {
     return 'REPS';
   }
 
-  private row(v: Partial<Omit<ReturnType<MovementRow['getRawValue']>, 'scaled'>> = {},
-              scaled?: WodMovementResponse['scaled']): MovementRow {
+  private row(v: Partial<Omit<ReturnType<MovementRow['getRawValue']>, 'scaled' | 'rules'>> = {},
+              scaled?: WodMovementResponse['scaled'], line?: WodMovementResponse): MovementRow {
     const number = (value?: number | null) => new FormControl<number | null>(value ?? null, Validators.min(0));
     return new FormGroup({
       movementId: new FormControl<number | null>(v.movementId ?? null, Validators.required),
@@ -752,7 +988,11 @@ export class WodQuickFormComponent implements OnInit {
       rmReps: new FormControl<number | null>(v.rmReps ?? null),
       weightUnit: new FormControl<string>(v.weightUnit ?? this.unitService.massUnit(), {nonNullable: true}),
       heightUnit: new FormControl<string>(v.heightUnit ?? (this.metric() ? 'CENTIMETERS' : 'INCHES'), {nonNullable: true}),
-      scaled: scaledLineGroup(scaled)
+      scaled: scaledLineGroup(scaled),
+      distanceUnit: new FormControl<string>(v.distanceUnit ?? 'METERS', {nonNullable: true}),
+      rules: lineRulesForm(line),
+      positionValues: new FormControl<PositionValue[]>(v.positionValues ?? [], {nonNullable: true}),
+      kept: new FormControl<KeptLine>(v.kept ?? {}, {nonNullable: true})
     });
   }
 

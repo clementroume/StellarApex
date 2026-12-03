@@ -10,7 +10,7 @@ import {MeasurePair, UnitService} from '../../../core/services/unit.service';
 import {AuthService} from '../../../api/antares/services/auth.service';
 import {formatDuration, formatTimeCapShort, localizedText} from '../wod.utils';
 import {boardName} from '../movement-board-name';
-import {ladderValues} from '../wod-quick-form/wod-quick.utils';
+import {ladderValues} from '../wod-editor/wod-editor.utils';
 import {MovementRecords} from '../../../api/aldebaran/models/record.model';
 import {RecordService} from '../../../api/aldebaran/services/record.service';
 import {BYPASS_LOADER} from '../../../core/interceptors/loading.interceptor';

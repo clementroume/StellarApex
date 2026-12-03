@@ -8,10 +8,10 @@ import {MyWodFormComponent} from './my-wod-form.component';
 import {WodService} from '../../../api/aldebaran/services/wod.service';
 import {AccessService} from '../../../core/services/access.service';
 import {NotificationService} from '../../../core/services/notification.service';
-import {WodQuickFormComponent} from '../../wods/wod-quick-form/wod-quick-form.component';
+import {WodEditorComponent} from '../../wods/wod-editor/wod-editor.component';
 import {WodRequest} from '../../../api/aldebaran/models/wod.model';
 
-@Component({selector: 'app-wod-quick-form', standalone: true, template: ''})
+@Component({selector: 'app-wod-editor', standalone: true, template: ''})
 class FakeQuickFormComponent {
   readonly initial = input<any>(null);
   readonly submitted = output<WodRequest>();
@@ -38,7 +38,7 @@ describe('MyWodFormComponent', () => {
         {provide: AccessService, useValue: {userId: signal(2)}},
         {provide: NotificationService, useValue: {showSuccess: vi.fn(), showError: vi.fn()}}]
     }).overrideComponent(MyWodFormComponent, {
-      remove: {imports: [WodQuickFormComponent]}, add: {imports: [FakeQuickFormComponent]}
+      remove: {imports: [WodEditorComponent]}, add: {imports: [FakeQuickFormComponent]}
     }).compileComponents();
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   });

@@ -1,6 +1,6 @@
-import {defaultExtras, defaultMeasure, ladderValues, monotone, parseSets, roundsOf, scoreTypeOf} from './wod-quick.utils';
+import {defaultExtras, defaultMeasure, ladderValues, monotone, parseSets, roundsOf, scoreTypeOf} from './wod-editor.utils';
 
-describe('wod-quick utils', () => {
+describe('wod-editor utils', () => {
   it('should pick the usual measure of a movement', () => {
     expect(defaultMeasure('Run', 'CARDIO')).toBe('DISTANCE');
     expect(defaultMeasure('Handstand Walk', 'INVERTED')).toBe('DISTANCE');

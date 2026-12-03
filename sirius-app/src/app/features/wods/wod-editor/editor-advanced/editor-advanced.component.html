@@ -1,0 +1,169 @@
+@let g = group();
+<div [formGroup]="g" class="flex flex-col gap-3" [attr.data-revision]="revision()">
+  @for (name of switches; track name) {
+    <div class="rounded-xl border" [attr.data-advanced]="name">
+      <label class="flex items-center justify-between gap-3 p-3 cursor-pointer">
+        <span class="flex flex-col">
+          <span class="text-sm font-medium flex flex-wrap items-center gap-2">
+            {{ 'WOD.EDITOR.ADVANCED.' + name + '.TITLE' | translate }}
+            @if (name === 'partitioned') {
+              <span class="rounded-full border border-secondary px-2 text-xs text-secondary">{{ 'WOD.BOARD.PARTITIONED' | translate }}</span>
+            }
+          </span>
+          <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.' + name + '.HINT' | translate }}</span>
+        </span>
+        <input type="checkbox" role="switch" class="switch" [id]="'advanced-' + name" [checked]="isOn(name)"
+               (change)="toggle(name, $any($event.target).checked)"/>
+      </label>
+
+      @if (isOn(name)) {
+        <div class="flex flex-col gap-3 border-t p-3">
+          @switch (name) {
+            @case ('blocksOn') {
+              <ol formArrayName="blocks" class="flex flex-col gap-2">
+                @for (block of g.controls.blocks.controls; track block; let i = $index) {
+                  <li [formGroupName]="i" class="editor-block flex flex-wrap items-end gap-2 rounded-xl border border-primary/40 p-2">
+                    <span class="font-bold pb-2 w-full sm:w-auto">{{ 'WOD.BOARD.BLOCK' | translate: {index: i + 1} }}</span>
+                    <label class="flex flex-col gap-1 w-20">
+                      <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.ROUNDS' | translate }}</span>
+                      <input type="number" min="1" inputmode="numeric" formControlName="rounds" hlmInput class="h-10"/>
+                    </label>
+                    <label class="flex flex-col gap-1 w-24">
+                      <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.BLOCK_MINUTES' | translate }}</span>
+                      <input type="number" min="0" step="0.5" inputmode="decimal" formControlName="timeCapMinutes" hlmInput class="h-10"/>
+                    </label>
+                    <label class="flex flex-col gap-1 w-24">
+                      <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.REST_AFTER' | translate }}</span>
+                      <input type="number" min="0" inputmode="numeric" formControlName="restAfterSeconds" hlmInput class="h-10"/>
+                    </label>
+                    <button type="button" hlmBtn variant="ghost" size="icon" class="text-destructive ml-auto" (click)="removeBlock(i)"
+                            [attr.aria-label]="'WOD.EDITOR.ADVANCED.REMOVE_BLOCK' | translate: {index: i + 1}">
+                      <ng-icon name="heroTrash"/>
+                    </button>
+                  </li>
+                }
+              </ol>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" hlmBtn variant="outline" size="sm" id="add-block" (click)="addBlock()">
+                  <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'WOD.EDITOR.ADVANCED.ADD_BLOCK' | translate }}
+                </button>
+                @if (g.controls.blocks.length > 0) {
+                  <button type="button" hlmBtn variant="ghost" size="sm" id="duplicate-block" (click)="addBlock(true)">
+                    <ng-icon name="heroDocumentDuplicate" aria-hidden="true"/>{{ 'WOD.EDITOR.ADVANCED.DUPLICATE_BLOCK' | translate }}
+                  </button>
+                }
+              </div>
+              <label class="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" formControlName="blocksRepeat" id="blocks-repeat" class="size-4 accent-(--color-primary)"/>
+                {{ 'WOD.EDITOR.ADVANCED.BLOCKS_REPEAT' | translate }}
+              </label>
+              <p class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.BLOCKS_LINES' | translate }}</p>
+            }
+            @case ('carriedOn') {
+              <div class="flex flex-wrap items-end gap-3" [formGroup]="mainForm()">
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.LOAD_TYPE' | translate }}</span>
+                  <select appNativeSelect [formControl]="g.controls.carriedLoadType" id="carried-type" class="h-10 w-32">
+                    @for (type of loadTypes; track type) {
+                      <option [ngValue]="type">{{ 'WOD.BOARD.CARRIED.' + type | translate }}</option>
+                    }
+                  </select>
+                </label>
+                <div class="flex flex-col gap-1">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.LOAD' | translate }} ({{ massLabel() }})</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" min="0" step="0.5" inputmode="decimal" id="vest-men" formControlName="carriedLoad" hlmInput class="h-10 w-20"
+                           [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
+                    <span aria-hidden="true">/</span>
+                    <input type="number" min="0" step="0.5" inputmode="decimal" id="vest-women" formControlName="carriedLoadFemale" hlmInput class="h-10 w-20"
+                           [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-4 text-sm">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" formControlName="carriedLoadAllLines" id="carried-all" class="size-4 accent-(--color-primary)"/>
+                  {{ 'WOD.EDITOR.ADVANCED.ALL_LINES' | translate }}
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input type="checkbox" formControlName="carriedLoadOptional" id="carried-optional" class="size-4 accent-(--color-primary)"/>
+                  {{ 'WOD.EDITOR.ADVANCED.OPTIONAL' | translate }}
+                </label>
+              </div>
+              @if (!g.controls.carriedLoadAllLines.value) {
+                <p class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.SOME_LINES' | translate }}</p>
+              }
+            }
+            @case ('partitioned') {
+              <p class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.PARTITION_DETAIL' | translate }}</p>
+            }
+            @case ('timeGainOn') {
+              <div class="flex flex-wrap items-end gap-3">
+                <label class="flex flex-col gap-1 w-24">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.GAIN_MINUTES' | translate }}</span>
+                  <input type="number" min="0" step="0.5" inputmode="decimal" id="gain-minutes" formControlName="timeGainMinutes" hlmInput class="h-10"/>
+                </label>
+                <label class="flex flex-col gap-1 w-32">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.GAIN_ROUNDS' | translate }}</span>
+                  <input type="number" min="1" inputmode="numeric" id="gain-rounds" formControlName="timeGainEveryRounds" hlmInput class="h-10"/>
+                </label>
+              </div>
+              <p class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.GAIN_DETAIL' | translate }}</p>
+            }
+            @case ('followsOn') {
+              @if (g.controls.followsWodId.value != null) {
+                <p class="flex flex-wrap items-center gap-2 text-sm" id="follows-picked">
+                  <span class="font-semibold">{{ g.controls.followsTitle.value || ('#' + g.controls.followsWodId.value) }}</span>
+                  <button type="button" class="text-primary hover:underline" (click)="clearFollowed()">{{ 'SESSION.FORM.CHANGE' | translate }}</button>
+                </p>
+              } @else {
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.FOLLOWS' | translate }}</span>
+                  <input type="search" id="follows-search" hlmInput class="h-10" [placeholder]="'WOD.EDITOR.ADVANCED.FOLLOWS_PLACEHOLDER' | translate"
+                         (input)="search($any($event.target).value)"/>
+                </label>
+                @if (results().length > 0) {
+                  <ul class="flex flex-col divide-y rounded-md border" id="follows-results">
+                    @for (wod of results(); track wod.id) {
+                      <li><button type="button" class="w-full px-3 py-2 text-left text-sm hover:bg-muted" (click)="pickFollowed(wod)">{{ wod.title }}</button></li>
+                    }
+                  </ul>
+                }
+              }
+              <div class="flex flex-wrap items-end gap-3">
+                <label class="flex flex-col gap-1 w-32">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.START_OFFSET' | translate }}</span>
+                  <input type="number" min="0" inputmode="numeric" formControlName="followsStartOffsetSeconds" hlmInput class="h-10"/>
+                </label>
+                <label class="flex items-center gap-2 text-sm cursor-pointer pb-2">
+                  <input type="checkbox" formControlName="followsSharedCap" id="follows-shared" class="size-4 accent-(--color-primary)"/>
+                  {{ 'WOD.EDITOR.ADVANCED.SHARED_CAP' | translate }}
+                </label>
+              </div>
+            }
+            @case ('scoreOn') {
+              <div class="flex flex-wrap items-end gap-3">
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.SCORE_MODE' | translate }}</span>
+                  <select appNativeSelect formControlName="scoreMode" id="score-mode" class="h-10 w-auto">
+                    @for (mode of scoreModes; track mode) {
+                      <option [ngValue]="mode">{{ 'WOD.EDITOR.ADVANCED.SCORE_MODES.' + mode | translate }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1 w-24">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.ATTEMPTS' | translate }}</span>
+                  <input type="number" min="1" inputmode="numeric" formControlName="attemptsPerLift" hlmInput class="h-10"/>
+                </label>
+              </div>
+              <label class="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" formControlName="higherIsBetter" class="size-4 accent-(--color-primary)"/>
+                {{ 'WOD.EDITOR.ADVANCED.HIGHER_IS_BETTER' | translate }}
+              </label>
+            }
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

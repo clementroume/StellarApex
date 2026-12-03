@@ -135,7 +135,7 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   official Scaled version with `features/wods/scaled-line` (switch + block per line); the whiteboard switches RX / Scaled.
   Prescribed loads and box heights are shown from `WodMovementResponse.equivalents` (`UnitService.lineLoadPair`,
   `lineHeightPair`, `lineLoadFor`: box values, never converted here); implement sizes come from
-  `WodReferenceData.implementSizes`; the quick form keeps each line's unit of origin.
+  `WodReferenceData.implementSizes`; the editor keeps each line's unit of origin.
 - WOD prescription display: `features/wods/wod-whiteboard` (WOD detail and session blocks; lot E mockup v4): format
   line + orange time pastille (only the time is orange), yellow badges (team and composition, relay, a split shared by
   every line, partition, carried load), then framed lines (`frames()`: linked WOD first, fetched by `followsWodId`;
@@ -144,15 +144,22 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   "95/65 lb", no division highlighted. Line pastilles in CrossFit English (`linePills`). The RX / Scaled switch
   (`board()`) applies the Scaled format and the `scaledRemoved` / `scaledOnly` lines. Movement
   names are written in CrossFit English whatever the language (`features/wods/movement-board-name.ts`:
-  usual name and remaining words from `WodMovementResponse.display`, variants built into the name, plural for reps: "9 Hang Power Cleans", "Bar Muscle-Ups"), partner carry. Coaches and
-  athletes write WODs with `features/wods/wod-quick-form` (`initial`, `defaultFormat`, `(submitted)`
-  hands the `WodRequest` back; categories / sub-categories (`CATEGORIES`, `STRUCTURES`),
-  measures per movement, scheme / sets parsing in `wod-quick.utils.ts`; kettlebell / dumbbell / medball weights
-  and the three box heights are picked from the real sizes sent by Aldebaran (`loadPresets`, `implementSizes`),
-  the implied equipment is picked with the movement (`obviousEquipment`), buy-in / cash-out lines come
-  from their own buttons (`addRow(segment)`; `BUY_OUT` in code is shown "Cash-out");
-  structure in fields, never a free scheme); the
-  full `wod-form` is for public WODs (admins). Both pick movements with `app-movement-combobox`.
+  usual name and remaining words from `WodMovementResponse.display`, variants built into the name, plural for reps: "9 Hang Power Cleans", "Bar Muscle-Ups"), partner carry. Every WOD is
+  written with `features/wods/wod-editor` (lot E, D198: `initial`, `defaultFormat`, `submitLabel`, `busy`, `(submitted)`
+  hands the `WodRequest` back), a tabbed editor (spartan tabs, sticky tab bar and footer, save from any tab): WOD
+  (category / sub-category chips `CATEGORIES`, `STRUCTURES`, structure fields, title, family, `<ng-content
+  select="[publication]">`, notes, other texts folded), Movements (lines with up / down, block and group selects,
+  `line-options` folded per line: women's reps, increments, cut-off, unbroken, bodyweight ratio, standard...), Team
+  (`editor-team`: size, mode, composition, relay groups), Scaled (`scaled-line` + Scaled format), Advanced
+  (`editor-advanced`: blocks, carried load, partition, time gained, linked WOD search, score mode), Preview (the
+  whiteboard, and the points to check `editorWarnings()`, a red dot on their tab, never blocking). Form groups and
+  request builders live in `wod-editor.form.ts`; whatever the editor does not show (WOD rules, line length, notes,
+  complex group, position values, ownership) is kept from `initial` and sent back unchanged. Scheme / sets parsing in
+  `wod-editor.utils.ts`; kettlebell / dumbbell / medball weights and the three box heights are picked from the real
+  sizes sent by Aldebaran (`loadPresets`, `implementSizes`), the implied equipment is picked with the movement
+  (`obviousEquipment`), buy-in / cash-out lines come from their own buttons (`addRow(segment)`; `BUY_OUT` in code is
+  shown "Cash-out"); structure in fields, never a free scheme. `wod-form` (`/wods/new`, `/wods/:id/edit`) wraps it
+  with the publication section (gym, public, competition) and saves. Lines pick movements with `app-movement-combobox`.
 - Records (`features/records`, lot C): `RecordService` (`api/aldebaran`) caches `getMyRecords` per user
   until `invalidate()` (called by `WodScoresStore` after any score change) and the canonical lifts;
   `record.utils.ts` (`percentBase`: the line's `display.percentBaseKey`, real N RM else estimated 1RM; families, tile

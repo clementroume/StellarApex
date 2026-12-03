@@ -1,71 +1,21 @@
-<div class="container mx-auto max-w-5xl pb-12 mt-8">
+<div class="container mx-auto max-w-3xl px-4 pb-12 mt-8">
   <div class="mb-6 flex items-center gap-4">
-    <a routerLink="/wods" hlmBtn variant="ghost" size="icon-lg" class="rounded-full">
+    <a [routerLink]="originalWod() ? ['/wods', originalWod()!.id] : '/wods'" hlmBtn variant="ghost" size="icon-lg" class="rounded-full"
+       [attr.aria-label]="'GLOBAL.BACK' | translate">
       <ng-icon name="hugeCircleArrowLeft02" size="1.75em"></ng-icon>
     </a>
-    <h1 class="text-2xl font-bold">
-      {{ (isEditMode() ? 'WOD.TITLES.EDIT' : 'WOD.TITLES.ADD') | translate }}
-    </h1>
+    <h1 class="text-2xl font-bold">{{ (isEditMode() ? 'WOD.TITLES.EDIT' : 'WOD.TITLES.ADD') | translate }}</h1>
   </div>
 
-  <form [formGroup]="wodForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-8">
-
-    <div hlmCard>
-      <div hlmCardContent class="flex flex-col gap-4">
-        <h2 hlmCardTitle class="text-lg flex items-center gap-2 mb-4">{{ 'WOD.SECTIONS.BASIC' | translate }}</h2>
-        <label class="flex flex-col gap-1.5 w-full">
-          <span class="text-sm font-medium">{{ 'WOD.FIELDS.TITLE' | translate }} *</span>
-          <input type="text" formControlName="title" hlmInput class="h-11 md:h-10"
-                 [placeholder]="'WOD.PLACEHOLDERS.TITLE' | translate"/>
-        </label>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-2">
-          <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'WOD.FIELDS.FORMAT' | translate }} *</span>
-            <select formControlName="wodType" appNativeSelect class="w-full">
-              <option value="" disabled>{{ 'WOD.ACTIONS.SELECT_TYPE' | translate }}</option>
-              @for (type of wodTypes(); track type) {
-                <option [value]="type">{{ 'WOD.WOD_TYPES.' + type | translate }}</option>
-              }
-            </select>
-          </label>
-          @if ((structuresByType()[wodForm.controls.wodType.value] ?? []).length > 0) {
-            <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'WOD.FIELDS.STRUCTURE' | translate }}</span>
-              <select formControlName="structure" appNativeSelect class="w-full">
-                <option [ngValue]="null">—</option>
-                @for (st of structuresByType()[wodForm.controls.wodType.value]; track st) {
-                  <option [ngValue]="st">{{ 'WOD.STRUCTURES.' + wodForm.controls.wodType.value + '.' + st | translate }}</option>
-                }
-              </select>
-            </label>
-          }
-          <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'WOD.FIELDS.CATEGORY' | translate }}</span>
-            <select formControlName="category" appNativeSelect class="w-full">
-              <option [ngValue]="null">{{ 'WOD.FIELDS.NO_CATEGORY' | translate }}</option>
-              @for (category of categories(); track category) {
-                <option [ngValue]="category">{{ 'WOD.CATEGORIES.' + category | translate }}</option>
-              }
-            </select>
-          </label>
-          <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'WOD.FIELDS.SCORE_TYPE' | translate }} *</span>
-            <select formControlName="scoreType" appNativeSelect class="w-full">
-              <option value="" disabled>{{ 'WOD.ACTIONS.SELECT_SCORE_TYPE' | translate }}</option>
-              @for (type of scoreTypes(); track type) {
-                <option [value]="type">{{ 'WOD.SCORE_TYPES.' + type | translate }}</option>
-              }
-            </select>
-          </label>
-        </div>
-      </div>
-    </div>
-
-    <div hlmCard>
-      <div hlmCardContent class="flex flex-col gap-4">
-        <h2 hlmCardTitle class="text-lg flex items-center gap-2 mb-4">{{ 'WOD.SECTIONS.VISIBILITY' | translate }}</h2>
-        <div class="flex flex-col md:flex-row md:items-center gap-4">
+  @if (isLoading()) {
+    <div class="flex justify-center py-16"><hlm-spinner class="text-3xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
+  } @else {
+    <app-wod-editor [initial]="originalWod()" submitLabel="GLOBAL.SAVE" [busy]="isSaving()"
+                    (submitted)="save($event)" (cancelled)="cancel()">
+      <!-- Who the WOD belongs to, in the editor's WOD tab -->
+      <section publication [formGroup]="publication" class="flex flex-col gap-3 rounded-xl border p-3" id="wod-publication">
+        <h2 class="text-sm font-semibold">{{ 'WOD.SECTIONS.VISIBILITY' | translate }}</h2>
+        <div class="flex flex-col md:flex-row md:items-center gap-3">
           <label class="flex items-center gap-3 cursor-pointer">
             <input type="radio" class="size-5 accent-(--color-secondary)" formControlName="visibility" value="PRIVATE"/>
             <ng-icon name="heroLockClosed"></ng-icon>
@@ -77,12 +27,11 @@
               <ng-icon name="heroBuildingOffice"></ng-icon>
               <span>{{ 'WOD.VISIBILITY.GYM' | translate }}</span>
             </label>
-            @if (wodForm.controls.visibility.value === 'GYM') {
+            @if (visibility() === 'GYM') {
               @if (isEditMode()) {
                 <span hlmBadge class="bg-info/15 text-info h-7 px-3 text-sm">{{ originalGymName() ?? ('WOD.VISIBILITY.GYM' | translate) }}</span>
               } @else {
-                <select formControlName="gymId" appNativeSelect class="w-full md:w-64"
-                        [attr.aria-label]="'WOD.FIELDS.GYM' | translate">
+                <select formControlName="gymId" appNativeSelect class="w-full md:w-64" [attr.aria-label]="'WOD.FIELDS.GYM' | translate">
                   @for (gym of writableGyms(); track gym.gymId) {
                     <option [ngValue]="gym.gymId">{{ gym.gymName }}</option>
                   }
@@ -92,14 +41,14 @@
           }
           @if (!isCompetition()) {
             <label class="flex items-center gap-3 cursor-pointer md:ml-auto">
-              <input type="checkbox" role="switch" class="switch" formControlName="isPublic"/>
+              <input type="checkbox" role="switch" class="switch" id="wod-public" formControlName="isPublic"/>
               <ng-icon name="heroGlobeAlt"></ng-icon>
               <span>{{ 'WOD.VISIBILITY.PUBLIC' | translate }}</span>
             </label>
           }
         </div>
         @if (canBeCompetition()) {
-          <label class="flex items-start gap-3 cursor-pointer mt-3">
+          <label class="flex items-start gap-3 cursor-pointer">
             <input id="wod-competition" type="checkbox" role="switch" class="switch mt-0.5" formControlName="competition"/>
             <span class="flex flex-col">
               <span class="flex items-center gap-2"><ng-icon name="heroTrophy"></ng-icon>{{ 'WOD.FIELDS.COMPETITION' | translate }}</span>
@@ -108,378 +57,9 @@
           </label>
         }
         @if (isEditMode()) {
-          <p class="text-sm text-muted-foreground mt-2">{{ 'WOD.MESSAGES.OWNERSHIP_LOCKED' | translate }}</p>
+          <p class="text-sm text-muted-foreground">{{ 'WOD.MESSAGES.OWNERSHIP_LOCKED' | translate }}</p>
         }
-      </div>
-    </div>
-
-    <div hlmCard>
-      <div hlmCardContent class="flex flex-col gap-4">
-        <h2 hlmCardTitle class="text-lg flex items-center gap-2 mb-4">{{ 'WOD.SECTIONS.STRUCTURE' | translate }}</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'WOD.FIELDS.REP_SCHEME' | translate }}</span>
-            <input type="text" formControlName="repScheme" hlmInput class="h-11 md:h-10"
-                   [placeholder]="'WOD.PLACEHOLDERS.REP_SCHEME' | translate"/>
-          </label>
-          @if (wodForm.controls.wodType.value === 'FOR_LOAD') {
-            <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'WOD.FIELDS.REP_MAX' | translate }}</span>
-              <input type="number" min="1" max="50" id="rep-max" formControlName="repMax" hlmInput class="h-11 md:h-10"
-                     placeholder="1"/>
-              <span class="text-xs text-muted-foreground">{{ 'WOD.FIELDS.REP_MAX_HINT' | translate }}</span>
-            </label>
-          }
-          <div class="flex flex-col gap-1.5 w-full md:col-span-2">
-            <span class="text-sm font-medium">{{ 'WOD.FIELDS.TIME_CAP' | translate }}</span>
-            <div class="flex items-center gap-2">
-              <input type="number" min="0" formControlName="timeCapMinutes" hlmInput class="h-11 md:h-10 w-24"
-                     [attr.aria-label]="'WOD.FIELDS.MINUTES' | translate"/>
-              <span>min</span>
-              <input type="number" min="0" max="59" formControlName="timeCapSeconds" hlmInput class="h-11 md:h-10 w-24"
-                     [attr.aria-label]="'WOD.FIELDS.SECONDS' | translate"/>
-              <span>s</span>
-            </div>
-          </div>
-        </div>
-
-        @if (isReps) {
-          <div class="flex flex-col gap-1.5 w-full mt-2">
-            <span class="text-sm font-medium">{{ 'WOD.FIELDS.REPS_PER_ROUND' | translate }}</span>
-            <div class="flex flex-wrap items-center gap-2">
-              <input type="number" min="1" formControlName="repsPerRound" hlmInput class="h-11 md:h-10 w-28"/>
-              @if (suggestedRepsPerRound(); as suggested) {
-                @if (suggested !== wodForm.controls.repsPerRound.value) {
-                  <button type="button" id="use-reps-per-round" hlmBtn variant="ghost" size="sm"
-                          (click)="wodForm.controls.repsPerRound.setValue(suggested)">
-                    {{ 'WOD.ACTIONS.USE_REPS_PER_ROUND' | translate: {reps: suggested} }}
-                  </button>
-                }
-              }
-            </div>
-            <div class="label"><span class="text-xs text-muted-foreground">{{ 'WOD.HINTS.REPS_PER_ROUND' | translate }}</span></div>
-          </div>
-        }
-
-        <!-- Structure of the quick editor, kept when an admin edits a public WOD -->
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'WOD.QUICK.ROUNDS' | translate }}</span>
-            <input type="number" min="1" id="wod-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
-          </label>
-          <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'WOD.QUICK.WORK' | translate }}</span>
-            <input type="number" min="1" formControlName="workSeconds" hlmInput class="h-11 md:h-10"/>
-          </label>
-          <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'WOD.QUICK.REST' | translate }}</span>
-            <input type="number" min="0" formControlName="restSeconds" hlmInput class="h-11 md:h-10"/>
-          </label>
-          <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'WOD.QUICK.LADDER_START' | translate }}</span>
-            <input type="number" min="1" formControlName="ladderStart" hlmInput class="h-11 md:h-10"/>
-          </label>
-          <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'WOD.QUICK.LADDER_STEP' | translate }}</span>
-            <input type="number" min="1" formControlName="ladderStep" hlmInput class="h-11 md:h-10"/>
-          </label>
-        </div>
-        <div class="grid grid-cols-2 gap-4">
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">{{ 'WOD.TEAM.SIZE' | translate }}</span>
-            <select formControlName="teamSize" appNativeSelect id="wod-team-size">
-              <option [ngValue]="null">—</option>
-              @for (size of teamSizes; track size) {
-                <option [ngValue]="size">{{ size }}</option>
-              }
-            </select>
-          </label>
-          @if (wodForm.controls.teamSize.value) {
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-medium">{{ 'WOD.TEAM.MODE' | translate }}</span>
-              <select formControlName="teamMode" appNativeSelect>
-                @for (mode of teamModes; track mode) {
-                  <option [ngValue]="mode">{{ 'WOD.TEAM.MODES.' + mode | translate }}</option>
-                }
-              </select>
-            </label>
-          }
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.VEST' | translate }}</span>
-          <div class="flex items-center gap-2">
-            <input type="number" min="0" step="0.5" id="wod-vest" formControlName="carriedLoad" hlmInput class="h-11 md:h-10 w-24"
-                   [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
-            <span aria-hidden="true">/</span>
-            <input type="number" min="0" step="0.5" formControlName="carriedLoadFemale" hlmInput class="h-11 md:h-10 w-24"
-                   [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
-            <select formControlName="carriedLoadUnit" appNativeSelect class="w-24" [attr.aria-label]="'WOD.QUICK.VEST' | translate">
-              @for (u of massUnits(); track u) {
-                <option [value]="u">{{ u }}</option>
-              }
-            </select>
-          </div>
-        </div>
-
-        @if (isEmom) {
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
-            <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'WOD.FIELDS.EMOM_INTERVAL' | translate }} (s)</span>
-              <input type="number" min="0" formControlName="emomInterval" hlmInput class="h-11 md:h-10"/>
-            </label>
-            <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'WOD.FIELDS.EMOM_ROUNDS' | translate }}</span>
-              <input type="number" min="0" formControlName="emomRounds" hlmInput class="h-11 md:h-10"/>
-            </label>
-          </div>
-        }
-      </div>
-    </div>
-
-    <div hlmCard>
-      <div hlmCardContent class="flex flex-col gap-4">
-        <h2 hlmCardTitle class="text-lg flex items-center gap-2 mb-4">{{ 'WOD.SECTIONS.DESCRIPTION' | translate }}</h2>
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          @for (lang of languages(); track lang) {
-            <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'WOD.FIELDS.DESCRIPTION_' + lang | translate }}</span>
-              <textarea [formControlName]="lang === 'FR' ? 'descriptionFr' : 'descriptionEn'" hlmTextarea class="h-32 w-full"
-                        [placeholder]="'WOD.PLACEHOLDERS.DESCRIPTION' | translate"></textarea>
-            </label>
-          }
-          @for (lang of languages(); track lang) {
-            <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'WOD.FIELDS.NOTES_' + lang | translate }}</span>
-              <textarea [formControlName]="lang === 'FR' ? 'notesFr' : 'notesEn'" hlmTextarea class="h-24 w-full"
-                        [placeholder]="'WOD.PLACEHOLDERS.NOTES' | translate"></textarea>
-            </label>
-          }
-          @for (lang of languages(); track lang) {
-            <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'WOD.FIELDS.TIEBREAK_' + lang | translate }}</span>
-              <textarea [formControlName]="lang === 'FR' ? 'tiebreakFr' : 'tiebreakEn'" hlmTextarea class="h-16 w-full"
-                        [placeholder]="'WOD.PLACEHOLDERS.TIEBREAK' | translate"></textarea>
-            </label>
-          }
-        </div>
-      </div>
-    </div>
-
-    <div hlmCard>
-      <div hlmCardContent class="flex flex-col gap-4">
-        <div class="flex justify-between items-center mb-4">
-          <h2 hlmCardTitle class="text-lg flex items-center gap-2">{{ 'WOD.SECTIONS.MOVEMENTS' | translate }} *</h2>
-          <button type="button" hlmBtn variant="outline" size="sm" (click)="addMovement()">
-            <ng-icon name="heroPlus"></ng-icon>
-            {{ 'WOD.ACTIONS.ADD_MOVEMENT' | translate }}
-          </button>
-        </div>
-
-        @if (movementsFormArray.controls.length === 0) {
-          <p class="text-center text-muted-foreground py-4">{{ 'WOD.MESSAGES.MOVEMENTS_REQUIRED' | translate }}</p>
-        }
-        <label class="flex items-center justify-between gap-3 rounded-xl border p-3 cursor-pointer">
-          <span class="flex flex-col">
-            <span class="text-sm font-medium">{{ 'WOD.SCALED.TITLE' | translate }}</span>
-            <span class="text-xs text-muted-foreground">{{ 'WOD.SCALED.HINT' | translate }}</span>
-          </span>
-          <input type="checkbox" role="switch" id="scaled-version" class="switch" [checked]="withScaled()" (change)="toggleScaled()"/>
-        </label>
-
-        <div formArrayName="movements" class="flex flex-col gap-4">
-          @for (movementCtrl of movementsFormArray.controls; track movementCtrl; let i = $index; let first = $first; let last = $last) {
-
-            <div [formGroupName]="i" class="flex flex-col gap-4 bg-muted p-4 rounded-xl">
-              <div class="flex flex-col sm:flex-row gap-4 items-end">
-                <span hlmBadge class="bg-secondary text-secondary-content self-center sm:self-end sm:mb-3">{{ i + 1 }}</span>
-                <div class="flex flex-col gap-1.5 w-full">
-                  <span class="text-sm font-medium" aria-hidden="true">{{ 'WOD.FIELDS.MOVEMENT' | translate }} *</span>
-                  <app-movement-combobox [options]="usualNames()" [label]="'WOD.FIELDS.MOVEMENT' | translate"
-                                         [value]="movementCtrl.get('movementId')?.value"
-                                         [techniques]="lineTechniques(movementCtrl.value)"
-                                         [equipment]="movementCtrl.get('equipment')?.value"
-                                         (picked)="onMovementPicked(i, $event)"/>
-                  @if (movementCtrl.get('movementId')?.touched && movementCtrl.get('movementId')?.invalid) {
-                    <p class="text-sm text-destructive">{{ 'WOD.MESSAGES.MOVEMENT_REQUIRED' | translate }}</p>
-                  }
-                </div>
-                <div class="flex gap-2">
-                  <button type="button" hlmBtn variant="ghost" size="icon-lg" [disabled]="first"
-                          [attr.aria-label]="'WOD.ACTIONS.MOVE_UP' | translate" (click)="moveMovement(i, -1)">
-                    <ng-icon name="heroArrowUp"></ng-icon>
-                  </button>
-                  <button type="button" hlmBtn variant="ghost" size="icon-lg" [disabled]="last"
-                          [attr.aria-label]="'WOD.ACTIONS.MOVE_DOWN' | translate" (click)="moveMovement(i, 1)">
-                    <ng-icon name="heroArrowDown"></ng-icon>
-                  </button>
-                  <button type="button" hlmBtn variant="destructive" size="icon-lg"
-                          [attr.aria-label]="'GLOBAL.DELETE' | translate" (click)="removeMovement(i)">
-                    <ng-icon name="heroTrash"></ng-icon>
-                  </button>
-                </div>
-              </div>
-
-              @for (field of variantFields; track field) {
-                @if (allowedVariants(i, field); as allowed) {
-                  @if (allowed.length > 0) {
-                    <div class="flex flex-col sm:flex-row gap-2">
-                      <span class="text-sm font-medium sm:w-28 shrink-0">{{ 'WOD.FIELDS.' + (field === 'equipment' ? 'EQUIPMENT' : 'TECHNIQUES') | translate }}</span>
-                      <app-variant-picker [allowed]="allowed" [selected]="movementCtrl.get(field)?.value ?? []"
-                                          [groups]="field === 'techniques' ? (referenceData()?.techniqueGroups ?? null) : null"
-                                          [prefix]="field === 'equipment' ? 'MOVEMENT.EQUIPMENT.' : 'MOVEMENT.TECHNIQUES.'"
-                                          [typePrefix]="field === 'techniques' ? 'MOVEMENT.TECHNIQUE_CATEGORIES.' : ''"
-                                          (toggled)="toggleVariant(i, field, $event)"/>
-                    </div>
-                  }
-                }
-              }
-              @for (component of componentsOf(i); track component.order) {
-                <div class="flex flex-col sm:flex-row gap-2">
-                  <span class="text-sm font-medium sm:w-28 shrink-0">{{ component.name }}</span>
-                  <app-variant-picker [allowed]="component.receptions" [selected]="componentSelected(i, component.order)"
-                                      prefix="MOVEMENT.TECHNIQUES." (toggled)="toggleComponent(i, component.order, $event)"/>
-                </div>
-              }
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                @if (wodForm.controls.teamSize.value) {
-                  <label class="flex flex-col gap-1.5 w-full">
-                    <span class="text-sm font-medium">{{ 'WOD.TEAM.SPLIT' | translate }}</span>
-                    <select formControlName="teamSplit" appNativeSelect>
-                      @for (split of teamSplits; track split) {
-                        <option [ngValue]="split">{{ 'WOD.TEAM.SPLITS.' + split | translate }}</option>
-                      }
-                    </select>
-                  </label>
-                }
-                <label class="flex flex-col gap-1.5 w-full">
-                  <span class="text-sm font-medium">{{ 'WOD.QUICK.SEGMENT' | translate }}</span>
-                  <select formControlName="segment" appNativeSelect>
-                    @for (s of segments; track s) {
-                      <option [value]="s">{{ 'WOD.SEGMENTS.' + s | translate }}</option>
-                    }
-                  </select>
-                </label>
-                <label class="flex flex-col gap-1.5 w-full">
-                  <span class="text-sm font-medium">{{ 'WOD.FIELDS.SETS' | translate }}</span>
-                  <input type="number" min="1" inputmode="numeric" formControlName="sets" hlmInput class="h-11 md:h-10"
-                         [placeholder]="'WOD.PLACEHOLDERS.SETS' | translate"/>
-                </label>
-                <div class="flex flex-col gap-1.5 w-full">
-                  <label class="text-sm font-medium" [for]="'reps-' + i">{{ 'WOD.FIELDS.REPS' | translate }}</label>
-                  <input type="text" formControlName="repsScheme" hlmInput class="h-11 md:h-10" [id]="'reps-' + i"
-                         [placeholder]="'WOD.PLACEHOLDERS.REPS' | translate"
-                         [attr.aria-describedby]="unreadableLines()[i] ? 'reps-unread-' + i : null"/>
-                  @if (unreadableLines()[i]) {
-                    <span class="text-xs text-warning" [id]="'reps-unread-' + i" data-slot="reps-unreadable">{{ 'WOD.REPS_UNREADABLE' | translate }}</span>
-                  }
-                </div>
-                <div class="flex flex-col gap-1.5 w-full">
-                  <span class="text-sm font-medium">{{ 'WOD.FIELDS.WEIGHT' | translate }} ({{ 'WOD.FIELDS.MEN_WOMEN' | translate }})</span>
-                  <div class="field-group w-full">
-                    <input type="number" min="0" step="0.5" formControlName="weight" hlmInput class="h-11 md:h-10"
-                           [attr.aria-label]="'WOD.FIELDS.WEIGHT_MEN' | translate"/>
-                    <input type="number" min="0" step="0.5" formControlName="weightFemale" hlmInput class="h-11 md:h-10"
-                           [attr.aria-label]="'WOD.FIELDS.WEIGHT_WOMEN' | translate"/>
-                    <select formControlName="weightUnit" appNativeSelect class="w-24">
-                      @for (u of massUnits(); track u) {
-                        <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option>
-                      }
-                    </select>
-                  </div>
-                </div>
-                <div class="flex flex-col gap-1.5 w-full">
-                  <span class="text-sm font-medium">{{ 'WOD.FIELDS.HEIGHT' | translate }} ({{ 'WOD.FIELDS.MEN_WOMEN' | translate }})</span>
-                  <div class="field-group w-full">
-                    <input type="number" min="0" step="0.5" formControlName="height" hlmInput class="h-11 md:h-10"
-                           [attr.aria-label]="'WOD.FIELDS.HEIGHT_MEN' | translate"/>
-                    <input type="number" min="0" step="0.5" formControlName="heightFemale" hlmInput class="h-11 md:h-10"
-                           [attr.aria-label]="'WOD.FIELDS.HEIGHT_WOMEN' | translate"/>
-                    <select formControlName="heightUnit" appNativeSelect class="w-24">
-                      @for (u of heightUnits(); track u) {
-                        <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option>
-                      }
-                    </select>
-                  </div>
-                </div>
-                @if (movementCtrl.value.techniques?.includes('SHUTTLE') || movementCtrl.value.length != null) {
-                  <div class="flex flex-col gap-1.5 w-full" data-slot="shuttle-length">
-                    <label class="text-sm font-medium" [for]="'length-' + i">{{ 'WOD.FIELDS.LENGTH' | translate }}</label>
-                    <div class="field-group w-full">
-                      <input type="number" min="0" step="0.5" formControlName="length" hlmInput class="h-11 md:h-10" [id]="'length-' + i"
-                             [attr.aria-describedby]="'length-hint-' + i"/>
-                      <select formControlName="lengthUnit" appNativeSelect class="w-24" [attr.aria-label]="'WOD.FIELDS.LENGTH_UNIT' | translate">
-                        @for (u of lengthUnits(); track u) {
-                          <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option>
-                        }
-                      </select>
-                    </div>
-                    <span class="text-xs text-muted-foreground" [id]="'length-hint-' + i">{{ 'WOD.FIELDS.LENGTH_HINT' | translate }}</span>
-                  </div>
-                }
-                <div class="flex flex-col gap-1.5 w-full">
-                  <span class="text-sm font-medium">{{ 'WOD.FIELDS.CALORIES' | translate }} ({{ 'WOD.FIELDS.MEN_WOMEN' | translate }})</span>
-                  <div class="field-group w-full">
-                    <input type="number" min="0" formControlName="calories" hlmInput class="h-11 md:h-10"
-                           [attr.aria-label]="'WOD.FIELDS.CALORIES_MEN' | translate"/>
-                    <input type="number" min="0" formControlName="caloriesFemale" hlmInput class="h-11 md:h-10"
-                           [attr.aria-label]="'WOD.FIELDS.CALORIES_WOMEN' | translate"/>
-                  </div>
-                </div>
-                <div class="flex flex-col gap-1.5 w-full">
-                  <span class="text-sm font-medium">{{ 'WOD.FIELDS.DISTANCE' | translate }}</span>
-                  <div class="field-group w-full">
-                    <input type="number" min="0" formControlName="distance" hlmInput class="h-11 md:h-10"/>
-                    <select formControlName="distanceUnit" appNativeSelect class="w-24">
-                      @for (u of distanceUnits(); track u) {
-                        <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option>
-                      }
-                    </select>
-                  </div>
-                </div>
-                <label class="flex flex-col gap-1.5 w-full">
-                  <span class="text-sm font-medium">{{ 'WOD.FIELDS.DURATION' | translate }} (s)</span>
-                  <input type="number" min="0" formControlName="durationSeconds" hlmInput class="h-11 md:h-10"/>
-                </label>
-              </div>
-
-              <label class="flex flex-col gap-1.5 w-full">
-                <span class="text-sm font-medium">{{ 'WOD.FIELDS.NOTES' | translate }}</span>
-                <textarea [formControlName]="textControl('notes', primaryLanguage())" hlmTextarea class="h-16 w-full"></textarea>
-              </label>
-              <details class="group rounded-xl border">
-                <summary class="cursor-pointer select-none px-4 py-3 marker:text-muted-foreground text-sm font-medium">
-                  {{ 'WOD.FIELDS.OTHER_LANGUAGE' | translate }} ({{ secondaryLanguage() }})
-                </summary>
-                <div class="px-4 pb-4">
-                  <label class="flex flex-col gap-1.5 w-full">
-                    <span class="text-sm font-medium">{{ 'WOD.FIELDS.NOTES' | translate }}</span>
-                    <textarea [formControlName]="textControl('notes', secondaryLanguage())" hlmTextarea class="h-16 w-full"></textarea>
-                  </label>
-                </div>
-              </details>
-              @if (withScaled()) {
-                <app-scaled-line [group]="scaledOf(i)" [options]="usualNames()" [rxMovementId]="movementCtrl.get('movementId')?.value"
-                                 [rxEquipment]="movementCtrl.get('equipment')?.value ?? []" [rxTechniques]="movementCtrl.get('techniques')?.value ?? []"
-                                 [rxReps]="movementCtrl.get('repsScheme')?.value ?? ''" [measures]="scaledMeasures(i)"
-                                 [massLabel]="movementCtrl.get('weightUnit')?.value === 'LBS' ? 'lb' : 'kg'"
-                                 [heightLabel]="movementCtrl.get('heightUnit')?.value === 'INCHES' ? 'in' : 'cm'"/>
-              }
-            </div>
-          }
-        </div>
-      </div>
-    </div>
-
-    <div class="mt-8 flex justify-end gap-4">
-      <a routerLink="/wods" hlmBtn variant="ghost" size="lg">{{ 'GLOBAL.CANCEL' | translate }}</a>
-      <button type="submit" hlmBtn size="lg" [disabled]="wodForm.invalid || isLoading()">
-        @if (isLoading()) {
-          <hlm-spinner/>
-        }
-        {{ (isEditMode() ? 'GLOBAL.EDIT' : 'GLOBAL.SAVE') | translate }}
-      </button>
-    </div>
-
-  </form>
+      </section>
+    </app-wod-editor>
+  }
 </div>

@@ -4,16 +4,18 @@ import {provideTranslateService} from '@ngx-translate/core';
 import {provideIcons} from '@ng-icons/core';
 import {of} from 'rxjs';
 import {vi} from 'vitest';
-import {WodQuickFormComponent} from './wod-quick-form.component';
+import {WodEditorComponent} from './wod-editor.component';
 import {APP_ICONS} from '../../../app.config';
 import {WodService} from '../../../api/aldebaran/services/wod.service';
 import {MovementService} from '../../../api/aldebaran/services/movement.service';
 import {UnitService} from '../../../core/services/unit.service';
+import {BalanceService} from '../../../api/aldebaran/services/balance.service';
 import {WodRequest, WodResponse} from '../../../api/aldebaran/models/wod.model';
+import {blockForm, teamGroupForm} from './wod-editor.form';
 
-describe('WodQuickFormComponent', () => {
-  let fixture: ComponentFixture<WodQuickFormComponent>;
-  let component: WodQuickFormComponent;
+describe('WodEditorComponent', () => {
+  let fixture: ComponentFixture<WodEditorComponent>;
+  let component: WodEditorComponent;
   /** Picks a movement the way the search does: its usual name is the movement's name here. */
   const pick = (index: number, id: number) => {
     let list: {id: number; name: string; category: string}[] = [];
@@ -40,8 +42,9 @@ describe('WodQuickFormComponent', () => {
       of({id, name: 'M' + id, equipment: id === 2 ? ['PULL_UP_BAR', 'RINGS'] : id === 8 ? ['KETTLEBELL'] : id === 9 ? ['BOX'] : [], techniques: id === 2 ? ['KIPPING', 'STRICT'] : []}))
   };
 
+  const readableTexts = vi.fn().mockImplementation((check: {texts: string[]}) => of(check.texts.map(t => t !== 'abc')));
   const init = (inputs: Record<string, unknown> = {}) => {
-    fixture = TestBed.createComponent(WodQuickFormComponent);
+    fixture = TestBed.createComponent(WodEditorComponent);
     component = fixture.componentInstance;
     for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
     fixture.detectChanges();
@@ -49,14 +52,15 @@ describe('WodQuickFormComponent', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [WodQuickFormComponent],
+      imports: [WodEditorComponent],
       providers: [provideTranslateService(), provideIcons(APP_ICONS),
         {provide: MovementService, useValue: movementService},
         // Real sizes of the implements, sent by Aldebaran (D155)
         {provide: WodService, useValue: {getReferenceData: () => of({implementSizes: {
           kettlebellKg: [4, 6, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48], kettlebellLb: [9, 13, 18, 26, 35, 44, 53, 62, 70, 80, 88, 106],
           dumbbellKg: [2.5, 5, 7.5, 10], dumbbellLb: [5, 10, 15], medballKg: [3, 4, 6, 9], medballLb: [6, 10, 14, 20],
-          boxCm: [51, 61, 76], boxIn: [20, 24, 30]}})}},
+          boxCm: [51, 61, 76], boxIn: [20, 24, 30]}, categories: ['GIRLS', 'HERO']}), getWod: () => of({title: '18.2'})}},
+        {provide: BalanceService, useValue: {readableTexts}},
         {provide: UnitService, useValue: {unitSystem: signal('METRIC'), massUnit: signal('KG')}}]
     }).compileComponents();
   });
@@ -158,6 +162,7 @@ describe('WodQuickFormComponent', () => {
     pick(2, 6);
     component.form.controls.rows.at(0).patchValue({distance: 1600});
     component.form.controls.rows.at(2).patchValue({distance: 1600});
+    component.form.controls.advanced.patchValue({carriedOn: true});
     component.form.patchValue({carriedLoad: 9, carriedLoadFemale: 6});
     fixture.detectChanges();
 
@@ -311,9 +316,8 @@ describe('WodQuickFormComponent', () => {
 
   it('should write a team WOD: size, mode and each line in total, by each or together', () => {
     init();
-    fixture.nativeElement.querySelector('#show-team').click();
+    component.form.controls.team.patchValue({enabled: true, size: 3, mode: 'SPLIT'});
     fixture.detectChanges();
-    component.form.patchValue({teamSize: 3, teamMode: 'SPLIT'});
     pick(0, 2);
     component.form.controls.rows.at(0).patchValue({reps: '50', teamSplit: 'EACH'});
 
@@ -374,5 +378,118 @@ describe('WodQuickFormComponent', () => {
 
     component.toggleScaled();
     expect(component.buildRequest().movements[0].scaled).toBeNull();
+  });
+
+  it('should show six tabs, open the movements tab on a line without movement and save from any tab', () => {
+    init();
+    const triggers = [...fixture.nativeElement.querySelectorAll('[id^="brn-tabs-label-"]')].map((b: Element) => b.id);
+    expect(triggers).toEqual(['brn-tabs-label-wod', 'brn-tabs-label-movements', 'brn-tabs-label-team', 'brn-tabs-label-scaled', 'brn-tabs-label-advanced',
+      'brn-tabs-label-preview']);
+    const submitted = vi.fn();
+    component.submitted.subscribe(submitted);
+    component.onSubmit();
+    expect(component.tab()).toBe('movements');
+    pick(0, 2);
+    component.tab.set('team');
+    fixture.nativeElement.querySelector('#quick-submit').click();
+    expect(submitted).toHaveBeenCalledTimes(1);
+  });
+
+  it('should write the lot E model: team composition and relay groups, blocks, line rules (D198)', () => {
+    init();
+    component.setCategory('AMRAP');
+    pick(0, 2);
+    component.addRow();
+    pick(1, 7);
+    component.form.controls.team.patchValue({enabled: true, size: 2, mode: 'YOU_GO_I_GO', compositionImposed: true, men: 1, women: 1,
+      relayGroups: true, relayHandover: 'EVERY_ROUND'});
+    component.form.controls.team.controls.groups.push(teamGroupForm({size: 1, men: 1}));
+    component.form.controls.team.controls.groups.push(teamGroupForm({size: 1, women: 1}));
+    component.form.controls.advanced.patchValue({blocksOn: true, blocksRepeat: true, partitioned: true, timeGainOn: true, timeGainMinutes: 4});
+    component.form.controls.advanced.controls.blocks.push(blockForm({rounds: 2}));
+    component.form.controls.advanced.controls.blocks.push(blockForm({timeCapSeconds: 240}));
+    component.rulesOf(0).patchValue({blockIndex: 1, groupIndex: 1, unbroken: true, cutoffSeconds: 480, repsIncrement: 2});
+    component.rulesOf(1).patchValue({blockIndex: 2, groupIndex: 2, repsFemaleOn: true, repsSchemeFemale: '15'});
+
+    const request = component.buildRequest();
+    expect(request.rules).toMatchObject({teamMen: 1, teamWomen: 1, relayHandover: 'EVERY_ROUND', blocksRepeat: true, partitioned: true,
+      timeGainSeconds: 240, scoreMode: 'NORMAL'});
+    expect(request.blocks).toEqual([{blockIndex: 1, rounds: 2, timeCapSeconds: null, restAfterSeconds: null},
+      {blockIndex: 2, rounds: null, timeCapSeconds: 240, restAfterSeconds: null}]);
+    expect(request.teamGroups).toEqual([{groupIndex: 1, size: 1, men: 1, women: null}, {groupIndex: 2, size: 1, men: null, women: 1}]);
+    expect(request.movements[0].rules).toMatchObject({blockIndex: 1, groupIndex: 1, unbroken: true, cutoffSeconds: 480, repsIncrement: 2});
+    expect(request.movements[1].rules).toMatchObject({blockIndex: 2, groupIndex: 2, repsSchemeFemale: '15'});
+
+    // Functions turned off send nothing
+    component.form.controls.team.patchValue({enabled: false});
+    component.form.controls.advanced.patchValue({blocksOn: false});
+    const off = component.buildRequest();
+    expect(off.blocks).toEqual([]);
+    expect(off.teamGroups).toEqual([]);
+    expect(off.rules).toMatchObject({teamMen: null, blocksRepeat: false});
+    expect(off.movements[0].rules).toMatchObject({blockIndex: null, groupIndex: null});
+  });
+
+  it('should keep what it does not show: WOD rules, line fields, texts of both languages', () => {
+    const saved = {
+      id: 50, title: '18.2a', wodType: 'FOR_LOAD', structure: 'MAX', scoreType: 'WEIGHT', isPublic: true, competition: false,
+      repScheme: '1RM', repMax: 1, category: 'GIRLS', notesFr: 'Barre au sol', notesEn: 'Bar on the floor', tiebreakEn: 'Time',
+      modalities: [], createdAt: '', updatedAt: '',
+      rules: {followsWodId: 9, followsSharedCap: true, restAsNeeded: true, standardEn: 'Full extension'},
+      movements: [{id: 1, orderIndex: 1, movement: {id: 10, name: 'Snatch'}, repsScheme: '1', distance: 1, distanceUnit: 'MILES',
+        length: 25, lengthUnit: 'FEET', notesEn: 'Squat or power', rules: {partnerHoldLine: 2, unbroken: true},
+        positionValues: [{position: 1, field: 'REPS', value: 3}]}]
+    } as unknown as WodResponse;
+    init({initial: saved});
+    const request = component.buildRequest();
+    expect(request).toMatchObject({category: 'GIRLS', isPublic: true, repMax: 1, notesFr: 'Barre au sol', notesEn: 'Bar on the floor',
+      tiebreakEn: 'Time'});
+    expect(request.rules).toMatchObject({followsWodId: 9, followsSharedCap: true, restAsNeeded: true, standardEn: 'Full extension'});
+    expect(request.movements[0]).toMatchObject({length: 25, lengthUnit: 'FEET', notesEn: 'Squat or power',
+      positionValues: [{position: 1, field: 'REPS', value: 3}]});
+    expect(request.movements[0].rules).toMatchObject({partnerHoldLine: 2, unbroken: true});
+    // The linked WOD's title is fetched for the Advanced tab
+    expect(component.form.controls.advanced.controls.followsTitle.value).toBe('18.2');
+  });
+
+  it('should keep a line distance in its unit (1 mile stays 1 mile)', () => {
+    const saved = {
+      id: 51, title: 'Run', wodType: 'FOR_TIME', structure: 'SINGLE', scoreType: 'TIME', isPublic: false, competition: false,
+      modalities: [], createdAt: '', updatedAt: '',
+      movements: [{id: 1, orderIndex: 1, movement: {id: 6, name: 'Running'}, distance: 1, distanceUnit: 'MILES'}]
+    } as unknown as WodResponse;
+    init({initial: saved});
+    expect(component.buildRequest().movements[0]).toMatchObject({distance: 1, distanceUnit: 'MILES'});
+  });
+
+  it('should gather the points to check with a red dot on their tab, never blocking', async () => {
+    vi.useFakeTimers();
+    try {
+      init();
+      pick(0, 2);
+      component.form.controls.rows.at(0).patchValue({reps: 'abc'});
+      component.addRow();
+      component.form.controls.team.patchValue({enabled: true, size: 3, relayGroups: true});
+      component.form.controls.team.controls.groups.push(teamGroupForm({size: 1}));
+      vi.advanceTimersByTime(500);
+      fixture.detectChanges();
+      const keys = component.warnings().map(w => w.key);
+      expect(keys).toEqual(expect.arrayContaining(['WOD.EDITOR.WARNINGS.NO_MOVEMENT', 'WOD.EDITOR.WARNINGS.UNREADABLE',
+        'WOD.EDITOR.WARNINGS.GROUP_SIZES', 'WOD.EDITOR.WARNINGS.EMPTY_GROUP']));
+      const dots = [...fixture.nativeElement.querySelectorAll('[data-slot="tab-warning"]')]
+        .map((d: Element) => d.closest('button')?.id);
+      expect(dots).toEqual(['brn-tabs-label-movements', 'brn-tabs-label-team']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('should preview the WOD as written, with the catalogue names and the Scaled lines', () => {
+    init();
+    pick(0, 2);
+    component.toggleScaled();
+    component.rulesOf(0).patchValue({scaledOnly: true});
+    const preview = component.preview();
+    expect(preview.movements[0]).toMatchObject({movement: {id: 2, name: 'Pull-up'}, rules: {scaledOnly: true}});
   });
 });

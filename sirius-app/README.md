@@ -104,18 +104,20 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   visibility on one line, title and coach's word folded; Skill and WOD blocks from the start (not
   removable in a WOD session), warm-up always first, cool down always last (text only), accessory /
   finisher optional; blocks are lettered A, B, C from their order and carry a theme shown in advance.
-  Each block's WOD is written with the quick WOD editor or borrowed (a standalone WOD; "Program in a
+  Each block's WOD is written with the WOD editor or borrowed (a standalone WOD; "Program in a
   session" on a WOD page prefills it, as a competition block for an official one). Session settings
   (default policy, time zone) sit in My box › Settings.
-* **Quick WOD editor** (`features/wods/wod-quick-form`, session blocks and My training › My WODs):
-  two rows of chips: the category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its
-  sub-category (For Time: Rounds, Once, Scheme, Chipper, Ladder; For Load: Sets, Scheme, Max,
-  Complex...), with the usual score type (changeable) and only the structure fields of the
-  sub-category (rounds and rest, scheme or pyramid values, start + step, every X minutes, work /
-  rest, Death by start + step, sets `5x5` / `5-5-3-3-1`, one complex); no free rep scheme. Each movement line has a measure (reps, max, distance, calories, time, picked from
-  the movement: run → distance, rower → calories, plank → time), the load / height its category needs
-  (other measures, equipment and technique folded) and, on Rounds and AMRAP, a buy-in / buy-out part. Weight vest
-  and notes (writer's language) are folded options; title generated when empty. The full WOD form stays for admins writing public WODs.
+* **WOD editor** (`features/wods/wod-editor`, every WOD: WOD pages, session blocks and My training › My WODs):
+  six tabs (WOD, Movements, Team, Scaled, Advanced, Preview), saved from any tab. WOD: two rows of chips, the
+  category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its sub-category (For Time: Rounds, Once,
+  Scheme, Chipper, Ladder; For Load: Sets, Scheme, Max, Complex...), with the usual score type (changeable) and only
+  the structure fields of the sub-category; no free rep scheme; title (generated when empty), family, notes and the
+  other texts folded. Movements: each line has a measure picked from the movement (run → distance, rower → calories,
+  plank → time), the load / height its category needs, buy-in / cash-out lines, block and group, and folded options
+  (women's reps, increments, cut-off, unbroken, bodyweight ratio, standard). Team: size, mode, composition, relay
+  groups. Scaled: the official Scaled version and its format. Advanced: blocks, carried load (vest / backpack),
+  partition, time gained, linked WOD, score mode. Preview: the whiteboard and the points to check (red dot on
+  their tab, never blocking). The WOD page adds the publication (gym, public, competition).
 * **PWA**: installable (manifest, icons, service worker in production builds); API calls are never
   cached; a toast offers to reload when a new version is ready.
 

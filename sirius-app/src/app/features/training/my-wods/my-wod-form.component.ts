@@ -9,20 +9,20 @@ import {AccessService} from '../../../core/services/access.service';
 import {NotificationService} from '../../../core/services/notification.service';
 import {problemDetailOf} from '../../../core/models/problem-detail.model';
 import {PageComponent} from '../../../shared/component/page/page.component';
-import {WodQuickFormComponent} from '../../wods/wod-quick-form/wod-quick-form.component';
+import {WodEditorComponent} from '../../wods/wod-editor/wod-editor.component';
 
 /** Writes or edits a personal WOD with the quick editor; Aldebaran checks the author and the lock. */
 @Component({
   selector: 'app-my-wod-form',
   standalone: true,
-  imports: [TranslatePipe, HlmSpinner, PageComponent, WodQuickFormComponent],
+  imports: [TranslatePipe, HlmSpinner, PageComponent, WodEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page [title]="(id() ? 'TRAINING.WODS.EDIT' : 'TRAINING.WODS.NEW') | translate" width="max-w-2xl">
       @if (isLoading()) {
         <div class="flex justify-center py-16"><hlm-spinner class="text-3xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
       } @else {
-        <app-wod-quick-form [initial]="wod()" (submitted)="save($event)" (cancelled)="cancel()"/>
+        <app-wod-editor [initial]="wod()" (submitted)="save($event)" (cancelled)="cancel()"/>
       }
     </app-page>
   `
