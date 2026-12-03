@@ -82,6 +82,13 @@ public record ScoreResponse(
     Long teamId,
     List<Long> teamMemberIds,
 
+    // --- WOD model of lot E: block reached (tiers), carried load left aside, round or group
+    // times (seconds), the member's own value in a computed team score (weightUnit) ---
+    Integer blockReached,
+    boolean withoutCarriedLoad,
+    List<Integer> roundTimes,
+    Double memberValue,
+
     // --- Per-user rights (computed per request) ---
     ScoreCapabilities capabilities) {
 
@@ -132,6 +139,10 @@ public record ScoreResponse(
         roundReps,
         teamId,
         teamMemberIds,
+        blockReached,
+        withoutCarriedLoad,
+        roundTimes,
+        memberValue,
         capabilities);
   }
 }

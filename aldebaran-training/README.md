@@ -420,6 +420,17 @@ after checking rights, locks (409) and that each week only swaps its own parts (
   rounds + reps. A score sent as `rounds` + `reps` is stored as `rounds * repsPerRound + reps`
   (400 if the WOD has no fixed round). Ladders, chippers and rounds that differ for men and women
   (Open 18.1) have none. The former V7 migration converted the former `ROUNDS_REPS` WODs and scores.
+* WOD model of lot E (V13, D198), applied by `ScoreService.applyWodModel` before the usual checks:
+  tiers (`blockReached` + the reps done in it = the total, from the blocks' rounds and lines, a block's
+  k-th time taking the lines' position k values; `ScoreModelRules`, 400 when a block's reps are not
+  numbers); `SUM_OF_ROUND_TIMES` WODs and `SUM_OF_GROUP_TIMES` team WODs take `roundTimes` (one per round,
+  at most the WOD's rounds, or one per relay group), the time being their sum (`score_round_times`);
+  `withoutCarriedLoad` makes the score Scaled unless the WOD's load is optional (also in `level-preview`);
+  a computed team score (`SUM_OF_MEMBER_BESTS`, `TOTAL_LOAD_LIFTED`) takes `memberValues` for every member,
+  each row keeping its own `memberValueKg` and the score the sum. A WOD that follows another (18.2a) is
+  scored only after an 18.2 score of the athlete (400), whose last 18.2 score cannot be deleted while
+  an 18.2a score exists (409). A missed cut-off is entered as a time cap (reps done). Distance to reps
+  (`repDistance`) is converted by the entry form.
 * Tiebreak: a WOD may define its official tiebreak (`tiebreakEn` / `tiebreakFr`, e.g. Open
   workouts); a score's `tiebreakSeconds` is always optional, kept only for such WODs (and for a TIME
   WOD only when time-capped), and only separates equal scores in compare and leaderboards.

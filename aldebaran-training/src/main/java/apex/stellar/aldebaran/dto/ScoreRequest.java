@@ -74,7 +74,46 @@ public record ScoreRequest(
     boolean verificationRequested,
 
     // --- Team WOD: the other members of the team (same box), who get the same score ---
-    @Size(max = 5, message = "{validation.score.team.size}") List<Long> teammateIds) {
+    @Size(max = 5, message = "{validation.score.team.size}") List<Long> teammateIds,
+
+    // --- WOD model of lot E (D198) ---
+    // Tiers (16.2): block reached, the reps being those done in it (the total is computed)
+    @Min(value = 1, message = "{validation.order.positive}") Integer blockReached,
+    // The carried load (vest) was left aside: Scaled unless the WOD makes it optional
+    Boolean withoutCarriedLoad,
+    // Time of each round (sum of round times) or relay group (sum of group times), in seconds
+    @Size(max = 100, message = "{validation.score.round.times.size}")
+        List<@NotNull(message = "{validation.value.required}")
+            @Min(value = 0, message = "{validation.value.positive}") Integer>
+        roundTimes,
+    // Computed team score: every member's own value, in weightUnit
+    @Valid @Size(max = 6, message = "{validation.score.team.size}")
+        List<MemberValueRequest> memberValues) {
+
+  /** Absent lot E values: none. */
+  public ScoreRequest {
+    if (withoutCarriedLoad == null) {
+      withoutCarriedLoad = false;
+    }
+    roundTimes = roundTimes == null ? List.of() : roundTimes;
+    memberValues = memberValues == null ? List.of() : memberValues;
+  }
+
+  /** A score without the values of lot E. */
+  @SuppressWarnings("java:S107") // Mirrors the record components
+  public ScoreRequest(
+      Long userId, LocalDate date, Long wodId, Integer timeMinutes, Integer timeSeconds,
+      Integer rounds, Integer reps, Double maxWeight, Double totalLoad, Unit weightUnit,
+      Double totalDistance, Unit distanceUnit, Integer totalCalories, ScalingLevel scaling,
+      boolean timeCapped, Integer tiebreakSeconds, String userComment, Long gymId,
+      Long sessionLogId, Long sessionBlockId, List<ScoreSetRequest> sets,
+      List<ScoreLineRequest> lines, boolean verificationRequested, List<Long> teammateIds) {
+    this(
+        userId, date, wodId, timeMinutes, timeSeconds, rounds, reps, maxWeight, totalLoad,
+        weightUnit, totalDistance, distanceUnit, totalCalories, scaling, timeCapped,
+        tiebreakSeconds, userComment, gymId, sessionLogId, sessionBlockId, sets, lines,
+        verificationRequested, teammateIds, null, null, null, null);
+  }
 
   /** A score without changed lines. */
   @SuppressWarnings("java:S107") // Mirrors the record components

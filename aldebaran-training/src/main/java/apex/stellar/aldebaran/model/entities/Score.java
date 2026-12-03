@@ -205,6 +205,27 @@ public class Score {
   @ToString.Exclude
   private List<ScoreLine> lines = new ArrayList<>();
 
+  // --- WOD model of lot E (D198) ---
+  /** Block reached of a WOD with tiers (16.2); the reps are the total, blocks done included. */
+  @Column(name = "block_reached")
+  private Integer blockReached;
+
+  /** The WOD's carried load was left aside: the score is Scaled unless the load is optional. */
+  @Column(name = "without_carried_load", nullable = false)
+  private boolean withoutCarriedLoad;
+
+  /** Computed team score: this member's own value (kg), the team's score being their sum. */
+  @Column(name = "member_value_kg")
+  private Double memberValueKg;
+
+  /** Time of each round (sum of round times) or relay group (sum of group times), in order. */
+  @OneToMany(mappedBy = "score", cascade = CascadeType.ALL, orphanRemoval = true)
+  @OrderBy("roundIndex")
+  @BatchSize(size = 50)
+  @Builder.Default
+  @ToString.Exclude
+  private List<ScoreRoundTime> roundTimes = new ArrayList<>();
+
   // --- Audit ---
   @CreatedDate
   @Column(name = "logged_at", nullable = false, updatable = false)

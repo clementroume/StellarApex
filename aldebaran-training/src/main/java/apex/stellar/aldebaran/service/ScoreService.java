@@ -2,6 +2,7 @@ package apex.stellar.aldebaran.service;
 
 import apex.stellar.aldebaran.client.AntaresClient.AthleteFacts;
 import apex.stellar.aldebaran.client.AntaresClient;
+import apex.stellar.aldebaran.dto.MemberValueRequest;
 import apex.stellar.aldebaran.dto.ScoreComparisonResponse;
 import apex.stellar.aldebaran.dto.ScoreLevelResponse;
 import apex.stellar.aldebaran.dto.ScoreReferenceData;
@@ -9,19 +10,24 @@ import apex.stellar.aldebaran.dto.ScoreRequest;
 import apex.stellar.aldebaran.dto.ScoreResponse;
 import apex.stellar.aldebaran.dto.WodResponse;
 import apex.stellar.aldebaran.exception.AntaresUnavailableException;
+import apex.stellar.aldebaran.exception.DataConflictException;
 import apex.stellar.aldebaran.exception.InvalidScoreException;
 import apex.stellar.aldebaran.exception.ResourceNotFoundException;
 import apex.stellar.aldebaran.mapper.ScoreMapper;
 import apex.stellar.aldebaran.model.entities.Score.ScalingLevel;
 import apex.stellar.aldebaran.model.entities.Score;
+import apex.stellar.aldebaran.model.entities.ScoreRoundTime;
 import apex.stellar.aldebaran.model.entities.ScoreTeam;
 import apex.stellar.aldebaran.model.entities.Session;
 import apex.stellar.aldebaran.model.entities.SessionBlock;
 import apex.stellar.aldebaran.model.entities.SessionLog;
 import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
 import apex.stellar.aldebaran.model.entities.Wod;
+import apex.stellar.aldebaran.model.entities.WodRules;
 import apex.stellar.aldebaran.model.enums.AgeGroup;
 import apex.stellar.aldebaran.model.enums.Division;
+import apex.stellar.aldebaran.model.enums.ScoreMode;
+import apex.stellar.aldebaran.model.enums.TeamScoreMode;
 import apex.stellar.aldebaran.model.enums.Unit;
 import apex.stellar.aldebaran.repository.ScoreRepository;
 import apex.stellar.aldebaran.repository.ScoreTeamRepository;
@@ -36,6 +42,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -141,15 +148,20 @@ public class ScoreService {
     }
     attachToSession(
         newScore, wod, request.sessionLogId(), request.sessionBlockId(), targetUserId, currentUserId);
+    checkFollowedWodDone(wod, targetUserId);
     scoreLineService.applySets(newScore, request, wod);
     scoreLineService.applyLines(newScore, request, wod);
     scoreLineService.applyConformity(newScore, wod);
+    List<Long> teammates = teammatesOf(request, wod, targetUserId, newScore.getGymId());
+    List<Long> members = new ArrayList<>(List.of(targetUserId));
+    members.addAll(teammates);
+    Map<Long, Double> memberValues = applyWodModel(newScore, request, wod, members);
     normalizeAndCheck(newScore, wod);
 
-    List<Long> teammates = teammatesOf(request, wod, targetUserId, newScore.getGymId());
     List<Score> teamScores = new ArrayList<>();
     if (!teammates.isEmpty()) {
       teamScores = formTeam(newScore, wod, teammates, currentUserId);
+      teamScores.forEach(copy -> copy.setMemberValueKg(memberValues.get(copy.getUserId())));
     } else {
       // Age group of the year of the score (the day is final here: journal day included)
       newScore.setAgeGroup(
@@ -208,6 +220,12 @@ public class ScoreService {
             .build();
     scoreLineService.applyLines(score, request, wod);
     ScoreConformity.Result result = scoreLineService.conformity(score, wod);
+    if (Boolean.TRUE.equals(request.withoutCarriedLoad())
+        && wod.getCarriedLoad() != null
+        && !wod.getRules().isCarriedLoadOptional()) {
+      // Without the carried load the score is a free Scaled (D198)
+      return new ScoreLevelResponse(false, false, false);
+    }
     return new ScoreLevelResponse(result.asPrescribed(), result.rxPlus(), result.official());
   }
 
@@ -272,6 +290,11 @@ public class ScoreService {
     scoreLineService.applySets(existingScore, request, wod);
     scoreLineService.applyLines(existingScore, request, wod);
     scoreLineService.applyConformity(existingScore, wod);
+    List<Long> members =
+        existingScore.getTeam() != null
+            ? new ArrayList<>(existingScore.getTeam().getMemberIds())
+            : List.of(existingScore.getUserId());
+    Map<Long, Double> memberValues = applyWodModel(existingScore, request, wod, members);
     normalizeAndCheck(existingScore, wod);
     if (existingScore.getTeam() == null
         && existingScore.getDate() != null
@@ -292,6 +315,7 @@ public class ScoreService {
       for (Score other : scoreRepository.findByTeamId(savedScore.getTeam().getId())) {
         if (!other.getId().equals(savedScore.getId())) {
           copyPerformance(savedScore, other);
+          other.setMemberValueKg(memberValues.get(other.getUserId()));
           scoreRepository.save(other);
           recalculatePrsForUser(wod, other.getUserId());
           athletes.add(other.getUserId());
@@ -322,6 +346,7 @@ public class ScoreService {
     Long userId = score.getUserId();
     ScoreTeam team = score.getTeam();
     List<Long> previousMovements = substitutedMovements(score);
+    checkNoFollowingScore(wod, userId);
 
     if (team != null && removesWholeTeam(team, userId)) {
       List<Score> rows = scoreRepository.findByTeamId(team.getId());
@@ -482,6 +507,9 @@ public class ScoreService {
     to.setTiebreakSeconds(from.getTiebreakSeconds());
     to.setScaledOfficial(from.isScaledOfficial());
     to.setRxPlus(from.isRxPlus());
+    to.setBlockReached(from.getBlockReached());
+    to.setWithoutCarriedLoad(from.isWithoutCarriedLoad());
+    setRoundTimes(to, from.getRoundTimes().stream().map(ScoreRoundTime::getSeconds).toList());
     // Sets and lines are the team's (D146)
     ScoreLineService.copy(from, to);
   }
@@ -744,6 +772,141 @@ public class ScoreService {
   public ScoreReferenceData getReferenceData() {
     List<String> scalingLevels = Arrays.stream(ScalingLevel.values()).map(Enum::name).toList();
     return new ScoreReferenceData(scalingLevels, CardioEquivalence.TABLE);
+  }
+
+  /**
+   * Applies the scores of the WOD model of lot E (D198) before the usual checks:
+   *
+   * <ul>
+   *   <li>tiers: the block reached and the reps done in it give the total reps;
+   *   <li>sum of round times, or of relay group times for a team: the time is their sum;
+   *   <li>carried load left aside: Scaled unless the WOD makes the load optional;
+   *   <li>computed team score: every member's own value, the score being their sum.
+   * </ul>
+   *
+   * @param score The score, its performance mapped from the request.
+   * @param request The request.
+   * @param wod The WOD of the score.
+   * @param members The athletes of the score (its team, or the athlete alone).
+   * @return Each member's own value in kg (computed team score), else empty.
+   * @throws InvalidScoreException if the values do not fit the WOD.
+   */
+  private Map<Long, Double> applyWodModel(
+      Score score, ScoreRequest request, Wod wod, List<Long> members) {
+    WodRules rules = wod.getRules();
+
+    // Tiers (16.2): block reached + reps in it
+    if (score.getBlockReached() != null) {
+      if (wod.getScoreType() != ScoreType.REPS) {
+        throw new InvalidScoreException("error.score.block.unknown");
+      }
+      int inBlock = score.getReps() != null ? score.getReps() : 0;
+      score.setReps(
+          ScoreModelRules.tiersTotal(
+              wod, score.getBlockReached(), inBlock, score.getDivision() == Division.WOMEN));
+      score.setRounds(null);
+    }
+
+    // Sum of round times, or of relay group times
+    boolean groupTimes =
+        wod.getTeamSize() != null && rules.getTeamScoreMode() == TeamScoreMode.SUM_OF_GROUP_TIMES;
+    boolean roundTimes = rules.getScoreMode() == ScoreMode.SUM_OF_ROUND_TIMES;
+    List<Integer> times = request.roundTimes();
+    boolean capped = Boolean.TRUE.equals(score.getTimeCapped());
+    if ((groupTimes || roundTimes) && wod.getScoreType() == ScoreType.TIME && !times.isEmpty()) {
+      int expected = groupTimes ? wod.getTeamGroups().size() : 0;
+      if ((expected > 0 && times.size() != expected)
+          || (roundTimes && wod.getRounds() != null && times.size() > wod.getRounds())) {
+        throw new InvalidScoreException("error.score.round.times.count");
+      }
+      setRoundTimes(score, times);
+      if (!capped) {
+        score.setTimeSeconds(ScoreModelRules.sum(times));
+      }
+    } else if ((groupTimes || roundTimes) && wod.getScoreType() == ScoreType.TIME && !capped) {
+      throw new InvalidScoreException("error.score.round.times.required");
+    } else {
+      setRoundTimes(score, List.of());
+    }
+
+    // Carried load left aside (Murph without vest): Scaled unless optional
+    if (wod.getCarriedLoad() == null) {
+      score.setWithoutCarriedLoad(false);
+    } else if (score.isWithoutCarriedLoad() && !rules.isCarriedLoadOptional()) {
+      score.setScaling(ScalingLevel.SCALED);
+      score.setScaledOfficial(false);
+      score.setRxPlus(false);
+    }
+
+    // Computed team score: each member's value, the score being their sum
+    score.setMemberValueKg(null);
+    boolean computed =
+        wod.getTeamSize() != null
+            && (rules.getTeamScoreMode() == TeamScoreMode.SUM_OF_MEMBER_BESTS
+                || rules.getTeamScoreMode() == TeamScoreMode.TOTAL_LOAD_LIFTED)
+            && (wod.getScoreType() == ScoreType.WEIGHT || wod.getScoreType() == ScoreType.LOAD);
+    if (!computed || request.memberValues().isEmpty()) {
+      return Map.of();
+    }
+    if (request.weightUnit() == null) {
+      throw new InvalidScoreException("error.score.member.values");
+    }
+    Map<Long, Double> values = new HashMap<>();
+    for (MemberValueRequest v : request.memberValues()) {
+      values.put(v.userId(), request.weightUnit().toBase(v.value()));
+    }
+    if (values.size() != request.memberValues().size()
+        || !values.keySet().equals(new HashSet<>(members))) {
+      throw new InvalidScoreException("error.score.member.values");
+    }
+    double total = values.values().stream().mapToDouble(Double::doubleValue).sum();
+    if (wod.getScoreType() == ScoreType.WEIGHT) {
+      score.setMaxWeightKg(total);
+    } else {
+      score.setTotalLoadKg(total);
+    }
+    score.setMemberValueKg(values.get(score.getUserId()));
+    return values;
+  }
+
+  /** Replaces the round times of a score, rows updated in place by index (unique per score). */
+  private static void setRoundTimes(Score score, List<Integer> seconds) {
+    List<ScoreRoundTime> rows = score.getRoundTimes();
+    while (rows.size() > seconds.size()) {
+      rows.removeLast();
+    }
+    for (int i = 0; i < seconds.size(); i++) {
+      if (i < rows.size()) {
+        rows.get(i).setSeconds(seconds.get(i));
+      } else {
+        rows.add(
+            ScoreRoundTime.builder().score(score).roundIndex(i + 1).seconds(seconds.get(i)).build());
+      }
+    }
+  }
+
+  /**
+   * A WOD that follows another (18.2a after 18.2, D198) is scored only after the WOD it follows.
+   *
+   * @throws InvalidScoreException if the athlete has no score on the WOD followed.
+   */
+  private void checkFollowedWodDone(Wod wod, Long athleteId) {
+    Long followed = wod.getRules().getFollowsWodId();
+    if (followed != null && !scoreRepository.existsByUserIdAndWodId(athleteId, followed)) {
+      throw new InvalidScoreException("error.score.follows.required");
+    }
+  }
+
+  /**
+   * The last score of an athlete on a WOD stays while a score of theirs follows it (18.2a).
+   *
+   * @throws DataConflictException if a score of the athlete follows this WOD (409).
+   */
+  private void checkNoFollowingScore(Wod wod, Long athleteId) {
+    if (scoreRepository.countByUserIdAndWodId(athleteId, wod.getId()) <= 1
+        && scoreRepository.existsFollowingScore(athleteId, wod.getId())) {
+      throw new DataConflictException("error.score.follows.dependent");
+    }
   }
 
   /**

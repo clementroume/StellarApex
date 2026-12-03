@@ -169,4 +169,6 @@ CREATE TABLE score_round_times
 -- Block reached of a WOD with tiers (16.2), and a carried load left aside (score then Scaled)
 ALTER TABLE scores
     ADD COLUMN block_reached       INTEGER CHECK (block_reached IS NULL OR block_reached >= 1),
-    ADD COLUMN without_carried_load BOOLEAN NOT NULL DEFAULT FALSE;
+    ADD COLUMN without_carried_load BOOLEAN NOT NULL DEFAULT FALSE,
+    -- Computed team score (sum of the members' bests, total load lifted): the member's own value, in kg
+    ADD COLUMN member_value_kg      DOUBLE PRECISION CHECK (member_value_kg IS NULL OR member_value_kg >= 0);
