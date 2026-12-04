@@ -1,25 +1,6 @@
-import {defaultExtras, defaultMeasure, ladderValues, monotone, parseSets, roundsOf, scoreTypeOf} from './wod-editor.utils';
+import {ladderValues, monotone, parseSets, roundsOf, scoreTypeOf} from './wod-editor.utils';
 
 describe('wod-editor utils', () => {
-  it('should pick the usual measure of a movement', () => {
-    expect(defaultMeasure('Run', 'CARDIO')).toBe('DISTANCE');
-    expect(defaultMeasure('Handstand Walk', 'INVERTED')).toBe('DISTANCE');
-    expect(defaultMeasure('Plank', 'CORE')).toBe('TIME');
-    expect(defaultMeasure('Rowing', 'CARDIO_MACHINES')).toBe('CALORIES');
-    expect(defaultMeasure('Sled Push', 'SLED')).toBe('DISTANCE');
-    expect(defaultMeasure('Jumping Jack', 'CARDIO')).toBe('REPS');
-  });
-
-  it('should pick the extra measures of a category', () => {
-    expect(defaultExtras('SQUAT')).toEqual(['LOAD']);
-    expect(defaultExtras('CARRY')).toEqual(['LOAD']);
-    expect(defaultExtras('THROWS_AND_SLAMS')).toEqual(['LOAD', 'HEIGHT']);
-    expect(defaultExtras('JUMPING')).toEqual(['HEIGHT']);
-    expect(defaultExtras('PULLING')).toEqual([]);
-    expect(defaultExtras(null)).toEqual([]);
-    expect(defaultExtras('BURPEES', 'Burpee Box Jump')).toEqual(['HEIGHT']);
-  });
-
   it('should read ladders, sets and former rounds', () => {
     expect(ladderValues('21-15-9')).toEqual([21, 15, 9]);
     expect(ladderValues('21')).toBeNull();

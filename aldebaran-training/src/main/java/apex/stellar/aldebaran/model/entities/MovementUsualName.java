@@ -1,6 +1,7 @@
 package apex.stellar.aldebaran.model.entities;
 
 import apex.stellar.aldebaran.model.enums.Category.Modality;
+import apex.stellar.aldebaran.model.enums.LineQuantity;
 import apex.stellar.aldebaran.model.enums.MovementPattern;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -15,8 +16,10 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -82,6 +85,12 @@ public class MovementUsualName {
   @Enumerated(EnumType.STRING)
   @Column(name = "modality", length = 30)
   private Modality modality;
+
+  /** Quantities of this variant, the usual one first (Hollow Rock: reps), empty = the movement's (5 ter). */
+  @Column(name = "quantities", nullable = false, length = 60)
+  @Convert(converter = LineQuantityListConverter.class)
+  @Builder.Default
+  private List<LineQuantity> quantities = new ArrayList<>();
 
   /** Movement patterns of this variant (Power Clean: no Squat), empty = the movement's (D177). */
   @Column(name = "patterns", nullable = false, length = 300)

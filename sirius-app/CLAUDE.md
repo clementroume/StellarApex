@@ -161,8 +161,11 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   request builders live in `wod-editor.form.ts`; whatever the editor does not show (WOD rules, line length, notes,
   complex group, position values, ownership) is kept from `initial` and sent back unchanged. Scheme / sets parsing in
   `wod-editor.utils.ts`; kettlebell / dumbbell / medball weights and the three box heights are picked from the real
-  sizes sent by Aldebaran (`loadPresets`, `implementSizes`), the implied equipment is picked with the movement
-  (`obviousEquipment`), buy-in / cash-out lines come from their own buttons (`addRow(segment)`; `BUY_OUT` in code is
+  sizes sent by Aldebaran (`loadPresets`, `implementSizes`), a line follows its movement (`wod-editor/movement-line.ts`,
+  phase 5 ter): the usual name fixes its identity (load position, reception, amplitude, rotations: another name in the
+  list), one implement chip among the loads its techniques take (`implementChoices`, `defaultImplement`), full blocks
+  for the other equipment and refinements, measures, load, height and line options from the movement sheet
+  (`lineMeasures`, `takesLoad`, `heightKind`, `advancing`), buy-in / cash-out lines come from their own buttons (`addRow(segment)`; `BUY_OUT` in code is
   shown "Cash-out"); structure in fields, never a free scheme. `wod-form` (`/wods/new`, `/wods/:id/edit`) wraps it
   with the publication section (gym, public, competition) and saves. Lines pick movements with `app-movement-combobox`.
 - Records (`features/records`, lot C): `RecordService` (`api/aldebaran`) caches `getMyRecords` per user

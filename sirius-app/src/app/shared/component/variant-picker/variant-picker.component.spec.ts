@@ -3,7 +3,7 @@ import {provideTranslateService} from '@ngx-translate/core';
 import {toggleVariant, VariantPickerComponent} from './variant-picker.component';
 
 describe('toggleVariant', () => {
-  const sets = [['POWER', 'SQUAT'], ['RUSSIAN', 'AMERICAN'], ['BACK', 'FRONT'], ['HIGH_BAR', 'FRONT']];
+  const sets = [['POWER', 'SQUAT'], ['RUSSIAN', 'AMERICAN'], ['BACK', 'FRONT'], ['ZERCHER', 'FRONT']];
 
   it('should remove a value already selected', () => {
     expect(toggleVariant(['POWER', 'PAUSED'], 'POWER', sets)).toEqual(['PAUSED']);
@@ -15,8 +15,8 @@ describe('toggleVariant', () => {
   });
 
   it('should apply every set a value belongs to', () => {
-    expect(toggleVariant(['BACK', 'HIGH_BAR'], 'FRONT', sets)).toEqual(['FRONT']);
-    expect(toggleVariant(['BACK'], 'HIGH_BAR', sets)).toEqual(['BACK', 'HIGH_BAR']);
+    expect(toggleVariant(['BACK', 'ZERCHER'], 'FRONT', sets)).toEqual(['FRONT']);
+    expect(toggleVariant(['BACK'], 'ZERCHER', sets)).toEqual(['BACK', 'ZERCHER']);
   });
 
   it('should add freely outside the sets, or without reference data', () => {

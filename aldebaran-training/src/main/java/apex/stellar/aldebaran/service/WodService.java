@@ -1115,6 +1115,7 @@ public class WodService {
                 .map(c -> movementService.getMovement(c.movementId()).techniques())
                 .toList();
     CatalogRules.normalizeAndCheck(CatalogRules.Spec.of(movement), line, components);
+    CatalogRules.checkPrescription(movement, line);
   }
 
   /**

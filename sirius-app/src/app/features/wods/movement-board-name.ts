@@ -13,8 +13,8 @@ const LIMB_WORDS: Record<string, string> = {
 // Words of the techniques written between the equipment and the name ("Dumbbell Hang Clean")
 const POSITION_WORDS: Record<string, string> = {
   HANG: 'Hang', HIGH_HANG: 'High-Hang', LOW_HANG: 'Low-Hang', FROM_BLOCKS: 'Block', FRONT_RACK: 'Front-Rack',
-  OVERHEAD: 'Overhead', BACK_RACK: 'Back-Rack', BEHIND_THE_NECK: 'Behind-the-Neck', HIGH_BAR: 'High-Bar',
-  LOW_BAR: 'Low-Bar', BEAR_HUG: 'Bear Hug', ZERCHER: 'Zercher', ON_SHOULDER: 'Shouldered',
+  OVERHEAD: 'Overhead', BACK_RACK: 'Back-Rack', BEHIND_THE_NECK: 'Behind-the-Neck',
+  BEAR_HUG: 'Bear Hug', ZERCHER: 'Zercher', ON_SHOULDER: 'Shouldered',
   OVER_SHOULDER: 'Over-the-Shoulder', GOBLET: 'Goblet', FARMERS_CARRY: "Farmer's", CONVENTIONAL: '', SUMO: 'Sumo',
   CLOSE_GRIP: 'Close-Grip', WIDE_GRIP: 'Wide-Grip', SNATCH_GRIP: 'Snatch-Grip', HAMMER: 'Hammer',
   WALK: 'Walking', CLOSE_STANCE: 'Close-Stance'
@@ -23,7 +23,7 @@ const POSITION_WORDS: Record<string, string> = {
 const RECEPTION_WORDS: Record<string, string> = {MUSCLE: 'Muscle', POWER: 'Power', SQUAT: 'Squat', SPLIT: 'Split'};
 const STYLE_WORDS: Record<string, string> = {
   STRICT: 'Strict', KIPPING: 'Kipping', BUTTERFLY: 'Butterfly', TEMPO: 'Tempo', PAUSED: 'Paused',
-  NEGATIVES: 'Negative', DEAD_STOP: 'Dead-Stop', HAND_RELEASE: 'Hand-Release', TOUCH_AND_GO: 'Touch-and-Go',
+  NEGATIVES: 'Negative', HAND_RELEASE: 'Hand-Release', TOUCH_AND_GO: 'Touch-and-Go',
   JUMPING: 'Jumping', PUSH: 'Push', RUSSIAN: 'Russian', AMERICAN: 'American', STEP: 'Step', HALF: 'Half',
   DEFICIT: 'Deficit', TO_PLATFORM: 'Platform',
   FEET_ELEVATED: 'Feet-Elevated', CHEST_TO_WALL: 'Chest-to-Wall', FREESTANDING: 'Freestanding', BOX: 'Box',
@@ -36,9 +36,9 @@ const STYLE_WORDS: Record<string, string> = {
 const EQUIPMENT_WORDS: Record<string, string> = {
   BARBELL: 'Barbell', PLATES: 'Plate', DUMBBELL: 'Dumbbell', KETTLEBELL: 'Kettlebell', TRAP_BAR: 'Trap Bar',
   AXLE_BAR: 'Axle', MEDICINE_BALL: 'Med Ball', D_BALL: 'D-Ball', SANDBAG: 'Sandbag', SLAM_BALL: 'Slam Ball',
-  WEIGHT: 'Weighted', BENCH: 'Bench', RINGS: 'Ring', PARALLETTES: 'Parallette', PARALLEL_BARS: 'Parallel Bar',
+  BENCH: 'Bench', RINGS: 'Ring', PARALLETTES: 'Parallette', PARALLEL_BARS: 'Parallel Bar',
   MATADOR: 'Matador', ROPE: 'Rope', PEGBOARD: 'Pegboard', ABMAT: 'AbMat', BOX: 'Box', ELASTIC_BAND: 'Banded',
-  GHD: 'GHD', SLED: 'Sled', SLED_AND_ROPE: 'Sled', HARNESS: 'Harness', YOKE: 'Yoke', BATTLE_ROPE: 'Battle Rope',
+  GHD: 'GHD', SLED: 'Sled', SLED_AND_ROPE: 'Sled', HARNESS: 'Harness', YOKE: 'Yoke',
   HANDLES: "Farmer's Handle", TIRE: 'Tire', ATLAS_STONE: 'Atlas Stone', KEG: 'Keg', LOG: 'Log',
   // The pull-up bar only tells a bar muscle-up from a ring one; elsewhere it is implied
   PULL_UP_BAR: '', JUMP_ROPE: ''

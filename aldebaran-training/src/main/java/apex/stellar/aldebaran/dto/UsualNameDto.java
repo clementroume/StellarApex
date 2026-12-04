@@ -2,11 +2,13 @@ package apex.stellar.aldebaran.dto;
 
 import apex.stellar.aldebaran.model.entities.PerSet;
 import apex.stellar.aldebaran.model.enums.Category.Modality;
+import apex.stellar.aldebaran.model.enums.LineQuantity;
 import apex.stellar.aldebaran.model.enums.MovementPattern;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -36,10 +38,12 @@ public record UsualNameDto(
     @Size(max = 512) String videoUrl,
     @Valid PerSet perSet,
     Modality modality,
-    Set<MovementPattern> patterns) {
+    Set<MovementPattern> patterns,
+    List<LineQuantity> quantities) {
 
-  /** Null patterns read as none (the movement's). */
+  /** Null patterns or quantities read as none (the movement's). */
   public UsualNameDto {
     patterns = patterns != null ? patterns : EnumSet.noneOf(MovementPattern.class);
+    quantities = quantities != null ? quantities : List.of();
   }
 }

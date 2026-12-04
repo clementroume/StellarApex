@@ -30,10 +30,23 @@ export class LineOptionsComponent {
   readonly carriedSome = input(false);
   /** The format's profile: options it does not take are not offered (null while it loads: all). */
   readonly profile = input<FormatProfile | null>(null);
-  protected readonly allowsBodyweight = computed(() => this.profile()?.loads.includes('BODYWEIGHT') ?? true);
+  protected readonly allowsBodyweight = computed(() => (this.profile()?.loads.includes('BODYWEIGHT') ?? true) && this.loadable());
   protected readonly allowsCutoff = computed(() => this.profile()?.cutoff ?? true);
-  protected readonly allowsMax = computed(() => this.profile()?.quantities.includes('MAX') ?? true);
+  protected readonly allowsMax = computed(() => (this.profile()?.quantities.includes('MAX') ?? true) && this.maxShown());
   readonly revision = input(0);
+  // What the line's movement and measure take (lot E, 5 ter); a value already set stays shown
+  /** Reps written on the line (not the WOD's, not a distance or a time): women's reps. */
+  readonly repsShown = input(true);
+  /** The movement covers ground: distance per rep. */
+  readonly advancing = input(true);
+  /** The format repeats rounds: reps added every N rounds. */
+  readonly increments = input(true);
+  /** A set to keep unbroken: not a strength set, not a distance or a time. */
+  readonly unbrokenShown = input(true);
+  /** A max of calories or distance (max reps is the measure itself). */
+  readonly maxShown = input(true);
+  /** The movement takes a load: bodyweight multiple. */
+  readonly loadable = input(true);
   readonly open = signal(false);
   protected readonly performers: PerformedBy[] = ['MEN', 'WOMEN'];
 

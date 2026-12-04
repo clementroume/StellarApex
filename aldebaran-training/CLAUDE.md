@@ -126,6 +126,11 @@ anywhere else.
   `effectiveRoles` (adjustments, lowest role wins; for lot D), `perSet` (value of one set by unit, usual name then
   movement, D126), `patterns` (movement patterns, same lookup, then a chain's components; lot D' D177), `modality` / `modalities` (per line: usual name, family, load; also `wods.modalities`, D127), `checkMovement` (no cycle, no muscle with
   its group, roles against the joint layer).
+- Line compatibility (lot E, phase 5 ter): `CatalogRules.checkSlots` (one equipment per `Equipment.Slot` but
+  accessories), `checkLoads` (`Technique.loads()`), `checkPrescription` (the movement's sheet: `quantities`,
+  `heightKind`, `advancing`, `isLoadable()`; zero values ignored); `normalize` never writes the implied equipment.
+  Reference data sends `equipmentSlots` / `techniqueLoads` to Sirius. A catalog removal (V migration) is followed at
+  once by a regeneration of the R__ files: a stale R__ re-run after it re-inserts what it deleted.
 - Catalog rules: `WodMovement.checkVariantsAllowed` (variants allowed by the movement; used by
   `CatalogRules`, `DevGymWodSeeder`; `InvalidWodMovementException` → 400), its
   converse in `MovementService.updateMovement` (a variant used by any WOD cannot be removed;

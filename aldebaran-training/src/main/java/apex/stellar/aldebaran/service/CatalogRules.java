@@ -9,25 +9,29 @@ import apex.stellar.aldebaran.model.entities.DumbbellBase;
 import apex.stellar.aldebaran.model.entities.Movement;
 import apex.stellar.aldebaran.model.entities.MovementComponent;
 import apex.stellar.aldebaran.model.entities.MovementJointAction;
-import apex.stellar.aldebaran.model.entities.MovementMuscle;
 import apex.stellar.aldebaran.model.entities.MovementMuscle.MuscleRole;
-import apex.stellar.aldebaran.model.entities.MovementRoleAdjustment;
+import apex.stellar.aldebaran.model.entities.MovementMuscle;
 import apex.stellar.aldebaran.model.entities.MovementRoleAdjustment.TriggerKind;
+import apex.stellar.aldebaran.model.entities.MovementRoleAdjustment;
 import apex.stellar.aldebaran.model.entities.MovementUsualName;
 import apex.stellar.aldebaran.model.entities.Muscle;
 import apex.stellar.aldebaran.model.entities.PerSet;
 import apex.stellar.aldebaran.model.entities.WodMovement;
 import apex.stellar.aldebaran.model.enums.Category.Modality;
+import apex.stellar.aldebaran.model.enums.Category;
 import apex.stellar.aldebaran.model.enums.Equipment;
 import apex.stellar.aldebaran.model.enums.JointAction;
+import apex.stellar.aldebaran.model.enums.LineQuantity;
 import apex.stellar.aldebaran.model.enums.MovementPattern;
 import apex.stellar.aldebaran.model.enums.RequiredRule;
-import apex.stellar.aldebaran.model.enums.Technique;
 import apex.stellar.aldebaran.model.enums.Technique.TechniqueCategory;
+import apex.stellar.aldebaran.model.enums.Technique;
 import java.util.ArrayDeque;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -48,11 +52,6 @@ public final class CatalogRules {
 
   private static final String ONE_ARM = Technique.ONE_ARM.name();
   private static final String DOUBLE = Technique.DOUBLE.name();
-  private static final String BACK_RACK = Technique.BACK_RACK.name();
-
-  /** Precise a back squat: written with {@code BACK_RACK}, not a second position. */
-  private static final Set<String> BAR_POSITIONS =
-      Set.of(Technique.HIGH_BAR.name(), Technique.LOW_BAR.name());
 
   private CatalogRules() {}
 
@@ -130,20 +129,36 @@ public final class CatalogRules {
     normalize(spec, line);
     line.checkVariantsAllowed(spec.name(), spec.equipment(), spec.techniques());
     checkExclusive(spec.name(), line.getTechniques());
+    checkSlots(spec.name(), line.getEquipment());
+    checkLoads(spec, line.getEquipment(), line.getTechniques());
     checkRequired(spec, line.getEquipment(), line.getTechniques());
     checkComponents(spec.name(), line.getComponentTechniques(), components);
   }
 
   /**
-   * Canonical writing of a line.
+   * Canonical writing of a line: the implied equipment removed, a laterality equal to the base
+   * removed.
    *
    * @param spec The line's movement.
    * @param line The line, modified in place.
    */
   public static void normalize(Spec spec, WodMovement line) {
     Set<String> techniques = line.getTechniques();
-    if (techniques.stream().anyMatch(BAR_POSITIONS::contains)) {
-      techniques.add(BACK_RACK);
+    // The implied equipment is never written (Back Squat = Squat + Back Rack, lot E 5 ter)
+    Equipment implied = spec.impliedEquipment();
+    // Unknown names are refused later by checkVariantsAllowed
+    boolean otherLoad =
+        Arrays.stream(Equipment.values())
+            .anyMatch(
+                e ->
+                    e != implied
+                        && e.getSlot() == Equipment.Slot.LOAD
+                        && line.getEquipment().contains(e.name()));
+    if (implied != null
+        && !otherLoad
+        && line.getEquipment().contains(implied.name())
+        && !visibleEquipment(spec, line.getEquipment(), techniques).contains(implied.name())) {
+      line.getEquipment().remove(implied.name());
     }
     Integer base = baseCount(spec, line.getEquipment(), techniques);
     if (base == null) {
@@ -223,6 +238,133 @@ public final class CatalogRules {
     }
   }
 
+  /** One load, one apparatus, one machine at most on a line (accessories add freely). */
+  private static void checkSlots(String movementName, Collection<String> equipment) {
+    Map<Equipment.Slot, String> taken = new EnumMap<>(Equipment.Slot.class);
+    for (String value : equipment) {
+      Equipment e = Equipment.valueOf(value);
+      if (e.getSlot() == Equipment.Slot.ACCESSORY) {
+        continue;
+      }
+      String other = taken.putIfAbsent(e.getSlot(), value);
+      if (other != null) {
+        throw new InvalidWodMovementException(
+            "error.wod.movement.equipment.exclusive", value, other, movementName);
+      }
+    }
+  }
+
+  /**
+   * A technique that needs a load (a load position, a swing, two dumbbells) needs one it fits: the
+   * line's load, else the movement's implied equipment.
+   */
+  private static void checkLoads(
+      Spec spec, Collection<String> equipment, Collection<String> techniques) {
+    Equipment load = loadOf(spec, equipment);
+    for (String value : techniques) {
+      Set<Equipment> needed = Technique.valueOf(value).loads();
+      if (!needed.isEmpty() && (load == null || !needed.contains(load))) {
+        throw new InvalidWodMovementException(
+            "error.wod.movement.technique.load", value, spec.name());
+      }
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Prescription sheet (lot E, phase 5 ter)
+  // -------------------------------------------------------------------------
+
+  /**
+   * Quantities of a new movement of a family, before an admin sets them: calories, distance or time
+   * on a machine, distance or time for a carry or a sled, reps or time otherwise.
+   *
+   * @param category The movement's family.
+   * @return The quantities, the usual one first.
+   */
+  public static List<LineQuantity> defaultQuantities(@Nullable Category category) {
+    if (category == Category.CARDIO_MACHINES) {
+      return List.of(LineQuantity.CALORIES, LineQuantity.DISTANCE, LineQuantity.TIME);
+    }
+    if (category == Category.CARRY || category == Category.SLED) {
+      return List.of(LineQuantity.DISTANCE, LineQuantity.TIME);
+    }
+    return Movement.DEFAULT_QUANTITIES;
+  }
+
+  /**
+   * Checks what a line prescribes against its movement's sheet: a quantity it takes ("max" of any of
+   * them), a height only with a box or a target, a distance per rep only when it covers ground, a
+   * load only when it can carry one.
+   *
+   * @param movement The line's movement.
+   * @param line The line.
+   * @throws InvalidWodMovementException on the first value the movement does not take.
+   */
+  public static void checkPrescription(MovementResponse movement, WodMovement line) {
+    String name = movement.name();
+    List<LineQuantity> allowed =
+        movement.quantities() == null || movement.quantities().isEmpty()
+            ? Movement.DEFAULT_QUANTITIES
+            : movement.quantities();
+    // A zero is no value (older clients sent 0 for an empty field)
+    Set<LineQuantity> quantities = EnumSet.noneOf(LineQuantity.class);
+    quantities.addAll(FormatProfiles.quantities(line));
+    if (!positive(line.getDistance())) {
+      quantities.remove(LineQuantity.DISTANCE);
+    }
+    if (!positive(line.getCalories()) && !positive(line.getCaloriesFemale())) {
+      quantities.remove(LineQuantity.CALORIES);
+    }
+    if (!positive(line.getDurationSeconds())) {
+      quantities.remove(LineQuantity.TIME);
+    }
+    for (LineQuantity quantity : quantities) {
+      // A machine written 21-15-9 counts calories (D121)
+      boolean calories = quantity == LineQuantity.REPS && allowed.contains(LineQuantity.CALORIES);
+      if (quantity != LineQuantity.MAX && !calories && !allowed.contains(quantity)) {
+        throw new InvalidWodMovementException("error.wod.movement.quantity", quantity, name);
+      }
+    }
+    if ((positive(line.getHeight()) || positive(line.getHeightFemale()))
+        && movement.heightKind() == null) {
+      throw new InvalidWodMovementException("error.wod.movement.height", name);
+    }
+    if (positive(line.getRules().getRepDistance()) && !movement.advancing()) {
+      throw new InvalidWodMovementException("error.wod.movement.rep.distance", name);
+    }
+    boolean loaded =
+        positive(line.getWeight())
+            || positive(line.getWeightFemale())
+            || line.getPercentOfRm() != null
+            || positive(line.getRules().getBodyweightRatio())
+            || positive(line.getRules().getBodyweightRatioFemale());
+    if (loaded && !movement.loadable()) {
+      throw new InvalidWodMovementException("error.wod.movement.load", name);
+    }
+  }
+
+  private static boolean positive(@Nullable Number value) {
+    return value != null && value.doubleValue() > 0;
+  }
+
+  /**
+   * The load of a line: its load equipment, else the movement's implied one when it is a load.
+   *
+   * @param spec The movement.
+   * @param equipment The line's equipment.
+   * @return The load, or null for a bodyweight line.
+   */
+  public static @Nullable Equipment loadOf(Spec spec, Collection<String> equipment) {
+    for (String value : equipment) {
+      Equipment e = Equipment.valueOf(value);
+      if (e.getSlot() == Equipment.Slot.LOAD) {
+        return e;
+      }
+    }
+    Equipment implied = spec.impliedEquipment();
+    return implied != null && implied.getSlot() == Equipment.Slot.LOAD ? implied : null;
+  }
+
   private static void checkRequired(
       Spec spec, Collection<String> equipment, Collection<String> techniques) {
     for (RequiredRule rule : spec.requiredRules()) {
@@ -233,7 +375,7 @@ public final class CatalogRules {
             case SWING_STYLE ->
                 techniques.contains(Technique.RUSSIAN.name())
                     || techniques.contains(Technique.AMERICAN.name());
-            case EQUIPMENT -> !equipment.isEmpty();
+            case EQUIPMENT -> !equipment.isEmpty() || spec.impliedEquipment() != null;
             case LOAD_POSITION_IF_EQUIPMENT ->
                 equipment.isEmpty() || hasCategory(techniques, TechniqueCategory.LOAD_POSITION);
           };
@@ -314,8 +456,7 @@ public final class CatalogRules {
       TechniqueCategory category = technique.getCategory();
       boolean required =
           (category == TechniqueCategory.LOAD_POSITION
-                  && spec.requiredRules().contains(RequiredRule.LOAD_POSITION_IF_EQUIPMENT)
-                  && !BAR_POSITIONS.contains(name))
+                  && spec.requiredRules().contains(RequiredRule.LOAD_POSITION_IF_EQUIPMENT))
               || (category == TechniqueCategory.AMPLITUDE
                   && spec.requiredRules().contains(RequiredRule.AMPLITUDE))
               || (spec.requiredRules().contains(RequiredRule.SWING_STYLE)

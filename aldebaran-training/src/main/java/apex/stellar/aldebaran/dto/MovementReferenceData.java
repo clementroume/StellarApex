@@ -16,4 +16,8 @@ public record MovementReferenceData(
     // --- Techniques ---
     Map<String, List<String>> techniqueGroups,
     // --- Technique types a line can only hold one value of ---
-    List<List<String>> exclusiveTechniqueSets) {}
+    List<List<String>> exclusiveTechniqueSets,
+    // --- Role of each equipment on a line (one load, one apparatus, one machine; lot E, 5 ter) ---
+    Map<String, String> equipmentSlots,
+    // --- Loads a technique needs (load positions, swings, two implements) ---
+    Map<String, List<String>> techniqueLoads) {}

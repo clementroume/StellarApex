@@ -405,7 +405,10 @@
       "REQUIRED_RULES": "Must be stated on a line",
       "DUMBBELL_BASES": "Dumbbells of the base version",
       "TRIGGER": "Trigger",
-      "COUNTS_FOR_RECORDS": "Counts for records"
+      "COUNTS_FOR_RECORDS": "Counts for records",
+      "QUANTITIES": "Quantities (REPS CALORIES DISTANCE TIME, usual first)",
+      "HEIGHT_KIND": "Height",
+      "ADVANCING": "Covers ground (distance per rep)"
     },
     "PLACEHOLDERS": {
       "NAME": "Ex: Back Squat",
@@ -474,7 +477,6 @@
       "D_BALL": "D-Ball",
       "SANDBAG": "Sandbag",
       "SLAM_BALL": "Slam Ball",
-      "WEIGHT": "Additional Weight",
       "BENCH": "Bench",
       "PULL_UP_BAR": "Pull-Up Bar",
       "RINGS": "Rings",
@@ -499,7 +501,6 @@
       "SLED_AND_ROPE": "Sled & Rope",
       "HARNESS": "Harness",
       "YOKE": "Yoke",
-      "BATTLE_ROPE": "Battle Rope",
       "HANDLES": "Farmer's Handles",
       "TIRE": "Tire",
       "ATLAS_STONE": "Atlas Stone",
@@ -528,7 +529,6 @@
       "TEMPO": "Tempo",
       "PAUSED": "Paused",
       "NEGATIVES": "Negatives",
-      "DEAD_STOP": "Dead Stop",
       "HAND_RELEASE": "Hand Release",
       "TOUCH_AND_GO": "Touch-and-Go",
       "JUMPING": "Jumping",
@@ -552,8 +552,6 @@
       "OVERHEAD": "Overhead",
       "BEHIND_THE_NECK": "Behind the Neck",
       "BACK_RACK": "Back Rack",
-      "HIGH_BAR": "High Bar",
-      "LOW_BAR": "Low Bar",
       "BEAR_HUG": "Bear Hug",
       "ZERCHER": "Zercher",
       "ON_SHOULDER": "On Shoulder",
@@ -684,6 +682,10 @@
       "ROTATIONS": "Rotations",
       "SWING_STYLE": "Russian or American",
       "EQUIPMENT": "Equipment"
+    },
+    "HEIGHT_KINDS": {
+      "BOX": "Plyo box",
+      "TARGET": "Target"
     }
   },
   "WOD": {
@@ -910,7 +912,6 @@
         "TIME": "Time"
       },
       "TIME_S": "Time (s)",
-      "LOAD_HEIGHT": "load / height",
       "VEST": "Weight vest M/W",
       "EQUIPMENT": "Equipment",
       "TECHNIQUE": "Technique",
@@ -923,7 +924,12 @@
       "SEGMENT": "Part of the WOD",
       "PERCENT": "% of 1RM",
       "LADDER_END": "Last rung",
-      "LADDER_END_OPEN": "open"
+      "LADDER_END_OPEN": "open",
+      "DEATH_MAX": "Last minute (optional)",
+      "REST_BETWEEN_SETS": "Rest between sets (s)",
+      "IMPLEMENT": "Implement",
+      "EQUIPMENT_ADDED": "Equipment added to the movement",
+      "TECHNIQUE_ADDED": "Precisions (the movement itself is picked in the list)"
     },
     "CATALOGUE_SUBTITLE": "The reference WODs: Girls, Hero, benchmarks, Open… Program them in a session of your box.",
     "SEGMENTS": {
@@ -1014,7 +1020,8 @@
         "COMPLEX": "Complex"
       },
       "FOR_QUALITY": {
-        "PRACTICE": "Practice"
+        "PRACTICE": "Practice",
+        "MAX": "Max effort"
       }
     },
     "CATALOGUE": {

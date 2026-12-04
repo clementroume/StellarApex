@@ -42,6 +42,10 @@ export interface MovementRequest {
   perSet?: PerSet | null;
   /** Fundamental movement patterns (lot D', D177). */
   patterns?: MovementPattern[];
+  /** Prescription sheet (lot E, 5 ter): omitted quantities keep the current ones; send heightKind and advancing back. */
+  quantities?: MovementQuantity[];
+  heightKind?: HeightKind | null;
+  advancing?: boolean;
 }
 
 export interface MovementResponse {
@@ -74,7 +78,21 @@ export interface MovementResponse {
   usualNames?: UsualName[];
   perSet?: PerSet | null;
   patterns?: MovementPattern[];
+  // --- Prescription sheet (lot E, phase 5 ter) ---
+  /** Quantities a WOD line may prescribe, the usual one first; "max" of any of them is always possible. */
+  quantities?: MovementQuantity[];
+  heightKind?: HeightKind | null;
+  /** Covers ground: a line may count one rep per distance. */
+  advancing?: boolean;
+  /** A line may prescribe a load (Aldebaran decides). */
+  loadable?: boolean;
 }
+
+/** What a WOD line of a movement may prescribe (`LineQuantity` without MAX). */
+export type MovementQuantity = 'REPS' | 'CALORIES' | 'DISTANCE' | 'TIME';
+
+/** The height a line of a movement may prescribe: a plyo box or a target. */
+export type HeightKind = 'BOX' | 'TARGET';
 
 /**
  * What one set is worth in each unit a WOD line can be written in (PerSet, weekly balance D126):
@@ -140,6 +158,8 @@ export interface UsualName {
   modality?: string | null;
   /** Movement patterns of this variant (Power Clean: no SQUAT); empty = the movement's. */
   patterns?: MovementPattern[];
+  /** Quantities of this variant, the usual one first (Hollow Rock: reps); empty = the movement's. */
+  quantities?: MovementQuantity[];
 }
 
 /** A movement pattern of the programming radar (lot D', D175-D179): an axis or one of its details. */
@@ -214,4 +234,8 @@ export interface MovementReferenceData {
   techniqueGroups: Record<string, string[]>;
   // Technique types a line can only hold one value of
   exclusiveTechniqueSets: string[][];
+  /** Role of each equipment on a line (LOAD, APPARATUS, MACHINE, ACCESSORY): one load, apparatus, machine at most. */
+  equipmentSlots?: Record<string, string>;
+  /** Loads a technique needs (load positions, swings, two implements). */
+  techniqueLoads?: Record<string, string[]>;
 }

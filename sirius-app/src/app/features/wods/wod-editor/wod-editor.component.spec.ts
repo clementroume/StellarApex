@@ -35,7 +35,9 @@ describe('WodEditorComponent', () => {
   };
   const movementService = {
     getUsualNames: vi.fn().mockReturnValue(of([])),
-    getReferenceData: vi.fn().mockReturnValue(of({categoryGroups: {}, equipmentGroups: {}, techniqueGroups: {SWING_STYLE: ['KIPPING', 'BUTTERFLY', 'STRICT']}, exclusiveTechniqueSets: []})),
+    getReferenceData: vi.fn().mockReturnValue(of({categoryGroups: {}, equipmentGroups: {}, techniqueGroups: {SWING_STYLE: ['KIPPING', 'BUTTERFLY', 'STRICT']}, exclusiveTechniqueSets: [],
+      equipmentSlots: {BARBELL: 'LOAD', DUMBBELL: 'LOAD', KETTLEBELL: 'LOAD', MEDICINE_BALL: 'LOAD', BOX: 'APPARATUS', PULL_UP_BAR: 'APPARATUS', RINGS: 'APPARATUS', ROWER: 'MACHINE'},
+      techniqueLoads: {}})),
     getMovements: vi.fn().mockReturnValue(of([
       {id: 1, name: 'Thruster', category: 'COMPLEXES'},
       {id: 2, name: 'Pull-up', category: 'PULLING'},
@@ -48,8 +50,16 @@ describe('WodEditorComponent', () => {
       {id: 9, name: 'Box Jump', category: 'JUMPING'},
       {id: 10, name: 'Snatch', category: 'SNATCH'}
     ])),
-    getMovement: vi.fn().mockImplementation((id: number) =>
-      of({id, name: 'M' + id, equipment: id === 2 ? ['PULL_UP_BAR', 'RINGS'] : id === 8 ? ['KETTLEBELL'] : id === 9 ? ['BOX'] : [], techniques: id === 2 ? ['KIPPING', 'STRICT'] : []}))
+    // Each movement's prescription sheet as Aldebaran sends it (lot E, 5 ter)
+    getMovement: vi.fn().mockImplementation((id: number) => of({
+      id, name: 'M' + id,
+      equipment: id === 2 ? ['PULL_UP_BAR', 'RINGS'] : id === 1 || id === 10 ? ['BARBELL', 'DUMBBELL'] : id === 8 ? ['KETTLEBELL'] : id === 9 ? ['BOX'] : [],
+      techniques: id === 2 ? ['KIPPING', 'STRICT'] : [],
+      impliedEquipment: ({1: 'BARBELL', 3: 'BARBELL', 4: 'ROWER', 5: 'MEDICINE_BALL', 8: 'KETTLEBELL', 9: 'BOX', 10: 'BARBELL'} as Record<number, string>)[id] ?? null,
+      quantities: id === 4 ? ['CALORIES', 'DISTANCE', 'TIME'] : id === 6 ? ['DISTANCE', 'TIME', 'REPS'] : ['REPS', 'TIME'],
+      heightKind: id === 9 ? 'BOX' : id === 5 ? 'TARGET' : null,
+      loadable: [1, 3, 5, 8, 10].includes(id)
+    }))
   };
 
   const previewWod = vi.fn();
@@ -239,8 +249,8 @@ describe('WodEditorComponent', () => {
     expect(component.buildRequest().movements[0].techniques).toEqual(['KIPPING']);
     expect(component.variantLabel(0, 'techniques')).toBe('MOVEMENT.TECHNIQUES.KIPPING');
 
-    component.toggleExpanded(0);
-    expect(component.extrasOf(0)).toEqual(['LOAD', 'HEIGHT']);
+    // A pull-up takes no load nor height: nothing to unfold (lot E, 5 ter)
+    expect(component.extrasOf(0)).toEqual([]);
     // Buy-in / cash-out only on Rounds (the default For Time sub-category) and AMRAP
     expect(fixture.nativeElement.querySelector('#add-buy-in')).toBeTruthy();
     component.setStructure('SINGLE');
@@ -280,6 +290,30 @@ describe('WodEditorComponent', () => {
     expect(component.form.getRawValue()).toMatchObject({category: 'FOR_LOAD', structure: 'SETS', sets: '5x5', title: ''});
     expect(component.buildRequest().title).toBe('Back Squat 5x5');
     expect(component.form.controls.rows.at(0).getRawValue()).toMatchObject({movementId: 3, weight: 100, reps: ''});
+  });
+
+  it('should keep what the format takes when saving again: line sets, a complex cap, rest, a max effort (5 ter)', () => {
+    const accessory = {
+      id: 32, title: 'Accessory', wodType: 'FOR_QUALITY', structure: 'MAX', scoreType: 'TIME', isPublic: false, competition: false,
+      modalities: [], createdAt: '', updatedAt: '',
+      movements: [{id: 1, orderIndex: 1, movement: {id: 2, name: 'Pull-up'}, durationSeconds: 30, sets: 3}]
+    } as unknown as WodResponse;
+    init({initial: accessory});
+    expect(component.form.getRawValue()).toMatchObject({category: 'FOR_QUALITY', structure: 'MAX'});
+    expect(component.buildRequest().movements[0].sets).toBe(3);
+
+    const complex = {
+      id: 33, title: '21.4', wodType: 'FOR_LOAD', structure: 'COMPLEX', scoreType: 'WEIGHT', isPublic: false, competition: false,
+      timeCapSeconds: 420, restSeconds: 120, modalities: [], createdAt: '', updatedAt: '',
+      movements: [{id: 1, orderIndex: 1, movement: {id: 10, name: 'Snatch'}, repsScheme: '1', complexGroup: 1},
+        {id: 2, orderIndex: 2, movement: {id: 1, name: 'Thruster'}, repsScheme: '1', complexGroup: 1}]
+    } as unknown as WodResponse;
+    init({initial: complex});
+    (component as any).profiles.set({'FOR_LOAD:COMPLEX': {...PROFILES['FOR_LOAD:SETS'], structure: 'COMPLEX',
+      scoreTypes: ['WEIGHT', 'NONE'], requiredFields: [], allowedFields: ['TIME_CAP', 'REST'], minLines: 2}});
+    fixture.detectChanges();
+    expect(component.buildRequest()).toMatchObject({timeCapSeconds: 420, restSeconds: 120});
+    expect((fixture.nativeElement as HTMLElement).querySelector('#quick-rest')).not.toBeNull();
   });
 
   it('should read a former "5 rounds" For Time as Rounds, with its measures, parts and vest', () => {
@@ -349,14 +383,16 @@ describe('WodEditorComponent', () => {
     pick(2, 10);
     fixture.detectChanges();
 
-    // The implied equipment is picked at once
+    // The implied implement is picked at once; the box stays implied, its heights come from the sheet (5 ter)
     expect(component.form.controls.rows.at(0).controls.equipment.value).toEqual(['KETTLEBELL']);
-    expect(component.form.controls.rows.at(1).controls.equipment.value).toEqual(['BOX']);
+    expect(component.form.controls.rows.at(1).controls.equipment.value).toEqual([]);
     expect(component.loadChoices(0)).toEqual([4, 6, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48]);
     expect(component.heightChoices(1)).toEqual([51, 61, 76]);
     // A barbell snatch keeps a free load, a dumbbell one gets the 2.5 kg steps
     expect(component.loadChoices(2)).toBeNull();
-    component.toggleVariant(2, 'equipment', 'DUMBBELL');
+    expect(component.implementsOf(2)).toEqual(['BARBELL', 'DUMBBELL']);
+    component.pickImplement(2, 'DUMBBELL');
+    expect(component.form.controls.rows.at(2).controls.equipment.value).toEqual(['DUMBBELL']);
     expect(component.loadChoices(2)?.slice(0, 3)).toEqual([2.5, 5, 7.5]);
     // A weight already written stays offered
     component.form.controls.rows.at(0).patchValue({weight: 22});
@@ -364,6 +400,28 @@ describe('WodEditorComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('select.load-preset').length).toBe(4);
     expect(fixture.nativeElement.querySelectorAll('select.height-preset').length).toBe(2);
+  });
+
+  it('should show on a 5RM Thruster only what it takes: a load, no height, no rep distance, increments or unbroken (5 ter)', () => {
+    init();
+    component.setCategory('FOR_LOAD');
+    component.setStructure('MAX');
+    pick(0, 1);
+    fixture.detectChanges();
+    expect(component.extrasOf(0)).toEqual(['LOAD']);
+    expect(component.implementOf(0)).toBe('BARBELL');
+    expect(component.advancingOf(0)).toBe(false);
+    expect(component.unbrokenShown(0)).toBe(false);
+    expect((component as any).incrementsShown()).toBe(false);
+    // A box jump shows its box heights; a row its calories first and no load
+    component.addRow();
+    pick(1, 9);
+    component.addRow();
+    pick(2, 4);
+    expect(component.extrasOf(1)).toEqual(['HEIGHT']);
+    component.setCategory('AMRAP');
+    expect(component.measureChoicesOf(2)[0]).toBe('CALORIES');
+    expect(component.extrasOf(2)).toEqual([]);
   });
 
   it('should keep the units of a line written in lb when a metric coach edits it (D149)', () => {

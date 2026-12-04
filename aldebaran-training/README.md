@@ -221,6 +221,14 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   (`WodMovement.checkVariantsAllowed`): 400 on create/update.
   Conversely, a movement update cannot remove an equipment or technique that any WOD (public, gym
   or personal) still prescribes for it: 409 naming the value and the number of WODs.
+  Compatibility (lot E, phase 5 ter, `CatalogRules`): one equipment per slot (`Equipment.Slot` LOAD, APPARATUS,
+  MACHINE; accessories free), a load technique needs a load it takes (`Technique.loads()`: Goblet = kettlebell or
+  dumbbell; the implied equipment counts), 400 otherwise. The implied equipment is never written on a line (canonical
+  form, `normalize`; former V18), unless another load is written.
+* **Prescription sheet** (former V17): `movements.quantities` (what a line may prescribe, usual one first: `REPS`,
+  `CALORIES`, `DISTANCE`, `TIME`; "max" always allowed; a usual name may override it), `height_kind` (`BOX` /
+  `TARGET`, else no height), `advancing` (one rep per distance); `loadable` is derived (load equipment, `WEIGHTED`,
+  carry, sled). `CatalogRules.checkPrescription` refuses a line prescribing what its movement does not take (400).
 * **WOD format and category** (formats v3, former V15): `wodType` is the format category (`FOR_TIME`, `AMRAP`,
   `EMOM`, `TABATA`, `FOR_LOAD`, `FOR_QUALITY`) and `structure` its sub-category (`Wod.WodStructure`,
   `allowedIn(type)`, 400 `error.wod.structure.mismatch` otherwise; listed per format in

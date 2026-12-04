@@ -12,21 +12,26 @@
   </button>
   @if (open()) {
     <div [formGroup]="g" class="flex flex-col gap-3 border-t p-3">
+      @if (repsShown() || g.controls.repsFemaleOn.value) {
       <label class="flex items-center gap-2 text-sm cursor-pointer">
         <input type="checkbox" formControlName="repsFemaleOn" class="reps-female-on size-4 accent-(--color-primary)"/>
         {{ 'WOD.EDITOR.LINE.REPS_FEMALE' | translate }}
       </label>
+      }
       @if (g.controls.repsFemaleOn.value) {
         <label class="flex flex-col gap-1 w-32">
           <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.REPS_WOMEN' | translate }}</span>
           <input type="text" formControlName="repsSchemeFemale" hlmInput class="h-10" inputmode="numeric"/>
         </label>
       }
-      <div class="flex flex-wrap items-end gap-2">
-        <label class="flex flex-col gap-1 w-32">
+      @if (advancing() || g.controls.repDistance.value != null) {
+        <label class="rep-distance flex flex-col gap-1 w-32">
           <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.REP_DISTANCE' | translate }}</span>
           <input type="number" min="0" inputmode="decimal" formControlName="repDistance" hlmInput class="h-10"/>
         </label>
+      }
+      @if (increments() || g.controls.repsIncrement.value != null || g.controls.repsIncrementEveryRounds.value != null) {
+      <div class="line-increments flex flex-wrap items-end gap-2">
         <label class="flex flex-col gap-1 w-20">
           <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.INCREMENT' | translate }}</span>
           <input type="number" min="1" inputmode="numeric" formControlName="repsIncrement" hlmInput class="h-10"/>
@@ -37,8 +42,9 @@
         </label>
         <span class="mb-2 rounded-full border border-secondary px-2 text-xs text-secondary">{{ 'WOD.BOARD.PILLS.INCREMENT' | translate: {count: 2} }}</span>
       </div>
-      <div class="flex flex-wrap items-end gap-2">
-        @if (allowsBodyweight()) {
+      }
+      <div class="flex flex-wrap items-end gap-2 empty:hidden">
+        @if (allowsBodyweight() || g.controls.bodyweightRatio.value != null || g.controls.bodyweightRatioFemale.value != null) {
         <div class="flex flex-col gap-1">
           <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.BODYWEIGHT' | translate }}</span>
           <div class="flex items-center gap-1">
@@ -64,12 +70,14 @@
         <span class="mb-2 rounded-full border border-secondary px-2 text-xs text-secondary">{{ 'WOD.BOARD.PILLS.CUTOFF' | translate: {time: ''} }}</span>
         }
       </div>
-      <div class="flex flex-wrap items-center gap-4 text-sm">
+      <div class="flex flex-wrap items-center gap-4 text-sm empty:hidden">
+        @if (unbrokenShown() || g.controls.unbroken.value) {
         <label class="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" formControlName="unbroken" class="line-unbroken size-4 accent-(--color-primary)"/>
           <span class="rounded-full border border-secondary px-2 text-xs text-secondary">{{ 'WOD.BOARD.PILLS.UNBROKEN' | translate }}</span>
         </label>
-        @if (allowsMax()) {
+        }
+        @if (allowsMax() || g.controls.maxReps.value) {
           <label class="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" formControlName="maxReps" class="size-4 accent-(--color-primary)"/>
             <span class="rounded-full border border-secondary px-2 text-xs text-secondary">{{ 'WOD.BOARD.PILLS.MAX' | translate }}</span>

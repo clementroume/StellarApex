@@ -1,7 +1,10 @@
 package apex.stellar.aldebaran.model.enums;
 
+import java.util.Collections;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +21,6 @@ public enum Technique {
   TEMPO(TechniqueCategory.STYLE),
   PAUSED(TechniqueCategory.STYLE),
   NEGATIVES(TechniqueCategory.STYLE),
-  DEAD_STOP(TechniqueCategory.STYLE),
   HAND_RELEASE(TechniqueCategory.STYLE),
   TOUCH_AND_GO(TechniqueCategory.STYLE),
   JUMPING(TechniqueCategory.STYLE),
@@ -71,8 +73,6 @@ public enum Technique {
   OVERHEAD(TechniqueCategory.LOAD_POSITION),
   BEHIND_THE_NECK(TechniqueCategory.LOAD_POSITION),
   BACK_RACK(TechniqueCategory.LOAD_POSITION),
-  HIGH_BAR(TechniqueCategory.LOAD_POSITION),
-  LOW_BAR(TechniqueCategory.LOAD_POSITION),
   BEAR_HUG(TechniqueCategory.LOAD_POSITION),
   ZERCHER(TechniqueCategory.LOAD_POSITION),
   ON_SHOULDER(TechniqueCategory.LOAD_POSITION),
@@ -123,7 +123,8 @@ public enum Technique {
           // Execution
           EnumSet.of(STRICT, KIPPING, BUTTERFLY, JUMPING, NEGATIVES),
           EnumSet.of(RUSSIAN, AMERICAN),
-          EnumSet.of(TOUCH_AND_GO, DEAD_STOP),
+          EnumSet.of(PUSH, SEATED),
+          EnumSet.of(L_SIT, KIPPING),
           // Reception, amplitude, rope
           EnumSet.of(MUSCLE, POWER, SQUAT, SPLIT),
           EnumSet.of(CHEST_TO_BAR, KNEE_RAISE, KNEES_TO_ELBOWS, TOES_TO_BAR, HALF),
@@ -134,24 +135,69 @@ public enum Technique {
           // Start: a deficit combines with a handstand or a raised foot position
           EnumSet.of(HANG, HIGH_HANG, LOW_HANG, FROM_BLOCKS, DEFICIT, TO_PLATFORM, BOX),
           EnumSet.of(CHEST_TO_WALL, FREESTANDING),
-          // Load position: the high or low bar details the back rack, it is no other position
+          // Load position
           EnumSet.of(
               FRONT_RACK, OVERHEAD, BEHIND_THE_NECK, BACK_RACK, BEAR_HUG, ZERCHER, ON_SHOULDER,
               OVER_SHOULDER, GOBLET, FARMERS_CARRY),
-          EnumSet.of(
-              FRONT_RACK, OVERHEAD, BEHIND_THE_NECK, HIGH_BAR, LOW_BAR, BEAR_HUG, ZERCHER,
-              ON_SHOULDER, OVER_SHOULDER, GOBLET, FARMERS_CARRY),
           // Body
           EnumSet.of(INCLINED, DECLINED, PIKE),
           EnumSet.of(TUCK, PIKE, KNEES),
+          EnumSet.of(FEET_ELEVATED, INCLINED, KNEES),
           // Laterality
-          EnumSet.of(ALTERNATING, ONE_ARM, SINGLE_LEG, DOUBLE),
+          // Arms only: a single-leg RDL holds one dumbbell (SINGLE_LEG + ONE_ARM)
+          EnumSet.of(ALTERNATING, ONE_ARM, DOUBLE),
           // Direction
           EnumSet.of(BACKWARD, LATERAL, CROSSOVER),
           EnumSet.of(FACING, LATERAL),
-          EnumSet.of(CRAWL, BACKSTROKE, BREASTSTROKE),
+          // BUTTERFLY is also the swimming stroke
+          EnumSet.of(CRAWL, BACKSTROKE, BREASTSTROKE, BUTTERFLY),
           // Modifiers
           EnumSet.of(WEIGHTED, ASSISTED));
+
+  /**
+   * The loads a technique needs (lot E, phase 5 ter): a load position, a swing style, one or two
+   * implements are held with one of these, written on the line or implied by the movement.
+   */
+  private static final Map<Technique, Set<Equipment>> LOADS = buildLoads();
+
+  private static Map<Technique, Set<Equipment>> buildLoads() {
+    Map<Technique, Set<Equipment>> loads = new EnumMap<>(Technique.class);
+    Set<Equipment> bells = EnumSet.of(Equipment.DUMBBELL, Equipment.KETTLEBELL);
+    loads.put(FRONT_RACK, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.DUMBBELL,
+        Equipment.KETTLEBELL, Equipment.SANDBAG, Equipment.MEDICINE_BALL, Equipment.LOG));
+    loads.put(BACK_RACK, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.SANDBAG,
+        Equipment.YOKE));
+    loads.put(OVERHEAD, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.DUMBBELL,
+        Equipment.KETTLEBELL, Equipment.PLATES, Equipment.SANDBAG, Equipment.MEDICINE_BALL,
+        Equipment.LOG));
+    loads.put(BEHIND_THE_NECK, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR));
+    loads.put(ZERCHER, EnumSet.of(Equipment.BARBELL, Equipment.SANDBAG));
+    loads.put(BEAR_HUG, EnumSet.of(Equipment.SANDBAG, Equipment.D_BALL, Equipment.MEDICINE_BALL,
+        Equipment.ATLAS_STONE, Equipment.KEG));
+    loads.put(ON_SHOULDER, EnumSet.of(Equipment.SANDBAG, Equipment.D_BALL, Equipment.KEG,
+        Equipment.BARBELL));
+    loads.put(OVER_SHOULDER, EnumSet.of(Equipment.SANDBAG, Equipment.D_BALL, Equipment.ATLAS_STONE,
+        Equipment.KEG));
+    loads.put(GOBLET, EnumSet.of(Equipment.KETTLEBELL, Equipment.DUMBBELL, Equipment.PLATES,
+        Equipment.MEDICINE_BALL));
+    // Barbells carried at arm's length: Thompson, Tama
+    loads.put(FARMERS_CARRY, EnumSet.of(Equipment.DUMBBELL, Equipment.KETTLEBELL,
+        Equipment.TRAP_BAR, Equipment.SANDBAG, Equipment.BARBELL));
+    loads.put(RUSSIAN, bells);
+    loads.put(AMERICAN, bells);
+    loads.put(DOUBLE, bells);
+    loads.put(HAMMER, bells);
+    return Collections.unmodifiableMap(loads);
+  }
+
+  /**
+   * The loads this technique needs, empty when any line may take it.
+   *
+   * @return The equipment one of which must hold the load.
+   */
+  public Set<Equipment> loads() {
+    return LOADS.getOrDefault(this, Set.of());
+  }
 
   /**
    * The sets of values a line cannot combine.

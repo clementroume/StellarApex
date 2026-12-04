@@ -14,14 +14,16 @@ import apex.stellar.aldebaran.config.BaseIntegrationTest;
 import apex.stellar.aldebaran.dto.WodMovementRequest;
 import apex.stellar.aldebaran.dto.WodRequest;
 import apex.stellar.aldebaran.model.entities.Movement;
-import apex.stellar.aldebaran.model.entities.Score;
 import apex.stellar.aldebaran.model.entities.Score.ScalingLevel;
-import apex.stellar.aldebaran.model.entities.Wod;
+import apex.stellar.aldebaran.model.entities.Score;
 import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
 import apex.stellar.aldebaran.model.entities.Wod.WodCategory;
 import apex.stellar.aldebaran.model.entities.Wod.WodType;
+import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.model.enums.Category;
 import apex.stellar.aldebaran.model.enums.Equipment;
+import apex.stellar.aldebaran.model.enums.HeightKind;
+import apex.stellar.aldebaran.model.enums.LineQuantity;
 import apex.stellar.aldebaran.model.enums.Technique;
 import apex.stellar.aldebaran.model.enums.Unit;
 import apex.stellar.aldebaran.repository.MovementRepository;
@@ -45,6 +47,9 @@ class WodControllerIT extends BaseIntegrationTest {
   @Autowired private ScoreRepository scoreRepository;
 
   private Movement pullUp;
+  // A loaded movement with a target height, and a run (lot E, 5 ter: lines follow the movement's sheet)
+  private Movement wallBall;
+  private Movement run;
 
   @BeforeEach
   void setUp() {
@@ -55,6 +60,21 @@ class WodControllerIT extends BaseIntegrationTest {
     // Seed Movement
     pullUp = Movement.builder().name("Pull-up").category(Category.PULLING).build();
     movementRepository.save(pullUp);
+    wallBall =
+        movementRepository.save(
+            Movement.builder()
+                .name("Wall-ball Shot")
+                .category(Category.THROWS_AND_SLAMS)
+                .impliedEquipment(Equipment.MEDICINE_BALL)
+                .heightKind(HeightKind.TARGET)
+                .build());
+    run =
+        movementRepository.save(
+            Movement.builder()
+                .name("Running")
+                .category(Category.CARDIO)
+                .quantities(List.of(LineQuantity.DISTANCE, LineQuantity.TIME, LineQuantity.REPS))
+                .build());
 
     // Seed Initial WOD (Created by Gym 101)
     Wod fran =
@@ -306,7 +326,7 @@ class WodControllerIT extends BaseIntegrationTest {
   void testWodCategory_SavedAndCleared() throws Exception {
     WodMovementRequest movement =
         new WodMovementRequest(
-            pullUp.getId(), 1, "21-15-9", 43.0, 30.0, Unit.KG, null, null, null, null, null,
+            wallBall.getId(), 1, "21-15-9", 43.0, 30.0, Unit.KG, null, null, null, null, null,
             null, 60.0, 50.0, Unit.CENTIMETERS, null, null, "Wide grip", "Prise large");
     WodRequest girls =
         new WodRequest(
@@ -619,7 +639,7 @@ class WodControllerIT extends BaseIntegrationTest {
            {"movementId": %d, "orderIndex": 3, "distance": 1600, "distanceUnit": "METERS",
             "segment": "BUY_OUT"}]}
         """
-            .formatted(pullUp.getId(), pullUp.getId(), pullUp.getId());
+            .formatted(run.getId(), pullUp.getId(), run.getId());
     mockMvc
         .perform(
             post("/aldebaran/wods")
@@ -973,7 +993,7 @@ class WodControllerIT extends BaseIntegrationTest {
             "21-15-9",
             List.of(
                 new WodMovementRequest(
-                    pullUp.getId(),
+                    wallBall.getId(),
                     1,
                     "21-15-9",
                     40.0,

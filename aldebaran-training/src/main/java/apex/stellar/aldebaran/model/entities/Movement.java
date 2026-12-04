@@ -3,6 +3,8 @@ package apex.stellar.aldebaran.model.entities;
 import apex.stellar.aldebaran.model.enums.Category;
 import apex.stellar.aldebaran.model.enums.Category.Modality;
 import apex.stellar.aldebaran.model.enums.Equipment;
+import apex.stellar.aldebaran.model.enums.HeightKind;
+import apex.stellar.aldebaran.model.enums.LineQuantity;
 import apex.stellar.aldebaran.model.enums.MovementPattern;
 import apex.stellar.aldebaran.model.enums.RequiredRule;
 import apex.stellar.aldebaran.model.enums.Technique;
@@ -56,6 +58,13 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @Table(name = "movements")
 @EntityListeners(AuditingEntityListener.class)
 public class Movement {
+
+  /**
+   * Quantities of a movement done for reps (most of the catalog). "Max" is never listed: as many as
+   * possible of any quantity the movement takes.
+   */
+  public static final List<LineQuantity> DEFAULT_QUANTITIES =
+      List.of(LineQuantity.REPS, LineQuantity.TIME);
 
   // --- Identification ---
   @Id
@@ -158,6 +167,22 @@ public class Movement {
   /** Value of one set in each unit (D126); a usual name may override it. */
   @Embedded private PerSet perSet;
 
+  // --- Prescription sheet (lot E, phase 5 ter) ---
+  /** Quantities a WOD line of this movement may prescribe, the usual one first. */
+  @Column(name = "quantities", nullable = false, length = 60)
+  @Convert(converter = LineQuantityListConverter.class)
+  @Builder.Default
+  private List<LineQuantity> quantities = new ArrayList<>(DEFAULT_QUANTITIES);
+
+  /** The height a line may prescribe (box, target), or null. */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "height_kind", length = 10)
+  private HeightKind heightKind;
+
+  /** The movement covers ground: a line may count one rep per distance (17.2 lunges, 5 ft). */
+  @Column(name = "advancing", nullable = false)
+  private boolean advancing;
+
   /** Fundamental movement patterns (lot D', D177); a usual name may override them. */
   @Column(name = "patterns", nullable = false, length = 300)
   @Convert(converter = PatternSetConverter.class)
@@ -203,6 +228,21 @@ public class Movement {
   @Transient
   public Modality getModality() {
     return category != null ? category.getModality() : null;
+  }
+
+  /**
+   * Whether a WOD line of this movement may prescribe a load (lot E, phase 5 ter): it allows or
+   * implies a load equipment, a weighted variant (belt), or carries or pulls a load.
+   *
+   * @return True when a line may carry a load.
+   */
+  @Transient
+  public boolean isLoadable() {
+    return (impliedEquipment != null && impliedEquipment.getSlot() == Equipment.Slot.LOAD)
+        || equipment.stream().anyMatch(e -> e.getSlot() == Equipment.Slot.LOAD)
+        || techniques.contains(Technique.WEIGHTED)
+        || category == Category.CARRY
+        || category == Category.SLED;
   }
 
   /**

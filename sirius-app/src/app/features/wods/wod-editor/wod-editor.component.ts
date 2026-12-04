@@ -41,6 +41,7 @@ import {
   TeamSplit,
   WodRules,
   FormatProfile,
+  FormatField,
   WodSegment,
   ComponentTechnique,
   ImplementSizes
@@ -49,18 +50,25 @@ import {ScaledLineComponent, ScaledLineForm, scaledLineGroup, scaledLineRequest}
 import {UnitService} from '../../../core/services/unit.service';
 import {AccessService} from '../../../core/services/access.service';
 import {allows, fitProfile, measuresOf, profileOf} from './format-profile';
+import {
+  defaultImplement,
+  gearChoices,
+  implementChoices,
+  implementOfLine,
+  isLoad,
+  LineFacts,
+  lineMeasures,
+  takesLoad,
+  techniqueChoices
+} from './movement-line';
 import {MovementComboboxComponent, usualNameOf} from '../../../shared/component/movement-combobox/movement-combobox.component';
 import {toggleVariant, VariantPickerComponent} from '../../../shared/component/variant-picker/variant-picker.component';
 import {NativeSelectDirective} from '../../../shared/component/native-select/native-select.directive';
 import {
   ALL_EXTRAS,
-  defaultExtras,
-  implementOf,
+  Implement,
   loadPresets,
-  obviousEquipment,
-  onBox,
   withCurrent,
-  defaultMeasure,
   Extra,
   ladderValues,
   Measure,
@@ -127,7 +135,7 @@ type MovementRow = FormGroup<{
 }>;
 
 /** Fields of a line the editor does not show. */
-type KeptLine = Pick<WodMovementRequest, 'length' | 'lengthUnit' | 'durationDisplayUnit' | 'notesEn' | 'notesFr' | 'complexGroup'>;
+type KeptLine = Pick<WodMovementRequest, 'sets' | 'length' | 'lengthUnit' | 'durationDisplayUnit' | 'notesEn' | 'notesFr' | 'complexGroup'>;
 
 /**
  * The WOD editor (lot E, D198, mockup v4), one for everyone (coaches, athletes, admins; rights decided by
@@ -208,8 +216,6 @@ export class WodEditorComponent implements OnInit {
   private kept: Partial<WodResponse> = {};
   /** Team WOD option unfolded (team size, mode, total / each / together per line). */
   protected readonly teamSplits: TeamSplit[] = ['TOTAL', 'EACH', 'EACH_IN_TURN', 'TOGETHER'];
-  /** Rows showing every extra measure. */
-  protected readonly expanded = signal<Set<number>>(new Set());
   /** Open equipment / technique choices, keyed "row:field". */
   protected readonly variantsOpen = signal<Set<string>>(new Set());
   protected readonly variantFields: VariantField[] = ['equipment', 'techniques'];
@@ -324,10 +330,18 @@ export class WodEditorComponent implements OnInit {
   });
   /** Score types of the format, its default first. */
   protected readonly scoreChoices = computed(() => this.profile()?.scoreTypes ?? this.scoreTypes);
+  /** Reps added every N rounds: only in a format that repeats rounds (AMRAP, EMOM, Tabata, For Time rounds). */
+  protected readonly incrementsShown = computed(() => ['AMRAP', 'EMOM', 'TABATA'].includes(this.category())
+    || this.has('ROUNDS'));
   /** Measures a line may use in the format (a Tabata line is a max, an N RM line has none to pick). */
   protected readonly measureChoices = computed(() => measuresOf(this.profile(), this.measures));
   protected readonly allowsLoad = computed(() => this.profile()?.loads.includes('FIXED') ?? true);
   protected readonly allowsPercent = computed(() => this.profile()?.loads.includes('PERCENT') ?? this.category() === 'FOR_LOAD');
+  /** Rounds (For Time, Max reps), minutes (EMOM) or the Death by's last minute, when the format takes them. */
+  protected readonly showRounds = computed(() => this.format() !== 'TABATA:CLASSIC'
+    && (this.has('ROUNDS') || this.has('EMOM_ROUNDS')));
+  protected readonly roundsLabel = computed(() => this.structure() === 'DEATH_BY' ? 'WOD.QUICK.DEATH_MAX'
+    : this.structure() === 'EVERY_MINUTE' ? 'WOD.QUICK.MINUTES' : 'WOD.QUICK.ROUNDS');
   protected readonly allowsLadderEnd = computed(() => allows(this.profile(), 'LADDER_END') && this.usesStartStep()
     && this.structure() !== 'DEATH_BY');
   /** Lines may be added up to the format's limit (a Death by takes two movements at most). */
@@ -476,12 +490,14 @@ export class WodEditorComponent implements OnInit {
     this.shiftRowState(index, -1);
   }
 
-  /** Name picked: its movement and variants, its usual measure, and the allowed variants loaded. */
+  /**
+   * Name picked: its movement and identity (lot E, 5 ter: the name's load position, reception... stay fixed), then,
+   * once the movement's sheet is loaded, its implement, its usual quantity, and what the new movement does not take
+   * (a load, a height, a distance per rep) cleared.
+   */
   onPicked(index: number, option: UsualNameOption | null): void {
     const row = this.form.controls.rows.at(index);
     const movementId = option?.movementId ?? null;
-    const r = row.getRawValue();
-    const untouched = !r.reps.trim() && r.distance == null && r.calories == null && r.durationSeconds == null;
     row.patchValue({
       movementId,
       equipment: [...(option?.equipment ?? [])],
@@ -489,24 +505,42 @@ export class WodEditorComponent implements OnInit {
       componentTechniques: (option?.techniques ?? []).filter(t => t.includes(':')).map(t => {
         const [order, technique] = t.split(':');
         return {componentOrder: Number(order), technique};
-      }),
-      ...(untouched ? {measure: defaultMeasure(option?.nameEn, option?.category)} : {})
+      })
     });
-    if (movementId != null) {
-      // The equipment the movement implies is picked at once (kettlebell swing, box jump)
-      this.loadDetail(movementId, detail => {
-        if (row.controls.movementId.value === movementId && row.controls.equipment.value.length === 0) {
-          row.controls.equipment.setValue(obviousEquipment(option?.nameEn ?? detail.name, detail.equipment));
-        }
+    if (movementId == null) return;
+    this.loadDetail(movementId, () => {
+      if (row.controls.movementId.value !== movementId) return;
+      const facts = this.factsOf(index);
+      if (!facts) return;
+      const r = row.getRawValue();
+      const choices = implementChoices(facts, r.techniques);
+      const implement = r.equipment.find(e => isLoad(facts.reference, e)) ?? defaultImplement(facts, choices);
+      const gear = r.equipment.filter(e => !isLoad(facts.reference, e));
+      const measures = lineMeasures(this.measureChoices(), facts);
+      const untouched = !r.reps.trim() && r.distance == null && r.calories == null && r.durationSeconds == null;
+      row.patchValue({
+        equipment: implement ? [implement, ...gear] : gear,
+        ...(untouched || !measures.includes(r.measure) ? {measure: measures[0]} : {}),
+        ...(takesLoad(facts) ? {} : {weight: null, weightFemale: null, percentOfRm: null}),
+        ...(facts.detail.heightKind ? {} : {height: null, heightFemale: null})
       });
-    }
+      if (!facts.detail.advancing) row.controls.rules.controls.repDistance.setValue(null);
+      if (!takesLoad(facts)) {
+        row.controls.rules.patchValue({bodyweightRatio: null, bodyweightRatioFemale: null});
+      }
+    });
   }
 
-  toggleExpanded(index: number): void {
-    this.expanded.update(s => {
-      const next = new Set(s);
-      if (next.has(index)) next.delete(index); else next.add(index);
-      return next;
+  /** Picks the implement of a line (one load: barbell, dumbbells...); refinements it does not fit are dropped. */
+  pickImplement(index: number, implement: string): void {
+    const facts = this.factsOf(index);
+    if (!facts) return;
+    const row = this.form.controls.rows.at(index);
+    const r = row.getRawValue();
+    const loads = facts.reference?.techniqueLoads ?? {};
+    row.patchValue({
+      equipment: [implement, ...r.equipment.filter(e => !isLoad(facts.reference, e))],
+      techniques: r.techniques.filter(t => !loads[t] || loads[t].includes(implement))
     });
   }
 
@@ -527,8 +561,15 @@ export class WodEditorComponent implements OnInit {
   toggleVariant(index: number, field: VariantField, value: string): void {
     const control = this.form.controls.rows.at(index).controls[field];
     const reference = this.referenceData();
-    control.setValue(toggleVariant(control.value, value,
-      field === 'techniques' ? reference?.exclusiveTechniqueSets : null));
+    if (field === 'equipment') {
+      // One apparatus and one machine at most: another one of the same role replaces it (accessories add up)
+      const slots = reference?.equipmentSlots ?? {};
+      const slot = slots[value];
+      const others = slot && slot !== 'ACCESSORY' ? control.value.filter(e => e !== value && slots[e] === slot) : [];
+      control.setValue(toggleVariant(control.value.filter(e => !others.includes(e)), value, null));
+      return;
+    }
+    control.setValue(toggleVariant(control.value, value, reference?.exclusiveTechniqueSets));
   }
 
   onSubmit(): void {
@@ -543,6 +584,21 @@ export class WodEditorComponent implements OnInit {
   }
 
   // --- HELPERS ---
+  /** Whether the format takes a structure field (its profile; the former rules while the profiles load). */
+  has(field: FormatField): boolean {
+    const profile = this.profile();
+    if (profile) return allows(profile, field);
+    const category = this.category();
+    const structure = this.structure();
+    switch (field) {
+      case 'ROUNDS': return category === 'FOR_TIME' && structure === 'ROUNDS' || structure === 'MAX_REPS';
+      case 'EMOM_ROUNDS': return category === 'EMOM' && structure !== 'DEATH_BY' || category === 'TABATA';
+      case 'WORK': return category === 'TABATA' || structure === 'INTERVALS';
+      case 'REST': return category === 'TABATA' || structure === 'INTERVALS' || category === 'FOR_TIME' && structure === 'ROUNDS';
+      default: return true;
+    }
+  }
+
   /** Heading before a line opening a part of the WOD (buy-in, the rounds, cash-out), when it has parts. */
   segmentHeading(index: number): WodSegment | null {
     if (!this.withSegments()) return null;
@@ -554,7 +610,6 @@ export class WodEditorComponent implements OnInit {
   /** Keeps the unfolded measures and variants on their line when lines move from `index` on. */
   private shiftRowState(index: number, delta: number): void {
     const shift = (i: number) => (i >= index ? i + delta : i);
-    this.expanded.update(s => new Set([...s].filter(i => delta > 0 || i !== index).map(shift)));
     this.variantsOpen.update(s => new Set([...s]
       .filter(key => delta > 0 || Number(key.split(':')[0]) !== index)
       .map(key => {
@@ -572,33 +627,77 @@ export class WodEditorComponent implements OnInit {
     return this.measureOfRow(index) === 'REPS' && !this.sharedReps() && (this.profile()?.lineReps ?? 'LINE') === 'LINE';
   }
 
-  /** Extra measures shown on a row: the usual ones of its movement, those filled, or all when unfolded. */
+  /**
+   * Extra measures shown on a row (lot E, 5 ter, from the movement's sheet): the load when the line holds an
+   * implement, a weighted variant, a carry or a sled, the height when the movement has a box or a target; a value
+   * already written stays shown.
+   */
   extrasOf(index: number): Extra[] {
     const row = this.form.controls.rows.at(index).getRawValue();
-    if (this.expanded().has(index)) return ALL_EXTRAS.filter(m => m !== 'LOAD' || this.allowsLoad());
-    const movement = this.movements().find(m => m.id === row.movementId);
-    const filled: Extra[] = [];
-    if (row.weight != null || row.weightFemale != null) filled.push('LOAD');
-    if (row.height != null || row.heightFemale != null) filled.push('HEIGHT');
-    const shown = new Set([...defaultExtras(movement?.category, movement?.name), ...filled]);
+    const facts = this.factsOf(index);
+    const shown = new Set<Extra>();
+    if (row.weight != null || row.weightFemale != null) shown.add('LOAD');
+    if (row.height != null || row.heightFemale != null) shown.add('HEIGHT');
+    if (facts) {
+      const category = facts.detail.category;
+      if (takesLoad(facts) && (implementOfLine(facts, row.equipment, row.techniques) != null
+        || row.techniques.includes('WEIGHTED') || category === 'CARRY' || category === 'SLED')) shown.add('LOAD');
+      if (facts.detail.heightKind) shown.add('HEIGHT');
+    }
     return ALL_EXTRAS.filter(m => shown.has(m) && (m !== 'LOAD' || this.allowsLoad()));
+  }
+
+  /** The row's movement covers ground (distance per rep). */
+  advancingOf(index: number): boolean {
+    return this.factsOf(index)?.detail.advancing ?? false;
+  }
+
+  /** The row's movement may carry a load (bodyweight multiple). */
+  loadableOf(index: number): boolean {
+    return takesLoad(this.factsOf(index));
+  }
+
+  /** Unbroken: a set of reps outside a strength piece (never a distance, calories or a time). */
+  unbrokenShown(index: number): boolean {
+    return this.category() !== 'FOR_LOAD' && ['REPS', 'MAX'].includes(this.measureOfRow(index));
+  }
+
+  /** "Max" as an option: a max of calories or distance (max reps is the measure itself). */
+  maxShown(index: number): boolean {
+    return ['CALORIES', 'DISTANCE'].includes(this.measureOfRow(index));
+  }
+
+  /** Quantities a row may use: the format's, those its movement takes, the usual one first. */
+  measureChoicesOf(index: number): Measure[] {
+    return lineMeasures(this.measureChoices(), this.factsOf(index));
+  }
+
+  /** Implements a row may hold, when there is a choice (Thruster: barbell, dumbbells, kettlebells). */
+  implementsOf(index: number): string[] {
+    const facts = this.factsOf(index);
+    if (!facts) return [];
+    const choices = implementChoices(facts, this.form.controls.rows.at(index).controls.techniques.value);
+    return choices.length > 1 ? choices : [];
+  }
+
+  /** The implement a row holds: written, else implied. */
+  implementOf(index: number): string | null {
+    const facts = this.factsOf(index);
+    const r = this.form.controls.rows.at(index).getRawValue();
+    return facts ? implementOfLine(facts, r.equipment, r.techniques) : null;
   }
 
   /** Standard weights of the row's kettlebell or dumbbell in the user's unit, or null for a free load. */
   loadChoices(index: number): number[] | null {
     const row = this.form.controls.rows.at(index).getRawValue();
-    const movement = this.movements().find(m => m.id === row.movementId);
-    const allowed = row.movementId == null ? null : this.details()[row.movementId]?.equipment;
-    const presets = loadPresets(implementOf(row.equipment, allowed, movement?.name), row.weightUnit === 'KG', this.sizes());
+    const presets = loadPresets(sized(this.implementOf(index)), row.weightUnit === 'KG', this.sizes());
     return presets && withCurrent(presets, row.weight, row.weightFemale);
   }
 
   /** Real sizes of the row's implement for its Scaled line (same unit as the line). */
   scaledLoadChoices(index: number): number[] | null {
     const row = this.form.controls.rows.at(index).getRawValue();
-    const allowed = row.movementId == null ? null : this.details()[row.movementId]?.equipment;
-    const movement = this.movements().find(m => m.id === row.movementId);
-    return loadPresets(implementOf(row.equipment, allowed, movement?.name), row.weightUnit === 'KG', this.sizes());
+    return loadPresets(sized(this.implementOf(index)), row.weightUnit === 'KG', this.sizes());
   }
 
   /** "kg" or "lb": the unit of the row's load. */
@@ -638,8 +737,7 @@ export class WodEditorComponent implements OnInit {
   /** The three box heights (20/24/30 in, 51/61/76 cm) for a movement on a box, or null for a free height. */
   heightChoices(index: number): number[] | null {
     const row = this.form.controls.rows.at(index).getRawValue();
-    const movement = this.movements().find(m => m.id === row.movementId);
-    if (!onBox(row.equipment, movement?.name)) return null;
+    if (this.factsOf(index)?.detail.heightKind !== 'BOX') return null;
     const sizes = this.sizes();
     if (!sizes) return null;
     return withCurrent(row.heightUnit === 'INCHES' ? sizes.boxIn : sizes.boxCm, row.height, row.heightFemale);
@@ -651,15 +749,21 @@ export class WodEditorComponent implements OnInit {
     return [...(line.techniques ?? []), ...(line.componentTechniques ?? []).map(c => `${c.componentOrder}:${c.technique}`)];
   }
 
+  /**
+   * What a row may add besides its name (lot E, 5 ter): apparatus and accessories (the implement has its own
+   * choice), refinements that fit its implement (the name's identity is changed in the list).
+   */
   variantsOf(index: number, field: VariantField): string[] {
-    const id = this.form.controls.rows.at(index).controls.movementId.value;
-    const detail = id == null ? null : this.details()[id];
-    return detail ? [...detail[field]].sort() : [];
+    const facts = this.factsOf(index);
+    if (!facts) return [];
+    return field === 'equipment' ? gearChoices(facts) : techniqueChoices(facts, this.implementOf(index));
   }
 
-  /** "Rings, Bar" for the picked values, or the name of the choice ("Equipment"). */
+  /** "Box, Paused" for the values added, or the name of the choice ("Equipment"). */
   variantLabel(index: number, field: VariantField): string {
+    const offered = this.variantsOf(index, field);
     const picked = this.form.controls.rows.at(index).controls[field].value
+      .filter(v => offered.includes(v))
       .map(v => this.translate.instant(this.variantKey(field, v)));
     return picked.join(', ') || this.translate.instant(field === 'equipment' ? 'WOD.QUICK.EQUIPMENT' : 'WOD.QUICK.TECHNIQUE');
   }
@@ -698,7 +802,6 @@ export class WodEditorComponent implements OnInit {
     const row = rows.at(index);
     rows.removeAt(index, {emitEvent: false});
     rows.insert(target, row);
-    this.expanded.set(new Set());
     this.variantsOpen.set(new Set());
   }
 
@@ -817,7 +920,8 @@ export class WodEditorComponent implements OnInit {
         movementId: r.movementId as number,
         orderIndex: i + 1,
         repsScheme,
-        sets: sets ? sets.sets : undefined,
+        // The WOD's sets ("5x5"), else the line's own (an accessory "3 x 30 s" hold)
+        sets: sets ? sets.sets : r.kept.sets ?? undefined,
         distance: measure === 'DISTANCE' ? r.distance ?? undefined : undefined,
         distanceUnit: measure === 'DISTANCE' && r.distance != null ? r.distanceUnit : undefined,
         calories: measure === 'CALORIES' ? r.calories ?? undefined : undefined,
@@ -850,9 +954,6 @@ export class WodEditorComponent implements OnInit {
     const vest = this.withVest() && (v.carriedLoad != null || v.carriedLoadFemale != null);
     const text = (value: string) => value.trim() || undefined;
     const repMax = category === 'FOR_LOAD' && structure === 'MAX' ? /^\s*(\d+)\s*RM\s*$/i.exec(v.sets)?.[1] : undefined;
-    const emom = category === 'EMOM';
-    const tabata = category === 'TABATA';
-    const intervals = emom && structure === 'INTERVALS';
     const rules = wodRulesRequest(this.keptRules, this.form.controls.team, this.form.controls.scaledFormat,
       this.withScaled(), this.form.controls.advanced);
     rules.ladderEnd = startStep && structure !== 'DEATH_BY' ? v.ladderEnd : null;
@@ -873,15 +974,15 @@ export class WodEditorComponent implements OnInit {
       tiebreakFr: text(v.tiebreakFr),
       tiebreakEn: text(v.tiebreakEn),
       repMax: repMax ? Number(repMax) : this.kept.repMax ?? null,
-      timeCapSeconds: timed(category, structure) ? minutes : undefined,
+      timeCapSeconds: this.timed() ? minutes : undefined,
       repsPerRound: category === 'AMRAP' && structure === 'ROUNDS' && v.scoreType === 'REPS'
         ? this.repsPerRound(v.rows) : undefined,
-      rounds: structure === 'ROUNDS' && category === 'FOR_TIME' || structure === 'MAX_REPS' ? v.rounds : null,
-      emomRounds: (emom && structure !== 'DEATH_BY') || tabata ? v.rounds ?? undefined : undefined,
+      rounds: this.has('ROUNDS') ? v.rounds : null,
+      emomRounds: this.has('EMOM_ROUNDS') ? v.rounds ?? undefined : undefined,
       emomInterval: structure === 'EVERY_MINUTE' || structure === 'DEATH_BY' ? 60
         : structure === 'EVERY_X' && v.everyMinutes ? Math.round(v.everyMinutes * 60) : undefined,
-      workSeconds: tabata || intervals ? v.workSeconds : null,
-      restSeconds: tabata || intervals || (category === 'FOR_TIME' && structure === 'ROUNDS') ? v.restSeconds : null,
+      workSeconds: this.has('WORK') ? v.workSeconds : null,
+      restSeconds: this.has('REST') ? v.restSeconds : null,
       ladderStart: startStep ? v.ladderStart : null,
       ladderStep: startStep ? v.ladderStep : null,
       repScheme: values ? values.join('-') : withSets(category) ? v.sets.trim() || undefined : undefined,
@@ -1057,7 +1158,7 @@ export class WodEditorComponent implements OnInit {
         distanceUnit: wm.distanceUnit ?? undefined,
         positionValues: wm.positionValues ?? [],
         kept: {length: wm.length, lengthUnit: wm.lengthUnit, durationDisplayUnit: wm.durationDisplayUnit,
-          notesEn: wm.notesEn, notesFr: wm.notesFr, complexGroup: wm.complexGroup}
+          notesEn: wm.notesEn, notesFr: wm.notesFr, complexGroup: wm.complexGroup, sets: wm.sets}
       }, wm.scaled, wm));
       this.loadDetail(wm.movement.id);
     });
@@ -1100,6 +1201,18 @@ export class WodEditorComponent implements OnInit {
     });
   }
 
+  /** The movement sheet of a row and the usual name it reads under, once loaded. */
+  private factsOf(index: number): LineFacts | null {
+    const r = this.form.controls.rows.at(index).getRawValue();
+    const detail = r.movementId == null ? null : this.details()[r.movementId];
+    if (!detail) return null;
+    const option = usualNameOf(this.usualNames(), r.movementId, this.lineTechniques(r), r.equipment);
+    const usual = option
+      ? detail.usualNames?.find(u => u.nameEn === option.nameEn) ?? {techniques: option.techniques, equipment: option.equipment}
+      : null;
+    return {detail, usual, reference: this.referenceData()};
+  }
+
   private loadDetail(id: number, then?: (detail: MovementResponse) => void): void {
     const known = this.details()[id];
     if (known) {
@@ -1110,5 +1223,15 @@ export class WodEditorComponent implements OnInit {
       this.details.update(d => ({...d, [id]: detail}));
       then?.(detail);
     });
+  }
+}
+
+/** The implement whose real sizes are offered (D155), or null for a free load. */
+function sized(equipment: string | null): Implement | null {
+  switch (equipment) {
+    case 'KETTLEBELL': return 'KETTLEBELL';
+    case 'DUMBBELL': return 'DUMBBELL';
+    case 'MEDICINE_BALL': return 'MEDBALL';
+    default: return null;
   }
 }

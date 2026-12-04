@@ -44,78 +44,42 @@
 
   <!-- Structure of the sub-category -->
   <div class="flex flex-wrap items-end gap-3">
-    @switch (format()) {
-      @case ('FOR_TIME:ROUNDS') {
-        <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.ROUNDS' | translate }}</span>
-          <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
-        </label>
-        <label class="flex flex-col gap-1.5 w-36">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.REST_BETWEEN' | translate }}</span>
-          <input type="number" min="0" inputmode="numeric" id="quick-rest" formControlName="restSeconds" hlmInput class="h-11 md:h-10"/>
-        </label>
-      }
-      @case ('AMRAP:MAX_REPS') {
-        <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.ROUNDS' | translate }}</span>
-          <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
-        </label>
-      }
-      @case ('EMOM:EVERY_MINUTE') {
-        <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.MINUTES' | translate }}</span>
-          <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
-        </label>
-      }
-      @case ('EMOM:EVERY_X') {
-        <label class="flex flex-col gap-1.5 w-28">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.EVERY' | translate }}</span>
-          <input type="number" min="0.25" step="0.5" inputmode="decimal" id="emom-every" formControlName="everyMinutes" hlmInput class="h-11 md:h-10"/>
-        </label>
-        <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.ROUNDS' | translate }}</span>
-          <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
-        </label>
-      }
-      @case ('EMOM:INTERVALS') {
-        <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.ROUNDS' | translate }}</span>
-          <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
-        </label>
+    <!-- Only the fields the format's profile takes (Aldebaran refuses the others) -->
+    @if (showRounds()) {
+      <label class="flex flex-col gap-1.5 w-28">
+        <span class="text-sm font-medium">{{ roundsLabel() | translate }}</span>
+        <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
+      </label>
+    }
+    @if (format() === 'EMOM:EVERY_X') {
+      <label class="flex flex-col gap-1.5 w-28">
+        <span class="text-sm font-medium">{{ 'WOD.QUICK.EVERY' | translate }}</span>
+        <input type="number" min="0.25" step="0.5" inputmode="decimal" id="emom-every" formControlName="everyMinutes" hlmInput class="h-11 md:h-10"/>
+      </label>
+    }
+    @if (format() === 'TABATA:CLASSIC') {
+      <p class="text-sm text-muted-foreground">{{ 'WOD.QUICK.TABATA_CLASSIC' | translate }}</p>
+    } @else {
+      @if (has('WORK')) {
         <label class="flex flex-col gap-1.5 w-24">
           <span class="text-sm font-medium">{{ 'WOD.QUICK.WORK' | translate }}</span>
           <input type="number" min="1" inputmode="numeric" id="quick-work" formControlName="workSeconds" hlmInput class="h-11 md:h-10"/>
         </label>
-        <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.REST' | translate }}</span>
+      }
+      @if (has('REST')) {
+        <label class="flex flex-col gap-1.5" [class]="has('WORK') ? 'w-24' : 'w-40'">
+          <span class="text-sm font-medium">{{ (has('WORK') ? 'WOD.QUICK.REST' : category() === 'FOR_LOAD' ? 'WOD.QUICK.REST_BETWEEN_SETS' : 'WOD.QUICK.REST_BETWEEN') | translate }}</span>
           <input type="number" min="0" inputmode="numeric" id="quick-rest" formControlName="restSeconds" hlmInput class="h-11 md:h-10"/>
         </label>
       }
-      @case ('TABATA:CUSTOM') {
-        <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.ROUNDS' | translate }}</span>
-          <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
-        </label>
-        <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.WORK' | translate }}</span>
-          <input type="number" min="1" inputmode="numeric" id="quick-work" formControlName="workSeconds" hlmInput class="h-11 md:h-10"/>
-        </label>
-        <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.REST' | translate }}</span>
-          <input type="number" min="0" inputmode="numeric" id="quick-rest" formControlName="restSeconds" hlmInput class="h-11 md:h-10"/>
-        </label>
-      }
-      @case ('TABATA:CLASSIC') {
-        <p class="text-sm text-muted-foreground">{{ 'WOD.QUICK.TABATA_CLASSIC' | translate }}</p>
-      }
-      @case ('FOR_TIME:LADDER') {
-        <div class="flex rounded-md border p-0.5" role="group" [attr.aria-label]="'WOD.QUICK.LADDER_DIRECTION' | translate">
-          <button type="button" id="ladder-values-mode" class="rounded px-3 h-10 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                  [attr.aria-pressed]="!value().ladderUp" (click)="setLadderUp(false)">{{ 'WOD.QUICK.LADDER_PYRAMID' | translate }}</button>
-          <button type="button" id="ladder-up" class="rounded px-3 h-10 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                  [attr.aria-pressed]="value().ladderUp" (click)="setLadderUp(true)">{{ 'WOD.QUICK.LADDER_UP' | translate }}</button>
-        </div>
-      }
+    }
+    @if (format() === 'FOR_TIME:LADDER') {
+      <div class="flex rounded-md border p-0.5" role="group" [attr.aria-label]="'WOD.QUICK.LADDER_DIRECTION' | translate">
+        <button type="button" id="ladder-values-mode" class="rounded px-3 h-10 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                [attr.aria-pressed]="!value().ladderUp" (click)="setLadderUp(false)">{{ 'WOD.QUICK.LADDER_PYRAMID' | translate }}</button>
+        <button type="button" id="ladder-up" class="rounded px-3 h-10 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                [attr.aria-pressed]="value().ladderUp" (click)="setLadderUp(true)">{{ 'WOD.QUICK.LADDER_UP' | translate }}</button>
+      </div>
     }
     @if (usesValues()) {
       <label class="flex flex-col gap-1.5 flex-1 min-w-40">
@@ -278,11 +242,12 @@
         </div>
 
         <div class="flex flex-wrap items-end gap-2">
-          @if (measureChoices().length > 1) {
+          @let measures = measureChoicesOf(i);
+          @if (measures.length > 1) {
             <label class="flex flex-col gap-1">
               <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.MEASURE' | translate }}</span>
               <select appNativeSelect formControlName="measure" class="measure-select h-10 w-32">
-                @for (m of measureChoices(); track m) {
+                @for (m of measures; track m) {
                   <option [value]="m">{{ 'WOD.QUICK.MEASURES.' + m | translate }}</option>
                 }
               </select>
@@ -386,15 +351,25 @@
           }
         </div>
 
-        <div class="flex flex-wrap items-center gap-3 text-sm">
+        @let implements = implementsOf(i);
+        @if (implements.length > 0) {
+          <!-- One implement per line (lot E, 5 ter): those the movement and its load position take -->
+          <div class="implement-choice flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="'WOD.QUICK.IMPLEMENT' | translate">
+            <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.IMPLEMENT' | translate }}</span>
+            @for (e of implements; track e) {
+              <button type="button" hlmBtn variant="outline" size="xs" class="aria-pressed:border-primary aria-pressed:bg-primary/15"
+                      [attr.data-implement]="e" [attr.aria-pressed]="implementOf(i) === e" (click)="pickImplement(i, e)">
+                {{ 'MOVEMENT.EQUIPMENT.' + e | translate }}
+              </button>
+            }
+          </div>
+        }
+        <div class="flex flex-wrap items-center gap-2 text-sm">
           @for (field of variantFields; track field) {
             @if (variantsOf(i, field).length > 0) {
-              <button type="button" class="variant-toggle text-primary hover:underline" [attr.data-field]="field"
+              <button type="button" hlmBtn variant="outline" size="sm" class="variant-toggle" [attr.data-field]="field"
                       [attr.aria-expanded]="isVariantsOpen(i, field)" (click)="toggleVariants(i, field)">{{ variantLabel(i, field) }} ▾</button>
             }
-          }
-          @if (!expanded().has(i) && extrasOf(i).length < 2) {
-            <button type="button" class="text-muted-foreground hover:underline" (click)="toggleExpanded(i)">+ {{ 'WOD.QUICK.LOAD_HEIGHT' | translate }}</button>
           }
           @if (blockCount() > 0) {
             <select appNativeSelect class="block-select h-8 w-auto text-sm" [formControl]="rulesOf(i).controls.blockIndex"
@@ -424,15 +399,23 @@
         </div>
         @for (field of variantFields; track field) {
           @if (isVariantsOpen(i, field)) {
+            <!-- A full block under the line (lot E, 5 ter) -->
+            <div class="variant-block rounded-md border bg-muted/30 p-3" [attr.data-field]="field">
+            <p class="mb-2 text-xs font-medium text-muted-foreground">
+              {{ (field === 'equipment' ? 'WOD.QUICK.EQUIPMENT_ADDED' : 'WOD.QUICK.TECHNIQUE_ADDED') | translate }}
+            </p>
             <app-variant-picker [allowed]="variantsOf(i, field)" [selected]="row.controls[field].value"
                                 [groups]="field === 'techniques' ? (referenceData()?.techniqueGroups ?? null) : null"
                                 [prefix]="field === 'equipment' ? 'MOVEMENT.EQUIPMENT.' : 'MOVEMENT.TECHNIQUES.'"
                                 [typePrefix]="field === 'techniques' ? 'MOVEMENT.TECHNIQUE_CATEGORIES.' : ''"
                                 (toggled)="toggleVariant(i, field, $event)"/>
+            </div>
           }
         }
         <app-line-options [group]="rulesOf(i)" [team]="teamOn()" [carriedSome]="carriedSome()" [profile]="profile()"
-                          [revision]="revision()"/>
+                          [revision]="revision()" [repsShown]="showReps(i)" [advancing]="advancingOf(i)"
+                          [increments]="incrementsShown()" [unbrokenShown]="unbrokenShown(i)" [maxShown]="maxShown(i)"
+                          [loadable]="loadableOf(i)"/>
       </li>
     }
   </ol>

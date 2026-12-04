@@ -334,7 +334,18 @@ public class MovementService {
         Technique.exclusiveSets().stream()
             .map(set -> set.stream().map(Enum::name).toList())
             .toList();
-    return new MovementReferenceData(categoryGroups, equipmentGroups, techniqueGroups, exclusive);
+    Map<String, String> slots = new LinkedHashMap<>();
+    for (Equipment e : Equipment.values()) {
+      slots.put(e.name(), e.getSlot().name());
+    }
+    Map<String, List<String>> loads = new LinkedHashMap<>();
+    for (Technique t : Technique.values()) {
+      if (!t.loads().isEmpty()) {
+        loads.put(t.name(), t.loads().stream().map(Enum::name).toList());
+      }
+    }
+    return new MovementReferenceData(
+        categoryGroups, equipmentGroups, techniqueGroups, exclusive, slots, loads);
   }
 
   // -------------------------------------------------------------------------
@@ -380,6 +391,11 @@ public class MovementService {
 
   /** Rebuilds the relations of the catalog model from the request, then checks the movement. */
   private void applyCatalogModel(Movement movement, MovementRequest request) {
+    if (request.quantities() != null && !request.quantities().isEmpty()) {
+      movement.setQuantities(new ArrayList<>(new LinkedHashSet<>(request.quantities())));
+    } else if (movement.getId() == null) {
+      movement.setQuantities(new ArrayList<>(CatalogRules.defaultQuantities(movement.getCategory())));
+    }
     for (MovementComponentDto dto : request.components()) {
       movement
           .getComponents()
@@ -431,6 +447,7 @@ public class MovementService {
                   .perSet(dto.perSet())
                   .modality(dto.modality())
                   .patterns(patternSet(dto.patterns()))
+                  .quantities(new ArrayList<>(new LinkedHashSet<>(dto.quantities())))
                   .build());
     }
     CatalogRules.checkMovement(movement);
