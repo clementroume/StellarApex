@@ -4,8 +4,11 @@ import apex.stellar.aldebaran.exception.InvalidWodException;
 import apex.stellar.aldebaran.model.entities.LineRules;
 import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
+import apex.stellar.aldebaran.model.entities.Wod.WodStructure;
+import apex.stellar.aldebaran.model.entities.Wod.WodType;
 import apex.stellar.aldebaran.model.entities.WodBlock;
 import apex.stellar.aldebaran.model.entities.WodMovement;
+import apex.stellar.aldebaran.model.entities.WodMovement.Segment;
 import apex.stellar.aldebaran.model.entities.WodRules;
 import apex.stellar.aldebaran.model.entities.WodTeamGroup;
 import apex.stellar.aldebaran.model.enums.PerformedBy;
@@ -60,6 +63,67 @@ final class WodModelRules {
         lr.setRepsIncrementEveryRounds(null);
       }
     }
+    computeRoundReps(wod, rules);
+  }
+
+  /**
+   * Reps of one AMRAP round, men's and women's (lot E 4.7), so that a score typed as rounds + reps
+   * converts with the athlete's own round. Only regular rounds have one: an AMRAP › Rounds scored in
+   * reps, without blocks, no max line, no reps added along the rounds; any other WOD has none. When
+   * every line of the rounds is a plain number of reps or calories, Aldebaran works the round out
+   * (the women's reps or calories when they differ), whatever the request said; when a line is a
+   * distance or a time, the round counts it as the WOD says (the Open counts a meter rowed or a 5-ft
+   * lunge section as a rep), so the request's values are kept.
+   */
+  static void computeRoundReps(Wod wod, WodRules rules) {
+    if (wod.getWodType() != WodType.AMRAP
+        || wod.getStructure() != WodStructure.ROUNDS
+        || wod.getScoreType() != ScoreType.REPS
+        || !wod.getBlocks().isEmpty()) {
+      wod.setRepsPerRound(null);
+      rules.setRepsPerRoundFemale(null);
+      return;
+    }
+    int menTotal = 0;
+    int womenTotal = 0;
+    boolean any = false;
+    boolean measured = false;
+    for (WodMovement line : wod.getMovements()) {
+      if (line.getSegment() != Segment.MAIN) {
+        continue;
+      }
+      any = true;
+      LineRules lr = line.getRules();
+      Integer reps = plainNumber(line.getRepsScheme());
+      if (lr.isMaxReps() || lr.getRepsIncrement() != null) {
+        // Rounds are not equal
+        wod.setRepsPerRound(null);
+        rules.setRepsPerRoundFemale(null);
+        return;
+      } else if (reps != null) {
+        Integer female = plainNumber(lr.getRepsSchemeFemale());
+        menTotal += reps;
+        womenTotal += female != null ? female : reps;
+      } else if (line.getCalories() != null) {
+        menTotal += line.getCalories();
+        womenTotal +=
+            line.getCaloriesFemale() != null ? line.getCaloriesFemale() : line.getCalories();
+      } else {
+        measured = true;
+      }
+    }
+    if (measured) {
+      // A distance or a time in the round: counted as the WOD says (kept as written)
+      return;
+    }
+    boolean found = any && menTotal > 0;
+    wod.setRepsPerRound(found ? menTotal : null);
+    rules.setRepsPerRoundFemale(
+        found && womenTotal > 0 && womenTotal != menTotal ? womenTotal : null);
+  }
+
+  private static Integer plainNumber(String text) {
+    return text != null && text.trim().matches("\\d{1,6}") ? Integer.valueOf(text.trim()) : null;
   }
 
   /** Without a team, no composition, group, relay or team score; with one, a coherent count. */

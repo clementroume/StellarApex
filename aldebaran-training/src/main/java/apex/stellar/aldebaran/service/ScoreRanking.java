@@ -14,6 +14,9 @@ import org.springframework.data.domain.Sort.Order;
  * the WOD's score type. For TIME, every finished time beats every time-capped score, and capped
  * scores are ranked by the reps completed at the cap. Missing values rank last.
  *
+ * <p>A WOD whose rules say "the longer wins" ({@code higherIsBetter}, a max hold, lot E 7.2) ranks the
+ * longest time first; every other TIME score ranks the shortest first.
+ *
  * <p>The optional tiebreak time only separates equal performances between athletes (compare,
  * leaderboard); a personal record never depends on it.
  */
@@ -28,8 +31,19 @@ public final class ScoreRanking {
    * @return A comparator placing the best score first.
    */
   public static Comparator<Score> bestFirst(ScoreType type) {
+    return bestFirst(type, false);
+  }
+
+  /**
+   * Orders scores of the same WOD, best first.
+   *
+   * @param type The WOD's score type.
+   * @param longerWins Whether the longest time wins (WOD rule {@code higherIsBetter}, TIME only).
+   * @return A comparator placing the best score first.
+   */
+  public static Comparator<Score> bestFirst(ScoreType type, boolean longerWins) {
     return Comparator.<Score>comparingInt(s -> -s.tier())
-        .thenComparing(performanceBestFirst(type));
+        .thenComparing(performanceBestFirst(type, longerWins));
   }
 
   /**
@@ -40,7 +54,18 @@ public final class ScoreRanking {
    * @return A comparator placing the best-ranked score first.
    */
   public static Comparator<Score> rankingFirst(ScoreType type) {
-    return performanceBestFirst(type).thenComparing(ascending(Score::getTiebreakSeconds));
+    return rankingFirst(type, false);
+  }
+
+  /**
+   * Orders scores of different athletes on the same WOD and scaling level, best first.
+   *
+   * @param type The WOD's score type.
+   * @param longerWins Whether the longest time wins (WOD rule {@code higherIsBetter}, TIME only).
+   * @return A comparator placing the best-ranked score first.
+   */
+  public static Comparator<Score> rankingFirst(ScoreType type, boolean longerWins) {
+    return performanceBestFirst(type, longerWins).thenComparing(ascending(Score::getTiebreakSeconds));
   }
 
   /**
@@ -50,10 +75,22 @@ public final class ScoreRanking {
    * @return A comparator placing the best performance first.
    */
   public static Comparator<Score> performanceBestFirst(ScoreType type) {
+    return performanceBestFirst(type, false);
+  }
+
+  /**
+   * Orders scores of the same WOD and scaling level by performance only, best first.
+   *
+   * @param type The WOD's score type.
+   * @param longerWins Whether the longest time wins (WOD rule {@code higherIsBetter}, TIME only).
+   * @return A comparator placing the best performance first.
+   */
+  public static Comparator<Score> performanceBestFirst(ScoreType type, boolean longerWins) {
     return switch (type) {
       case TIME ->
           Comparator.comparing((Score s) -> Boolean.TRUE.equals(s.getTimeCapped()))
-              .thenComparing(ascending(Score::getTimeSeconds))
+              .thenComparing(
+                  longerWins ? descending(Score::getTimeSeconds) : ascending(Score::getTimeSeconds))
               .thenComparing(descending(Score::getReps));
       case ROUNDS -> descending(Score::getRounds);
       case REPS -> descending(Score::getReps);
@@ -72,12 +109,25 @@ public final class ScoreRanking {
    * @return The sort to apply to a scores query.
    */
   public static Sort leaderboardSort(ScoreType type) {
+    return leaderboardSort(type, false);
+  }
+
+  /**
+   * Database sort matching {@link #rankingFirst(ScoreType, boolean)}, for paginated leaderboards.
+   *
+   * @param type The WOD's score type.
+   * @param longerWins Whether the longest time wins (WOD rule {@code higherIsBetter}, TIME only).
+   * @return The sort to apply to a scores query.
+   */
+  public static Sort leaderboardSort(ScoreType type, boolean longerWins) {
     Sort performance =
         switch (type) {
           case TIME ->
               Sort.by(
                   Order.asc("timeCapped"),
-                  Order.asc("timeSeconds").nullsLast(),
+                  longerWins
+                      ? Order.desc("timeSeconds").nullsLast()
+                      : Order.asc("timeSeconds").nullsLast(),
                   Order.desc("reps").nullsLast());
           case ROUNDS -> Sort.by(Order.desc("rounds").nullsLast());
           case REPS -> Sort.by(Order.desc("reps").nullsLast());

@@ -1276,7 +1276,19 @@
       "ATHLETE": "Athlète",
       "ME": "Moi",
       "SUBMIT": "Soumettre à validation",
-      "TEAMMATES": "Coéquipiers (équipes de {{size}})"
+      "TEAMMATES": "Coéquipiers (équipes de {{size}})",
+      "ROUND_TIMES": "Temps de chaque tour",
+      "GROUP_TIMES": "Temps de chaque groupe",
+      "ROUND_N": "Tour {{n}}",
+      "GROUP_N": "Groupe {{n}}",
+      "ADD_ROUND": "Ajouter un tour",
+      "REMOVE_ROUND": "Retirer le dernier tour",
+      "TIMES_TOTAL": "Total : {{time}}",
+      "BLOCK_REACHED": "Palier atteint",
+      "BLOCK_NONE": "– Je saisis mon total de répétitions",
+      "BLOCK_REPS": "Répétitions faites dans ce palier",
+      "MEMBER_VALUES": "Valeur de chaque membre",
+      "WITHOUT_CARRIED_LOAD": "Fait sans la charge portée (gilet, sac)"
     },
     "SCALING": {
       "RX": "Rx",
@@ -1314,7 +1326,9 @@
       "OFFICIAL_HINT": "Les lignes suivent la version Scaled du WOD. Modifier une ligne en fait un Scaled perso, non classé.",
       "RX_PLUS_HINT": "Rx+ : toutes tes lignes sont au moins RX, une est plus dure. Visible dans ton historique, pas classé.",
       "OFFICIAL_MATCH": "Tes lignes suivent la version Scaled officielle : ton score sera classé en Scaled.",
-      "OFFICIAL_MISMATCH": "Tes lignes ne suivent plus la version Scaled officielle : ton score ne sera pas classé."
+      "OFFICIAL_MISMATCH": "Tes lignes ne suivent plus la version Scaled officielle : ton score ne sera pas classé.",
+      "CARRIED_OPTIONAL": "Le WOD la rend facultative : le score garde son niveau.",
+      "CARRIED_SCALED": "Sans elle, le score compte en Scaled."
     },
     "TIEBREAK_SHORT": "TB {{time}}",
     "ENTRY": {

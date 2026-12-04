@@ -137,6 +137,9 @@ anywhere else.
   obstacles (`Category.holdsObstacles`, `CatalogRules.slotOf`, `Spec.obstacles`, `Movement.isLoadable`), the box is
   equipment only (V21 moved the BOX technique), heights need their condition (`HeightKind.condition()`,
   `CatalogRules.heightApplies`: a box on the line, DEFICIT, TO_PLATFORM).
+  Phase 6 (scores): `ScoreRanking` takes `longerWins` (WOD rule `higherIsBetter`, a max hold) in every ordering
+  (records, compare, leaderboards); reps per round, men's and women's, are computed from the lines
+  (`WodModelRules.computeRoundReps`), a woman's rounds + reps convert with the women's round.
   Reference data sends `equipmentSlots` / `techniqueLoads` / `techniqueLoadLimits` / `techniqueExcludedEquipment` /
   `obstacleCategories` / `heightConditions` to Sirius. A catalog removal (V migration) is followed at
   once by a regeneration of the R__ files: a stale R__ re-run after it re-inserts what it deleted.

@@ -45,6 +45,50 @@ class WodModelRulesTest {
   }
 
   @Test
+  @DisplayName("AMRAP rounds: men's and women's reps per round from the lines, none when irregular (lot E 4.7)")
+  void roundReps() {
+    Wod amrap = wod(ScoreType.REPS, null, 2);
+    amrap.setWodType(Wod.WodType.AMRAP);
+    amrap.setStructure(Wod.WodStructure.ROUNDS);
+    amrap.setRepsPerRound(999);
+    WodMovement row = amrap.getMovements().get(0);
+    row.setCalories(15);
+    row.setCaloriesFemale(12);
+    amrap.getMovements().get(1).setRepsScheme("10");
+    WodModelRules.normalizeAndCheck(amrap);
+    assertThat(amrap.getRepsPerRound()).isEqualTo(25);
+    assertThat(amrap.getRules().getRepsPerRoundFemale()).isEqualTo(22);
+
+    // Women's reps on a line
+    amrap.getMovements().get(1).getRules().setRepsSchemeFemale("8");
+    WodModelRules.normalizeAndCheck(amrap);
+    assertThat(amrap.getRules().getRepsPerRoundFemale()).isEqualTo(20);
+
+    // Reps added along the rounds: rounds are no longer equal
+    amrap.getMovements().get(1).getRules().setRepsIncrement(2);
+    WodModelRules.normalizeAndCheck(amrap);
+    assertThat(amrap.getRepsPerRound()).isNull();
+    assertThat(amrap.getRules().getRepsPerRoundFemale()).isNull();
+
+    // A distance in the round: counted as the WOD says (Open 24.2: a meter rowed is a rep), kept as written
+    Wod open = wod(ScoreType.REPS, null, 2);
+    open.setWodType(Wod.WodType.AMRAP);
+    open.setStructure(Wod.WodStructure.ROUNDS);
+    open.getMovements().get(0).setDistance(300.0);
+    open.getMovements().get(1).setRepsScheme("10");
+    open.setRepsPerRound(310);
+    WodModelRules.normalizeAndCheck(open);
+    assertThat(open.getRepsPerRound()).isEqualTo(310);
+
+    // Another format never has one
+    Wod forTime = wod(ScoreType.TIME, null, 1);
+    forTime.getMovements().get(0).setRepsScheme("10");
+    forTime.setRepsPerRound(10);
+    WodModelRules.normalizeAndCheck(forTime);
+    assertThat(forTime.getRepsPerRound()).isNull();
+  }
+
+  @Test
   @DisplayName("Blocks: numbered from 1, contiguous lines, known blocks")
   void blocks() {
     Wod ok = wod(ScoreType.REPS, null, 3);

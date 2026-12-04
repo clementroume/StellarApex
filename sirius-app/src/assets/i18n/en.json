@@ -1276,7 +1276,19 @@
       "ATHLETE": "Athlete",
       "ME": "Me",
       "SUBMIT": "Submit for verification",
-      "TEAMMATES": "Teammates (teams of {{size}})"
+      "TEAMMATES": "Teammates (teams of {{size}})",
+      "ROUND_TIMES": "Time of each round",
+      "GROUP_TIMES": "Time of each group",
+      "ROUND_N": "Round {{n}}",
+      "GROUP_N": "Group {{n}}",
+      "ADD_ROUND": "Add a round",
+      "REMOVE_ROUND": "Remove the last round",
+      "TIMES_TOTAL": "Total: {{time}}",
+      "BLOCK_REACHED": "Block reached",
+      "BLOCK_NONE": "– I type my total reps",
+      "BLOCK_REPS": "Reps done in that block",
+      "MEMBER_VALUES": "Each member's value",
+      "WITHOUT_CARRIED_LOAD": "Done without the carried load (vest, backpack)"
     },
     "SCALING": {
       "RX": "Rx",
@@ -1314,7 +1326,9 @@
       "OFFICIAL_HINT": "The lines follow the WOD's Scaled version. Changing a line makes it your own Scaled, not ranked.",
       "RX_PLUS_HINT": "Rx+: every line at least RX, one harder. In your history, not ranked.",
       "OFFICIAL_MATCH": "Your lines follow the official Scaled version: your score will be ranked in Scaled.",
-      "OFFICIAL_MISMATCH": "Your lines no longer follow the official Scaled version: your score will not be ranked."
+      "OFFICIAL_MISMATCH": "Your lines no longer follow the official Scaled version: your score will not be ranked.",
+      "CARRIED_OPTIONAL": "The WOD makes it optional: the score stays at its level.",
+      "CARRIED_SCALED": "Without it, the score counts as Scaled."
     },
     "TIEBREAK_SHORT": "TB {{time}}",
     "ENTRY": {

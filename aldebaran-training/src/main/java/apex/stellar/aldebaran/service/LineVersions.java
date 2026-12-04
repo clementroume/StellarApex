@@ -2,8 +2,10 @@ package apex.stellar.aldebaran.service;
 
 import apex.stellar.aldebaran.model.entities.Movement;
 import apex.stellar.aldebaran.model.entities.ScoreLine;
+import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.model.entities.WodMovement;
 import apex.stellar.aldebaran.model.entities.WodScaledLine;
+import apex.stellar.aldebaran.model.enums.Division;
 import apex.stellar.aldebaran.model.enums.Unit;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -218,6 +220,27 @@ public final class LineVersions {
    */
   public static @Nullable Integer roundReps(
       @Nullable Integer repsPerRound, List<WodMovement> rxLines, List<ScoreLine> done) {
+    return roundReps(repsPerRound, rxLines, done, false);
+  }
+
+  /**
+   * The reps of one round of a WOD as done by an athlete of a division (lot E 4.7): a woman's round
+   * starts from the WOD's women's reps per round, and her changed lines from the women's reps.
+   *
+   * @param wod The WOD.
+   * @param division The athlete's division, or null.
+   * @param done The score's changed lines.
+   * @return The reps of a round as done, or null when the WOD has none.
+   */
+  public static @Nullable Integer roundReps(
+      Wod wod, @Nullable Division division, List<ScoreLine> done) {
+    boolean women = division == Division.WOMEN && wod.getRules().getRepsPerRoundFemale() != null;
+    Integer base = women ? wod.getRules().getRepsPerRoundFemale() : wod.getRepsPerRound();
+    return roundReps(base, wod.getMovements(), done, women);
+  }
+
+  private static @Nullable Integer roundReps(
+      @Nullable Integer repsPerRound, List<WodMovement> rxLines, List<ScoreLine> done, boolean women) {
     if (repsPerRound == null) {
       return null;
     }
@@ -227,7 +250,8 @@ public final class LineVersions {
       if (line == null || line.getRepsScheme() == null) {
         continue;
       }
-      Integer before = plainNumber(rx.getRepsScheme());
+      Integer female = women ? plainNumber(rx.getRules().getRepsSchemeFemale()) : null;
+      Integer before = female != null ? female : plainNumber(rx.getRepsScheme());
       Integer after = plainNumber(line.getRepsScheme());
       if (before != null && after != null) {
         reps += after - before;

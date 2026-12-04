@@ -88,6 +88,56 @@ describe('ScoreFormComponent', () => {
     }));
   });
 
+  it('should type each round time of a "sum of round times" WOD and send their sum (lot E 7.1)', () => {
+    init('TIME', 'new', {rounds: 3, rules: {scoreMode: 'SUM_OF_ROUND_TIMES'}});
+    fixture.detectChanges();
+    expect(component.roundTimes().length).toBe(3);
+    component.setRoundTime(0, 'minutes', '1');
+    component.setRoundTime(0, 'seconds', '10');
+    component.setRoundTime(1, 'seconds', '55');
+    expect(component.isValueMissing()).toBe(true);
+    component.setRoundTime(2, 'minutes', '2');
+    expect(component.isValueMissing()).toBe(false);
+    component.onSubmit();
+
+    expect(store.save).toHaveBeenCalledWith(expect.objectContaining({
+      roundTimes: [70, 55, 120], timeMinutes: 4, timeSeconds: 5
+    }));
+  });
+
+  it('should send a tiers score as the block reached and its reps, and a WOD done without its vest (lot E 9.4, 7.6)', () => {
+    init('REPS', 'new', {blocks: [{blockIndex: 1}, {blockIndex: 2}], carriedLoad: 9, rules: {carriedLoadOptional: false}});
+    fixture.detectChanges();
+    expect(component.blockChoices()).toEqual([1, 2]);
+    component.form.patchValue({blockReached: 2, reps: 14, withoutCarriedLoad: true});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('SCORE.MESSAGES.CARRIED_SCALED');
+    component.onSubmit();
+
+    expect(store.save).toHaveBeenCalledWith(expect.objectContaining({blockReached: 2, reps: 14, withoutCarriedLoad: true}));
+  });
+
+  it("should type each member's value of a computed team score and send their sum (lot E 9.4)", () => {
+    init('WEIGHT', 'new', {teamSize: 2, gymId: 5, rules: {teamScoreMode: 'SUM_OF_MEMBER_BESTS'}});
+    component.toggleTeammate(9);
+    fixture.detectChanges();
+    expect(component.memberEntry()).toBe(true);
+    component.setMemberValue(2, '100');
+    component.setMemberValue(9, '80');
+    fixture.detectChanges();
+    component.onSubmit();
+
+    expect(store.save).toHaveBeenCalledWith(expect.objectContaining({
+      maxWeight: 180, memberValues: [{userId: 2, value: 100}, {userId: 9, value: 80}]
+    }));
+  });
+
+  it("should convert rounds with the women's reps per round for a woman (lot E 4.7)", () => {
+    TestBed.overrideProvider(AuthService, {useValue: {currentUser: signal({division: 'WOMEN'})}});
+    init('REPS', 'new', {repsPerRound: 25, rules: {repsPerRoundFemale: 22}});
+    expect(component.repsPerRound()).toBe(22);
+  });
+
   it('should send the reps at the cap, without time, when the time cap is reached', () => {
     init('TIME');
     component.form.patchValue({timeCapped: true, minutes: 10});

@@ -359,11 +359,9 @@ public interface ScoreMapper {
     if (s.getWod() == null || s.getWod().getRepsPerRound() == null) {
       return null;
     }
-    if (s.getLines() == null || s.getLines().isEmpty()) {
-      return s.getWod().getRepsPerRound();
-    }
+    // The athlete's own round: a woman's from the women's reps per round (lot E 4.7)
     return LineVersions.roundReps(
-        s.getWod().getRepsPerRound(), s.getWod().getMovements(), s.getLines());
+        s.getWod(), s.getDivision(), s.getLines() == null ? List.of() : s.getLines());
   }
 
   /**

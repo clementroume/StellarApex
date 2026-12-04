@@ -156,10 +156,13 @@
                   <input type="number" min="1" inputmode="numeric" formControlName="attemptsPerLift" hlmInput class="h-10"/>
                 </label>
               </div>
-              <label class="flex items-center gap-2 text-sm cursor-pointer">
-                <input type="checkbox" formControlName="higherIsBetter" class="size-4 accent-(--color-primary)"/>
-                {{ 'WOD.EDITOR.ADVANCED.HIGHER_IS_BETTER' | translate }}
-              </label>
+              <!-- A time score only (a max hold, lot E 7.2): Aldebaran then ranks the longest time first -->
+              @if (mainForm().get('scoreType')?.value === 'TIME') {
+                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                  <input type="checkbox" formControlName="higherIsBetter" class="size-4 accent-(--color-primary)"/>
+                  {{ 'WOD.EDITOR.ADVANCED.HIGHER_IS_BETTER' | translate }}
+                </label>
+              }
             }
           }
         </div>

@@ -1124,6 +1124,10 @@ export class WodEditorComponent implements OnInit {
     const rules = wodRulesRequest(this.keptRules, this.form.controls.team, this.form.controls.scaledFormat,
       this.withScaled(), this.form.controls.advanced);
     rules.ladderEnd = startStep && structure !== 'DEATH_BY' ? v.ladderEnd : null;
+    // "The longer wins" is a rule of a time score only (a max hold, lot E 7.2)
+    rules.higherIsBetter = v.scoreType === 'TIME' && !!rules.higherIsBetter;
+    // Reps per round (men's and women's) are Aldebaran's, worked out from the lines (lot E 4.7); the
+    // stored values travel back unchanged so a WOD counting distance or time keeps its own
     return fitProfile({
       title: v.title.trim() || this.generateTitle(),
       wodType: category,
@@ -1141,9 +1145,8 @@ export class WodEditorComponent implements OnInit {
       tiebreakFr: text(v.tiebreakFr),
       tiebreakEn: text(v.tiebreakEn),
       repMax: repMax ? Number(repMax) : this.kept.repMax ?? null,
+      repsPerRound: this.kept.repsPerRound,
       timeCapSeconds: this.timed() ? minutes : undefined,
-      repsPerRound: category === 'AMRAP' && structure === 'ROUNDS' && v.scoreType === 'REPS'
-        ? this.repsPerRound(v.rows) : undefined,
       rounds: this.has('ROUNDS') ? v.rounds : null,
       emomRounds: this.has('EMOM_ROUNDS') ? v.rounds ?? undefined : undefined,
       emomInterval: structure === 'EVERY_MINUTE' || structure === 'DEATH_BY' ? 60
@@ -1181,20 +1184,6 @@ export class WodEditorComponent implements OnInit {
     for (const row of this.form.controls.rows.controls) {
       if (!choices.includes(row.controls.measure.value)) row.controls.measure.setValue(choices[0]);
     }
-  }
-
-  /** Reps of one AMRAP round when every line of the rounds has a whole number of reps or calories (Cindy: 30). */
-  private repsPerRound(rows: {measure: Measure; reps: string; calories: number | null; segment: WodSegment}[]):
-    number | undefined {
-    const main = rows.filter(r => r.segment === 'MAIN');
-    if (main.length === 0) return undefined;
-    let total = 0;
-    for (const r of main) {
-      if (r.measure === 'REPS' && /^\d+$/.test(r.reps.trim())) total += Number(r.reps.trim());
-      else if (r.measure === 'CALORIES' && r.calories) total += r.calories;
-      else return undefined;
-    }
-    return total > 0 ? total : undefined;
   }
 
   /** "21-15-9", "5 rounds", "3-6-9…", "EMOM 10", "5x5", or nothing (the category name is used). */
@@ -1292,7 +1281,7 @@ export class WodEditorComponent implements OnInit {
     this.keptRules = {...(wod.rules ?? {})};
     this.pendingAutoTitle = wod.title ?? null;
     this.kept = {isPublic: wod.isPublic, competition: wod.competition, gymId: wod.gymId, authorId: wod.authorId,
-      repMax: wod.repMax ?? null};
+      repMax: wod.repMax ?? null, repsPerRound: wod.repsPerRound};
     this.form.setControl('team', teamForm(wod));
     this.form.setControl('scaledFormat', scaledFormatForm(wod));
     this.form.setControl('advanced', advancedForm(wod));

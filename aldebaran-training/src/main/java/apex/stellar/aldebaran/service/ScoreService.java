@@ -559,7 +559,9 @@ public class ScoreService {
       // A free Scaled score (Rx+ included) is never ranked (D141)
       throw new InvalidScoreException("error.score.not.ranked");
     }
-    Comparator<Score> order = ScoreRanking.rankingFirst(score.getWod().getScoreType());
+    Comparator<Score> order =
+        ScoreRanking.rankingFirst(
+            score.getWod().getScoreType(), score.getWod().getRules().isHigherIsBetter());
     // A team counts once (its members share one score), the score's own team excluded
     Long ownTeam = score.getTeam() == null ? null : score.getTeam().getId();
     Map<Long, Score> bestByCompetitor = new HashMap<>();
@@ -611,6 +613,7 @@ public class ScoreService {
       @Nullable Long sessionId,
       Pageable pageable) {
     WodResponse wod = wodService.getWodDetail(wodId);
+    boolean longerWins = wod.rules() != null && Boolean.TRUE.equals(wod.rules().higherIsBetter());
 
     boolean filterGyms = gymIds != null && !gymIds.isEmpty();
     // A JPQL IN clause needs a non-empty collection, even when the filter is off
@@ -626,6 +629,7 @@ public class ScoreService {
       return filteredLeaderboard(
               wodId,
               wod.scoreType(),
+              longerWins,
               scaling,
               new Filters(filterGyms, gyms, verifiedOnly, division, ageGroup, sessionId),
               pageable)
@@ -636,7 +640,7 @@ public class ScoreService {
         PageRequest.of(
             pageable.getPageNumber(),
             pageable.getPageSize(),
-            ScoreRanking.leaderboardSort(wod.scoreType()));
+            ScoreRanking.leaderboardSort(wod.scoreType(), longerWins));
 
     return scoreRepository
         .findLeaderboard(wodId, scaling, sortedPageable)
@@ -649,8 +653,13 @@ public class ScoreService {
    * scores belong to a few gyms (or to a competition WOD of one gym), so the set stays small.
    */
   private Slice<Score> filteredLeaderboard(
-      Long wodId, ScoreType type, ScalingLevel scaling, Filters filters, Pageable pageable) {
-    Comparator<Score> best = ScoreRanking.bestFirst(type);
+      Long wodId,
+      ScoreType type,
+      boolean longerWins,
+      ScalingLevel scaling,
+      Filters filters,
+      Pageable pageable) {
+    Comparator<Score> best = ScoreRanking.bestFirst(type, longerWins);
     Map<Long, Score> bestByAthlete = new HashMap<>();
     long session = filters.sessionId() == null ? ScoreRepository.NO_SESSION : filters.sessionId();
     for (Score score :
@@ -669,7 +678,7 @@ public class ScoreService {
 
     // Same order as ScoreRanking.leaderboardSort: performance, tiebreak, earliest logged, id
     Comparator<Score> ranking =
-        ScoreRanking.rankingFirst(type)
+        ScoreRanking.rankingFirst(type, longerWins)
             .thenComparing(Score::getLoggedAt, Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(Score::getId, Comparator.nullsLast(Comparator.naturalOrder()));
     List<Score> ranked =
@@ -977,7 +986,8 @@ public class ScoreService {
     }
     int extra = score.getReps() != null ? score.getReps() : 0;
     // A round as done: reduced reps make a shorter round (D147)
-    int round = LineVersions.roundReps(wod.getRepsPerRound(), wod.getMovements(), score.getLines());
+    // A woman's round from the women's reps per round (lot E 4.7)
+    int round = LineVersions.roundReps(wod, score.getDivision(), score.getLines());
     score.setReps(score.getRounds() * round + extra);
     score.setRounds(null);
   }
@@ -1000,7 +1010,9 @@ public class ScoreService {
     }
 
     Score bestScore =
-        allScores.stream().min(ScoreRanking.bestFirst(wod.getScoreType())).orElseThrow();
+        allScores.stream()
+            .min(ScoreRanking.bestFirst(wod.getScoreType(), wod.getRules().isHigherIsBetter()))
+            .orElseThrow();
     allScores.forEach(s -> s.setPersonalRecord(s == bestScore));
 
     // Hibernate only issues UPDATEs for rows that actually changed

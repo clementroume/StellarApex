@@ -147,7 +147,7 @@ describe('WodEditorComponent', () => {
     expect(component.buildRequest().movements[0]).toMatchObject({percentOfRm: 85, rmReps: 3});
   });
 
-  it('should pick the measure of each movement, ask reps only where needed, and count the reps of a round', () => {
+  it('should pick the measure of each movement and ask reps only where needed (reps per round from Aldebaran)', () => {
     init();
     component.setCategory('AMRAP');
     component.form.patchValue({minutes: 12});
@@ -162,7 +162,8 @@ describe('WodEditorComponent', () => {
     expect(fixture.nativeElement.querySelectorAll('input[formControlName="reps"]').length).toBe(1);
     expect(component.extrasOf(1)).toEqual(['LOAD', 'HEIGHT']);
     const request = component.buildRequest();
-    expect(request).toMatchObject({wodType: 'AMRAP', structure: 'ROUNDS', scoreType: 'REPS', timeCapSeconds: 720, repsPerRound: 35});
+    expect(request).toMatchObject({wodType: 'AMRAP', structure: 'ROUNDS', scoreType: 'REPS', timeCapSeconds: 720});
+    expect(request.repsPerRound).toBeUndefined();
     expect(request.movements[0]).toMatchObject({calories: 15, repsScheme: undefined});
     expect(request.movements[1]).toMatchObject({repsScheme: '20', heightUnit: 'CENTIMETERS'});
   });

@@ -251,7 +251,7 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   `vest_weight*`), and per WOD movement `segment` = `BUY_IN`, `MAIN` (default) or `BUY_OUT`. A descending
   ladder and strength sets stay in `repScheme`.
 * **WOD model of lot E** (V13, D198): `WodRequest.rules` (`WodRulesDto`, embeddable `WodRules`: blocks repeated,
-  time gained, linked WOD `followsWodId` with start offset and shared cap, score mode, `higherIsBetter` (TIME only),
+  time gained, linked WOD `followsWodId` with start offset and shared cap, score mode, `higherIsBetter` (TIME only; the longest time ranks first, `ScoreRanking`, lot E 7.2),
   women's reps per round and time cap, rest as needed, bar interval, attempts per lift, `partitioned` (lines in any
   order, Murph), carried load type / optional / on all lines, rare rules `standardEn/Fr`, official Scaled format
   (structure, rounds, reps per round, time cap, rep scheme as columns), imposed team composition, team score and
@@ -447,11 +447,14 @@ after checking rights, locks (409) and that each week only swaps its own parts (
   EMOM such as Chelsea, at most `emomRounds`), `REPS` (total reps; every AMRAP, as on
   games.crossfit.com), `WEIGHT` (one load: 1RM, load used for every set), `LOAD` (sum of loads, e.g.
   CrossFit Total), `CALORIES`, `DISTANCE`, `NONE`.
-* AMRAP with a fixed round: the WOD's optional `repsPerRound` (Cindy 30; a calorie, a meter rowed or
-  a 5-ft lunge section counts as a rep, as in the Open) lets clients enter and show the total as
-  rounds + reps. A score sent as `rounds` + `reps` is stored as `rounds * repsPerRound + reps`
-  (400 if the WOD has no fixed round). Ladders, chippers and rounds that differ for men and women
-  (Open 18.1) have none. The former V7 migration converted the former `ROUNDS_REPS` WODs and scores.
+* AMRAP with a fixed round: `repsPerRound` (Cindy 30) and `rules.repsPerRoundFemale` are worked out by Aldebaran
+  on every write (`WodModelRules.computeRoundReps`, lot E 4.7): an AMRAP › Rounds scored in reps, without blocks,
+  no max line, no reps added along the rounds; any other WOD has none. When every line of the rounds is a plain
+  number of reps or calories, Aldebaran works the round out (the women's ones when they differ) whatever the request
+  said; when a line is a distance or a time, the request's values are kept (the Open counts a meter rowed or a lunge
+  section as a rep: 16.1, 17.2, 24.2). They let clients enter
+  and show the total as rounds + reps. A score sent as `rounds` + `reps` is stored as `rounds * round + reps`, the
+  round being the athlete's division's (`LineVersions.roundReps`; 400 if the WOD has no fixed round). The former V7 migration converted the former `ROUNDS_REPS` WODs and scores.
 * WOD model of lot E (V13, D198), applied by `ScoreService.applyWodModel` before the usual checks:
   tiers (`blockReached` + the reps done in it = the total, from the blocks' rounds and lines, a block's
   k-th time taking the lines' position k values; `ScoreModelRules`, 400 when a block's reps are not

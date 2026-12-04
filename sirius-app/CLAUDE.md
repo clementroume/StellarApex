@@ -133,6 +133,9 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   (debounced, nothing saved; send the primitives `timeCapped` / `verificationRequested`) and shown with `levelKey`, `isRanked`, `formatScoreLine` in
   `score.utils.ts`); the leaderboard has a Scaled tab only for a WOD with an official version. WOD forms write the
   official Scaled version with `features/wods/scaled-line` (switch + block per line); the whiteboard switches RX / Scaled.
+  Lot E model in the form (phase 6): one time per round or relay group (`timesMode`, `roundTimes`, the time being their
+  sum), the block reached of a tiers WOD (`blockReached`), "without the carried load", each member's value of a
+  computed team score (`memberValues`); a woman's rounds + reps use `rules.repsPerRoundFemale` (both set by Aldebaran; the editor sends the stored values back, kept only for a round that counts a distance or a time).
   Prescribed loads and box heights are shown from `WodMovementResponse.equivalents` (`UnitService.lineLoadPair`,
   `lineHeightPair`, `lineLoadFor`: box values, never converted here); implement sizes come from
   `WodReferenceData.implementSizes`; the editor keeps each line's unit of origin.

@@ -69,6 +69,16 @@ type LineForm = FormGroup<{
   duration: FormControl<number | null>;
 }>;
 
+/** A time typed by parts (a round or a relay group). */
+type RoundTime = {minutes: number | null; seconds: number | null};
+
+/** Seconds of a time typed by parts, or null while it is empty. */
+function secondsOf(t: RoundTime): number | null {
+  if (t.minutes == null && t.seconds == null) return null;
+  const total = (t.minutes ?? 0) * 60 + (t.seconds ?? 0);
+  return total > 0 ? total : null;
+}
+
 /** Units offered for a distance score (stored in meters by Aldebaran). */
 const DISTANCE_UNITS = ['METERS', 'KILOMETERS', 'MILES'];
 
@@ -126,6 +136,10 @@ export class ScoreFormComponent {
    * and whether they follow the official Scaled version.
    */
   readonly preview = signal<ScoreLevelResponse | null>(null);
+  /** Times typed one by one (lot E 7.1): each round of a "sum of round times" WOD, or each relay group of a team. */
+  readonly roundTimes = signal<RoundTime[]>([]);
+  /** Each member's own value of a computed team score (lot E 9.4), in the user's mass unit, by user id. */
+  readonly memberValues = signal<Record<number, number | null>>({});
 
   readonly form = this.fb.nonNullable.group({
     date: [today()],
@@ -148,6 +162,10 @@ export class ScoreFormComponent {
     userComment: [''],
     // Competition WOD: the athlete submits the score to the judges
     verificationRequested: [false],
+    // WOD with a carried load (Murph's vest): done without it (lot E 7.6)
+    withoutCarriedLoad: [false],
+    // WOD in blocks (tiers): the block reached, the reps then being those done in it (lot E 9.4)
+    blockReached: [null as number | null],
     // The WOD's lines as done
     lines: this.fb.nonNullable.array<LineForm>([]),
     // Strength sets, set by set, each on its line (load in the user's unit)
@@ -227,22 +245,32 @@ export class ScoreFormComponent {
 
   /** Reps of one round as done: reduced reps make a shorter round (D147). */
   readonly repsPerRound = computed(() => {
-    const perRound = this.store.wod()?.repsPerRound ?? null;
+    const perRound = this.baseRoundReps();
     if (!perRound) return null;
+    const women = this.womenRound();
     let reps = perRound;
     for (const line of this.formValue().lines ?? []) {
       if (!line.changed || line.wodMovementId == null) continue;
       const rx = this.wodLines().find(l => l.id === line.wodMovementId);
-      const before = Number(rx?.repsScheme);
+      const prescribed = (women ? rx?.rules?.repsSchemeFemale : null) || rx?.repsScheme;
+      const before = Number(prescribed);
       const after = Number(line.reps);
-      if (Number.isInteger(before) && Number.isInteger(after) && rx?.repsScheme?.trim() && line.reps?.trim()) {
+      if (Number.isInteger(before) && Number.isInteger(after) && prescribed?.trim() && line.reps?.trim()) {
         reps += after - before;
       }
     }
     return reps > 0 ? reps : perRound;
   });
+  /** A woman's round counts the women's reps (Aldebaran's `repsPerRoundFemale`, lot E 4.7). */
+  private readonly womenRound = computed(() =>
+    this.division() === 'WOMEN' && this.store.wod()?.rules?.repsPerRoundFemale != null);
+  /** The WOD's reps per round for the athlete's division. */
+  private readonly baseRoundReps = computed(() => {
+    const wod = this.store.wod();
+    return (this.womenRound() ? wod?.rules?.repsPerRoundFemale : wod?.repsPerRound) ?? null;
+  });
   /** Whether the round as done differs from the WOD's. */
-  readonly roundChanged = computed(() => this.repsPerRound() !== (this.store.wod()?.repsPerRound ?? null));
+  readonly roundChanged = computed(() => this.repsPerRound() !== this.baseRoundReps());
   readonly byRounds = computed(() => !!this.repsPerRound() && this.repsEntry() === 'ROUNDS');
   /** The other way of writing the typed score: "= 312 reps" or "= 10 rounds + 12". */
   readonly conversion = computed(() => {
@@ -307,6 +335,63 @@ export class ScoreFormComponent {
   readonly showTiebreak = computed(() =>
     !!this.tiebreakRule() && (this.scoreType() !== 'TIME' || this.timeCapped()));
 
+  /** A TIME score made of times typed one by one (lot E 7.1): relay groups of a team, or rounds; null otherwise. */
+  readonly timesMode = computed<'GROUPS' | 'ROUNDS' | null>(() => {
+    const wod = this.store.wod();
+    if (wod?.scoreType !== 'TIME') return null;
+    if (wod.teamSize && wod.rules?.teamScoreMode === 'SUM_OF_GROUP_TIMES' && (wod.teamGroups?.length ?? 0) > 0) return 'GROUPS';
+    return wod.rules?.scoreMode === 'SUM_OF_ROUND_TIMES' ? 'ROUNDS' : null;
+  });
+  /** The number of times to type: the WOD's groups or rounds; free (added one by one) when the rounds are not set. */
+  readonly timesCount = computed(() => {
+    const wod = this.store.wod();
+    if (this.timesMode() === 'GROUPS') return wod?.teamGroups?.length ?? 0;
+    return this.timesMode() === 'ROUNDS' ? wod?.rounds ?? null : 0;
+  });
+  /** The time of the score: the sum of the times typed, in seconds (null until every one is typed). */
+  readonly timesTotal = computed(() => {
+    const times = this.roundTimes();
+    if (times.length === 0 || times.some(t => secondsOf(t) == null)) return null;
+    return times.reduce((sum, t) => sum + (secondsOf(t) ?? 0), 0);
+  });
+  readonly timesTotalLabel = computed(() => {
+    const total = this.timesTotal();
+    return total == null ? null : `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+  });
+
+  /** The WOD has a carried load (vest, backpack): the athlete may do it without; Scaled unless optional (lot E 7.6). */
+  readonly carriedLoad = computed(() => this.store.wod()?.carriedLoad != null);
+  readonly carriedLoadOptional = computed(() => !!this.store.wod()?.rules?.carriedLoadOptional);
+
+  /** Blocks of a tiers WOD scored in reps (lot E 9.4): the block reached, then the reps in it. */
+  readonly blockChoices = computed(() => {
+    const wod = this.store.wod();
+    const count = wod?.blocks?.length ?? 0;
+    if (wod?.scoreType !== 'REPS' || count === 0) return [];
+    // Repeated blocks: the athlete may go past the last one (up to a second pass)
+    return Array.from({length: wod.rules?.blocksRepeat ? count * 2 : count}, (_, i) => i + 1);
+  });
+  readonly byBlock = computed(() => this.blockChoices().length > 0 && this.formValue().blockReached != null);
+
+  /** A computed team score (lot E 9.4): each member types their own value, the score being their sum. */
+  readonly memberEntry = computed(() => {
+    const wod = this.store.wod();
+    const mode = wod?.rules?.teamScoreMode;
+    return this.isTeam() && !this.useSets() && (wod?.scoreType === 'WEIGHT' || wod?.scoreType === 'LOAD')
+      && (mode === 'SUM_OF_MEMBER_BESTS' || mode === 'TOTAL_LOAD_LIFTED') && this.teammates().length > 0;
+  });
+  /** The members of the team: the athlete first, then the teammates chosen, with their names. */
+  readonly members = computed(() => {
+    const self = this.formValue().athleteId ?? this.myId();
+    const names = new Map([...this.gymMates(), ...this.athletes()].map(m => [m.id, m.displayName]));
+    return [self, ...this.teammates()].filter((id): id is number => id != null)
+      .map(id => ({id, name: id === this.myId() ? null : names.get(id) ?? null}));
+  });
+  readonly membersTotal = computed(() => {
+    const values = this.members().map(m => this.memberValues()[m.id]);
+    return values.every(v => v != null) ? values.reduce((a, b) => (a ?? 0) + (b ?? 0), 0) : null;
+  });
+
   // --- LIFECYCLE ---
   constructor() {
     // The dialog gives focus back to the button that opened it
@@ -336,6 +421,23 @@ export class ScoreFormComponent {
     effect(() => {
       const gymId = this.teamGymId();
       if (this.isTeam() && gymId != null) untracked(() => this.loadGymMates(gymId));
+    });
+    effect(() => {
+      // One time per group or round (rounds not set: at least one, more added by the athlete)
+      const mode = this.timesMode();
+      const count = this.timesCount();
+      untracked(() => this.roundTimes.update(times => {
+        if (!mode) return [];
+        const size = count ?? Math.max(times.length, 1);
+        return Array.from({length: size}, (_, i) => times[i] ?? {minutes: null, seconds: null});
+      }));
+    });
+    effect(() => {
+      // The sum of the members' values is the score
+      const total = this.membersTotal();
+      if (this.memberEntry() && total != null && total !== untracked(() => this.form.controls.load.value)) {
+        untracked(() => this.form.controls.load.setValue(total));
+      }
     });
     // Rx+ / official version told while the lines change (debounced, the latest answer only)
     toObservable(this.previewRequest).pipe(
@@ -379,6 +481,26 @@ export class ScoreFormComponent {
   }
 
   // --- ACTIONS & EVENTS ---
+  /** One part of a time typed one by one (minutes or seconds). */
+  setRoundTime(index: number, part: 'minutes' | 'seconds', value: string): void {
+    const n = value.trim() === '' ? null : Math.max(0, Math.floor(Number(value)));
+    this.roundTimes.update(times => times.map((t, i) => i === index ? {...t, [part]: Number.isFinite(n) ? n : null} : t));
+  }
+
+  /** Rounds not set by the WOD: the athlete adds or removes the last one. */
+  addRoundTime(): void {
+    this.roundTimes.update(times => [...times, {minutes: null, seconds: null}]);
+  }
+
+  removeRoundTime(): void {
+    this.roundTimes.update(times => times.length > 1 ? times.slice(0, -1) : times);
+  }
+
+  setMemberValue(userId: number, value: string): void {
+    const n = value.trim() === '' ? null : Number(value.replace(',', '.'));
+    this.memberValues.update(values => ({...values, [userId]: n != null && Number.isFinite(n) && n >= 0 ? n : null}));
+  }
+
   /** Chooses the level: the official Scaled version prefills its lines, RX puts every line back. */
   setLevel(level: FormLevel): void {
     this.form.controls.level.setValue(level);
@@ -536,7 +658,8 @@ export class ScoreFormComponent {
     const v = this.form.getRawValue();
     switch (this.scoreType()) {
       case 'TIME':
-        return v.timeCapped ? v.reps == null : !((v.minutes ?? 0) * 60 + (v.seconds ?? 0));
+        if (v.timeCapped) return v.reps == null;
+        return this.timesMode() ? !this.timesTotal() : !((v.minutes ?? 0) * 60 + (v.seconds ?? 0));
       case 'ROUNDS': {
         const max = this.maxRounds();
         return v.rounds == null || (max != null && v.rounds > max);
@@ -545,6 +668,7 @@ export class ScoreFormComponent {
         return this.byRounds() ? v.rounds == null && v.reps == null : v.reps == null;
       case 'WEIGHT':
       case 'LOAD':
+        if (this.memberEntry()) return this.membersTotal() == null;
         return this.useSets() ? this.setsValue() == null : !v.load;
       case 'CALORIES':
         return v.calories == null;
@@ -649,8 +773,14 @@ export class ScoreFormComponent {
       gymId: score.gymId ?? null,
       athleteId: null,
       userComment: score.userComment ?? '',
-      verificationRequested: !!score.verificationRequested
+      verificationRequested: !!score.verificationRequested,
+      withoutCarriedLoad: !!score.withoutCarriedLoad,
+      // A tiers score is stored as total reps: it is corrected as such
+      blockReached: null
     });
+    if (score.roundTimes?.length) {
+      this.roundTimes.set(score.roundTimes.map(t => ({minutes: Math.floor(t / 60), seconds: t % 60})));
+    }
     this.resetLines(this.wodLines());
     this.lineControls().forEach((group, i) => {
       const rx = this.wodLines()[i];
@@ -749,8 +879,18 @@ export class ScoreFormComponent {
       teammateIds: this.isTeam() && this.teammates().length > 0 ? this.teammates() : undefined,
       lines: lines.length ? lines : undefined,
       // Loads of the lines are typed in the user's unit
-      weightUnit: this.unitService.massUnit()
+      weightUnit: this.unitService.massUnit(),
+      withoutCarriedLoad: this.carriedLoad() && v.withoutCarriedLoad,
+      blockReached: type === 'REPS' && this.byBlock() ? v.blockReached : undefined
     };
+    // Times typed one by one: their sum is the time (Aldebaran sums them again); all of them, or none at the cap
+    const times = this.roundTimes().map(secondsOf);
+    if (this.timesMode() && times.length > 0 && times.every(t => t != null)) {
+      request.roundTimes = times as number[];
+    }
+    if (this.memberEntry() && this.membersTotal() != null) {
+      request.memberValues = this.members().map(m => ({userId: m.id, value: this.memberValues()[m.id] as number}));
+    }
     if (this.useSets()) {
       // Aldebaran derives the performance from the sets (best complete set, or the sum of each line's best)
       const sets: ScoreSet[] = v.sets
@@ -760,9 +900,12 @@ export class ScoreFormComponent {
     }
     switch (type) {
       case 'TIME':
-        return capped
-          ? {...request, reps: v.reps ?? undefined}
-          : {...request, timeMinutes: v.minutes ?? 0, timeSeconds: v.seconds ?? 0};
+        if (capped) return {...request, reps: v.reps ?? undefined};
+        if (this.timesMode() && this.timesTotal() != null) {
+          const total = this.timesTotal() as number;
+          return {...request, timeMinutes: Math.floor(total / 60), timeSeconds: total % 60};
+        }
+        return {...request, timeMinutes: v.minutes ?? 0, timeSeconds: v.seconds ?? 0};
       case 'ROUNDS':
         return {...request, rounds: v.rounds ?? undefined};
       case 'REPS':
