@@ -12,6 +12,9 @@ import apex.stellar.aldebaran.model.entities.WodMovement.Segment;
 import apex.stellar.aldebaran.model.entities.WodRules;
 import apex.stellar.aldebaran.model.entities.WodTeamGroup;
 import apex.stellar.aldebaran.model.enums.PerformedBy;
+import apex.stellar.aldebaran.model.enums.RelayHandover;
+import apex.stellar.aldebaran.model.enums.ScoreMode;
+import apex.stellar.aldebaran.model.enums.TeamScoreMode;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -44,6 +47,7 @@ final class WodModelRules {
     if (rules.getTimeGainSeconds() == null) {
       rules.setTimeGainEveryRounds(null);
     }
+    checkScoreOptions(wod, rules);
     if (rules.isHigherIsBetter() && wod.getScoreType() != ScoreType.TIME) {
       throw new InvalidWodException("error.wod.higher.is.better.time");
     }
@@ -124,6 +128,41 @@ final class WodModelRules {
 
   private static Integer plainNumber(String text) {
     return text != null && text.trim().matches("\\d{1,6}") ? Integer.valueOf(text.trim()) : null;
+  }
+
+  /**
+   * Options that only act with a given score or structure are refused elsewhere (lot E 6.1, 6.2,
+   * 7.1, 7.5): the sum of round times ranks a time; a team score summing the members' loads ranks a
+   * load, the sum of the group times a time with relay groups; a relay handing over every round and
+   * a time gained every N rounds need rounds, a time gained at the end of a block needs blocks.
+   */
+  private static void checkScoreOptions(Wod wod, WodRules rules) {
+    ScoreType score = wod.getScoreType();
+    boolean rounds = wod.getRounds() != null || wod.getStructure() == WodStructure.ROUNDS;
+    if (rules.getScoreMode() == ScoreMode.SUM_OF_ROUND_TIMES && score != ScoreType.TIME) {
+      throw new InvalidWodException("error.wod.format.score", rules.getScoreMode());
+    }
+    TeamScoreMode team = rules.getTeamScoreMode();
+    if (wod.getTeamSize() != null && team != null) {
+      boolean fits =
+          team == TeamScoreMode.SUM_OF_GROUP_TIMES
+              ? score == ScoreType.TIME && !wod.getTeamGroups().isEmpty()
+              : score == ScoreType.WEIGHT || score == ScoreType.LOAD;
+      if (!fits) {
+        throw new InvalidWodException("error.wod.format.score", team);
+      }
+    }
+    if (wod.getTeamSize() != null
+        && rules.getRelayHandover() == RelayHandover.EVERY_ROUND
+        && !rounds) {
+      throw new InvalidWodException("error.wod.option.rounds", rules.getRelayHandover());
+    }
+    if (rules.getTimeGainSeconds() != null) {
+      boolean everyRounds = rules.getTimeGainEveryRounds() != null;
+      if (everyRounds ? !rounds : wod.getBlocks().isEmpty()) {
+        throw new InvalidWodException("error.wod.option.rounds", "TIME_GAIN");
+      }
+    }
   }
 
   /** Without a team, no composition, group, relay or team score; with one, a coherent count. */

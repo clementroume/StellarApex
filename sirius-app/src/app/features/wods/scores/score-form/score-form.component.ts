@@ -13,17 +13,19 @@ import {
   ScoreSet
 } from '../../../../api/aldebaran/models/score.model';
 import {WodMovementResponse} from '../../../../api/aldebaran/models/wod.model';
-import {UsualNameOption} from '../../../../api/aldebaran/models/movement.model';
+import {MovementQuantity, UsualNameOption} from '../../../../api/aldebaran/models/movement.model';
 import {UnitService} from '../../../../core/services/unit.service';
 import {AccessService} from '../../../../core/services/access.service';
 import {AuthService} from '../../../../api/antares/services/auth.service';
 import {GymService} from '../../../../api/antares/services/gym.service';
 import {MovementService} from '../../../../api/aldebaran/services/movement.service';
 import {ScoreService} from '../../../../api/aldebaran/services/score.service';
-import {DisplayName} from '../../../../api/antares/models/user.model';
+import {DisplayName, GymAthlete} from '../../../../api/antares/models/user.model';
+import {RouterLink} from '@angular/router';
+import {WodWhiteboardComponent} from '../../wod-whiteboard/wod-whiteboard.component';
 import {WodScoresStore} from '../wod-scores.store';
 import {splitRounds} from '../score.utils';
-import {formatTimeCapShort, localizedText} from '../../wod.utils';
+import {formatDuration, formatTimeCapShort, localizedText} from '../../wod.utils';
 import {boardName} from '../../movement-board-name';
 import {cardioQuantity, countedLines, hasOfficialScaled, setLines, sortedLines} from './score-lines.utils';
 import {HlmSpinner} from '@spartan-ng/helm/spinner';
@@ -81,6 +83,10 @@ function secondsOf(t: RoundTime): number | null {
 
 /** Units offered for a distance score (stored in meters by Aldebaran). */
 const DISTANCE_UNITS = ['METERS', 'KILOMETERS', 'MILES'];
+/** Units of a short distance (a broad jump, a handstand walk), offered when the WOD measures one (lot E 9.6). */
+const SHORT_DISTANCE_UNITS = ['CENTIMETERS', 'INCHES', 'FEET', 'METERS'];
+/** EMOM structures: a ROUNDS score counts the minutes won (lot E 9.3). */
+const EMOM_STRUCTURES = ['EVERY_MINUTE', 'EVERY_X', 'INTERVALS'];
 
 /** Today in the browser's time zone, as Aldebaran expects it (yyyy-MM-dd). */
 function today(): string {
@@ -101,7 +107,7 @@ function today(): string {
   selector: 'app-score-form',
   standalone: true,
   imports: [CdkTrapFocus, HlmTextarea, HlmInput, HlmButton, NativeSelectDirective, HlmSpinner, ReactiveFormsModule, TranslatePipe,
-    NgIconComponent, MovementComboboxComponent, HlmBadge],
+    NgIconComponent, MovementComboboxComponent, HlmBadge, RouterLink, WodWhiteboardComponent],
   templateUrl: './score-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -118,17 +124,20 @@ export class ScoreFormComponent {
   private readonly scoreService = inject(ScoreService);
 
   // --- STATE (SIGNALS & VARIABLES) ---
-  readonly distanceUnits = DISTANCE_UNITS;
   readonly maxDate = today();
   /** How an AMRAP score with a fixed round is typed; both are stored as total reps. */
   readonly repsEntry = signal<'ROUNDS' | 'TOTAL'>('ROUNDS');
   /** Members of the competition WOD's gym, offered to its judge (Antares, SCORE_VERIFY). */
   readonly athletes = signal<DisplayName[]>([]);
+  /** The reps of each independent AMRAP window (The Chief), the score being their sum (lot E). */
+  readonly windowReps = signal<(number | null)[]>([]);
   /** Team WOD: members of the box offered as teammates, and the ones chosen. */
-  readonly gymMates = signal<DisplayName[]>([]);
+  readonly gymMates = signal<GymAthlete[]>([]);
   readonly teammates = signal<number[]>([]);
   /** Usual names of the catalog, to pick the movement done (loaded on the first change of a line). */
   readonly usualNames = signal<UsualNameOption[]>([]);
+  /** The usual name picked on each line, by line index (what the line may be typed in, lot E 9.5). */
+  readonly pickedNames = signal<Record<number, UsualNameOption>>({});
   /** Box tables between cardio machines (D151), to propose a substitution's quantity. */
   private readonly cardio = signal<CardioEquivalent[]>([]);
   /**
@@ -201,7 +210,9 @@ export class ScoreFormComponent {
   });
   /** Set-by-set entry is offered for loads (and NONE, e.g. accessories), under each line or complex. */
   readonly canUseSets = computed(() => SET_SCORE_TYPES.includes(this.scoreType()));
-  readonly setLines = computed(() => setLines(this.store.wod()));
+  /** Lines entered set by set: those taking a load (a run, double-unders or a hold have no "reps + kg", lot E 9.1). */
+  readonly setLines = computed(() => setLines(this.store.wod()).filter(l =>
+    l.weight != null || l.weightFemale != null || l.percentOfRm != null || l.movement.loadable !== false));
   readonly setRows = computed(() => (this.formValue().sets ?? []) as Partial<ScoreSet>[]);
   readonly useSets = computed(() => this.setRows().length > 0);
   /** Performance derived from the sets, as Aldebaran computes it: best set, or the sum of each line's best (D145). */
@@ -228,6 +239,30 @@ export class ScoreFormComponent {
   readonly massUnitLabel = computed(() => this.unitService.massUnit() === 'KG' ? 'kg' : 'lb');
   readonly heightUnitLabel = computed(() => this.unitService.unitSystem() === 'METRIC' ? 'cm' : 'in');
   readonly timeCap = computed(() => formatTimeCapShort(this.store.wod()?.timeCapSeconds));
+  /** Cut-offs of the WOD's lines: missing one stops the WOD there, like a time cap (lot E). */
+  readonly hasCutoff = computed(() => (this.store.wod()?.movements ?? [])
+    .some(l => l.rules?.cutoffSeconds != null || l.rules?.cutoffSecondsFemale != null));
+  /** A TIME score may stop before the end only at a time cap (the WOD's or a block's) or a cut-off (lot E 9.2). */
+  readonly canBeCapped = computed(() => {
+    const wod = this.store.wod();
+    return wod?.timeCapSeconds != null || wod?.rules?.timeCapSecondsFemale != null
+      || (wod?.blocks ?? []).some(b => b.timeCapSeconds != null) || this.hasCutoff();
+  });
+  /** Units of a distance score: short ones when the WOD measures a short distance (cm, in, ft), else long ones. */
+  readonly distanceUnits = computed(() => (this.store.wod()?.movements ?? [])
+    .some(l => SHORT_DISTANCE_UNITS.slice(0, 3).includes(l.distanceUnit ?? '')) ? SHORT_DISTANCE_UNITS : DISTANCE_UNITS);
+  /** What a ROUNDS score counts, by format: EMOM minutes won, the last minute of a Death by, rounds done. */
+  readonly roundsLabel = computed(() => {
+    const structure = this.store.wod()?.structure ?? '';
+    if (structure === 'DEATH_BY') return 'DEATH_BY';
+    return EMOM_STRUCTURES.includes(structure) ? 'EMOM' : 'DONE';
+  });
+  /** The whole WOD, folded at the top of the form (the same whiteboard as the WOD page). */
+  readonly reminderOpen = signal(false);
+  /** A WOD that follows another (18.2a): its score comes after the first one's (Aldebaran refuses it otherwise). */
+  readonly followedMissing = computed(() =>
+    !this.isEdit() && this.formValue().athleteId == null && this.store.wod()?.capabilities?.followedScored === false);
+  readonly followedWodId = computed(() => this.store.wod()?.rules?.followsWodId ?? null);
   /** The athlete's division: the women's loads apply to women (a judge's score: the men's, the athlete corrects). */
   private readonly division = computed(() =>
     this.formValue().athleteId == null ? this.authService.currentUser()?.division ?? null : null);
@@ -363,11 +398,26 @@ export class ScoreFormComponent {
   readonly carriedLoad = computed(() => this.store.wod()?.carriedLoad != null);
   readonly carriedLoadOptional = computed(() => !!this.store.wod()?.rules?.carriedLoadOptional);
 
-  /** Blocks of a tiers WOD scored in reps (lot E 9.4): the block reached, then the reps in it. */
+  /**
+   * Independent AMRAP windows (The Chief, Nukes): an AMRAP whose blocks do not repeat, each round of a block being its
+   * own window; their reps add up (Aldebaran checks their number). A score being corrected shows its total.
+   */
+  readonly windowCount = computed(() => {
+    const wod = this.store.wod();
+    if (this.isEdit() || wod?.wodType !== 'AMRAP' || !wod.blocks?.length || wod.rules?.blocksRepeat) return 0;
+    return wod.blocks.reduce((sum, b) => sum + Math.max(b.rounds ?? 1, 1), 0);
+  });
+  readonly windowsTotal = computed(() => {
+    const reps = this.windowReps();
+    return reps.length > 0 && reps.every(r => r != null) ? reps.reduce((a, b) => (a ?? 0) + (b ?? 0), 0) : null;
+  });
+
+  /** Blocks of a tiers WOD scored in reps or capped (lot E 9.4, 16.2): the block reached, then the reps in it. */
   readonly blockChoices = computed(() => {
     const wod = this.store.wod();
     const count = wod?.blocks?.length ?? 0;
-    if (wod?.scoreType !== 'REPS' || count === 0) return [];
+    const reps = wod?.scoreType === 'REPS' || (wod?.scoreType === 'TIME' && this.timeCapped());
+    if (!reps || count === 0 || this.windowCount() > 0 || wod?.wodType === 'AMRAP' && !wod.rules?.blocksRepeat) return [];
     // Repeated blocks: the athlete may go past the last one (up to a second pass)
     return Array.from({length: wod.rules?.blocksRepeat ? count * 2 : count}, (_, i) => i + 1);
   });
@@ -386,6 +436,20 @@ export class ScoreFormComponent {
     const names = new Map([...this.gymMates(), ...this.athletes()].map(m => [m.id, m.displayName]));
     return [self, ...this.teammates()].filter((id): id is number => id != null)
       .map(id => ({id, name: id === this.myId() ? null : names.get(id) ?? null}));
+  });
+  /**
+   * The team chosen against the WOD's imposed composition (lot E): a warning only, never blocking (a division may be
+   * missing, an odd athlete may mirror a member). Null when it fits or nothing is imposed.
+   */
+  readonly compositionWarning = computed(() => {
+    const wod = this.store.wod();
+    const men = wod?.rules?.teamMen;
+    const women = wod?.rules?.teamWomen;
+    if (!this.isTeam() || men == null || women == null || this.teammates().length === 0) return null;
+    const divisions = new Map(this.gymMates().map(m => [m.id, m.division ?? null]));
+    const team = [this.division(), ...this.teammates().map(id => divisions.get(id) ?? null)];
+    const counted = {men: team.filter(d => d === 'MEN').length, women: team.filter(d => d === 'WOMEN').length};
+    return counted.men > men || counted.women > women ? {men, women, teamMen: counted.men, teamWomen: counted.women} : null;
   });
   readonly membersTotal = computed(() => {
     const values = this.members().map(m => this.memberValues()[m.id]);
@@ -431,6 +495,24 @@ export class ScoreFormComponent {
         const size = count ?? Math.max(times.length, 1);
         return Array.from({length: size}, (_, i) => times[i] ?? {minutes: null, seconds: null});
       }));
+    });
+    effect(() => {
+      // One reps field per independent window
+      const count = this.windowCount();
+      untracked(() => this.windowReps.update(reps => Array.from({length: count}, (_, i) => reps[i] ?? null)));
+    });
+    effect(() => {
+      // Nothing to stop at: never capped
+      if (!this.canBeCapped() && untracked(() => this.form.controls.timeCapped.value)) {
+        untracked(() => this.form.controls.timeCapped.setValue(false));
+      }
+    });
+    effect(() => {
+      // The windows' reps make the total
+      const total = this.windowsTotal();
+      if (total != null && total !== untracked(() => this.form.controls.reps.value)) {
+        untracked(() => this.form.controls.reps.setValue(total));
+      }
     });
     effect(() => {
       // The sum of the members' values is the score
@@ -496,6 +578,11 @@ export class ScoreFormComponent {
     this.roundTimes.update(times => times.length > 1 ? times.slice(0, -1) : times);
   }
 
+  setWindowReps(index: number, value: string): void {
+    const n = value.trim() === '' ? null : Math.floor(Number(value));
+    this.windowReps.update(reps => reps.map((r, i) => i === index ? (Number.isFinite(n) && n != null && n >= 0 ? n : null) : r));
+  }
+
   setMemberValue(userId: number, value: string): void {
     const n = value.trim() === '' ? null : Number(value.replace(',', '.'));
     this.memberValues.update(values => ({...values, [userId]: n != null && Number.isFinite(n) && n >= 0 ? n : null}));
@@ -529,6 +616,11 @@ export class ScoreFormComponent {
 
   /** Back to the prescription for one line. */
   restoreLine(index: number): void {
+    this.pickedNames.update(names => {
+      const rest = {...names};
+      delete rest[index];
+      return rest;
+    });
     this.resetLine(this.lineControls()[index], this.wodLines()[index]);
   }
 
@@ -538,6 +630,7 @@ export class ScoreFormComponent {
     const group = this.lineControls()[index];
     const rx = this.wodLines()[index];
     group.patchValue({movementId: option.movementId, equipment: [...option.equipment], techniques: [...option.techniques]});
+    this.pickedNames.update(names => ({...names, [index]: option}));
     const quantity = cardioQuantity(rx,
       {movementName: rx.movement.name, usualName: rx.display?.usualNameEn},
       {movementName: option.movementName, usualName: option.nameEn},
@@ -591,7 +684,7 @@ export class ScoreFormComponent {
 
   onSubmit(): void {
     const wod = this.store.wod();
-    if (!wod || this.isValueMissing() || this.store.isSaving()) return;
+    if (!wod || this.isValueMissing() || this.followedMissing() || this.store.isSaving()) return;
     this.store.save(this.buildRequest(wod.id));
   }
 
@@ -611,6 +704,30 @@ export class ScoreFormComponent {
       .filter(r => r.wodMovementId === line.id && r.completed !== false && (r.reps ?? 0) > 0 && r.weight != null)
       .map(r => r.weight as number);
     return loads.length ? Math.max(...loads) : null;
+  }
+
+  /**
+   * What a changed line may be typed in (lot E 9.5), from the movement done when one was picked, else the line's
+   * movement: reps unless the movement is counted otherwise, a load when the line had one or the movement takes
+   * one, the distance, calories and time the movement or the line counts in.
+   */
+  lineFields(index: number, line: WodMovementResponse): {reps: boolean; load: boolean; distance: boolean; calories: boolean; duration: boolean} {
+    const picked = this.pickedNames()[index];
+    const quantities = picked?.quantities?.length ? picked.quantities : line.movement.quantities ?? [];
+    const has = (q: MovementQuantity) => quantities.includes(q);
+    const known = quantities.length > 0;
+    return {
+      reps: !known || has('REPS') || !!line.repsScheme?.trim(),
+      load: line.weight != null || line.weightFemale != null || !!(picked ? picked.loadable : line.movement.loadable),
+      distance: line.distance != null || has('DISTANCE'),
+      calories: line.calories != null || line.caloriesFemale != null || has('CALORIES'),
+      duration: line.durationSeconds != null || has('TIME')
+    };
+  }
+
+  /** Unit label of a line's distance as typed: the line's own (m when none). */
+  distanceLabelOf(line: WodMovementResponse): string {
+    return this.translate.instant('WOD.UNITS.' + (line.distanceUnit ?? 'METERS'));
   }
 
   /** Unit label of a line's height as typed: cm / in, or the line's own unit (ft, m). */
@@ -633,11 +750,18 @@ export class ScoreFormComponent {
     const load = this.unitService.lineLoadPair(line, division);
     const height = this.unitService.lineHeightPair(line, division);
     const calories = [line.calories, line.caloriesFemale].filter(v => v != null).join('/');
+    // Men's / women's reps, sets, duration, % of RM and bodyweight ratio too (lot E 9.7)
+    const reps = [line.repsScheme?.replace(/^max\b/i, 'Max'), line.rules?.repsSchemeFemale].filter(Boolean).join('/');
+    const ratio = [line.rules?.bodyweightRatio, line.rules?.bodyweightRatioFemale].filter(v => v != null).join('/');
     return [
-      line.repsScheme?.replace(/^max\b/i, 'Max') ?? '',
+      line.sets && line.sets > 1 ? `${line.sets} ×` : '',
+      reps,
       calories ? `${calories} cal` : '',
       this.unitService.formatDistance(line.distance, null, line.distanceUnit),
+      line.durationSeconds ? formatDuration(line.durationSeconds) : '',
       load ? `${load.values.join('/')} ${load.unit}` : '',
+      line.percentOfRm ? `${line.percentOfRm} %` : '',
+      ratio ? `${ratio} × BW` : '',
       height ? `${height.values.join('/')} ${height.unit}` : ''
     ].filter(Boolean).join(' · ');
   }
@@ -665,6 +789,7 @@ export class ScoreFormComponent {
         return v.rounds == null || (max != null && v.rounds > max);
       }
       case 'REPS':
+        if (this.windowCount() > 0) return this.windowsTotal() == null;
         return this.byRounds() ? v.rounds == null && v.reps == null : v.reps == null;
       case 'WEIGHT':
       case 'LOAD':
@@ -766,7 +891,7 @@ export class ScoreFormComponent {
       reps: split ? split.reps : score.reps ?? null,
       load: load != null ? this.unitService.convertScoreLoad(load, score.weightUnit) : null,
       distance: score.totalDistance ?? null,
-      distanceUnit: score.distanceUnit && DISTANCE_UNITS.includes(score.distanceUnit) ? score.distanceUnit : 'METERS',
+      distanceUnit: score.distanceUnit && this.distanceUnits().includes(score.distanceUnit) ? score.distanceUnit : 'METERS',
       calories: score.totalCalories ?? null,
       tiebreakMinutes: score.tiebreakSeconds ? Math.floor(score.tiebreakSeconds / 60) : null,
       tiebreakSeconds: score.tiebreakSeconds ? score.tiebreakSeconds % 60 : null,
@@ -881,12 +1006,15 @@ export class ScoreFormComponent {
       // Loads of the lines are typed in the user's unit
       weightUnit: this.unitService.massUnit(),
       withoutCarriedLoad: this.carriedLoad() && v.withoutCarriedLoad,
-      blockReached: type === 'REPS' && this.byBlock() ? v.blockReached : undefined
+      blockReached: (type === 'REPS' || capped) && this.byBlock() ? v.blockReached : undefined
     };
     // Times typed one by one: their sum is the time (Aldebaran sums them again); all of them, or none at the cap
     const times = this.roundTimes().map(secondsOf);
     if (this.timesMode() && times.length > 0 && times.every(t => t != null)) {
       request.roundTimes = times as number[];
+    }
+    if (type === 'REPS' && this.windowCount() > 0 && this.windowsTotal() != null) {
+      request.windowReps = this.windowReps() as number[];
     }
     if (this.memberEntry() && this.membersTotal() != null) {
       request.memberValues = this.members().map(m => ({userId: m.id, value: this.memberValues()[m.id] as number}));

@@ -140,6 +140,10 @@ anywhere else.
   Phase 6 (scores): `ScoreRanking` takes `longerWins` (WOD rule `higherIsBetter`, a max hold) in every ordering
   (records, compare, leaderboards); reps per round, men's and women's, are computed from the lines
   (`WodModelRules.computeRoundReps`), a woman's rounds + reps convert with the women's round.
+  Phase 7 (score entry): score options refused where they cannot act (`WodModelRules.checkScoreOptions`), a capped
+  score needs a cap or a cut-off and AMRAP blocks that do not repeat are independent windows (`ScoreModelRules`
+  `canBeCapped` / `windows`, `ScoreRequest.windowReps`), `WodCapabilities.followedScored` / `followingWodId` (18.2a),
+  usual names carry `quantities` / `loadable` (a cached DTO: clear the Redis usual-names cache after changing it).
   Reference data sends `equipmentSlots` / `techniqueLoads` / `techniqueLoadLimits` / `techniqueExcludedEquipment` /
   `obstacleCategories` / `heightConditions` to Sirius. A catalog removal (V migration) is followed at
   once by a regeneration of the R__ files: a stale R__ re-run after it re-inserts what it deleted.

@@ -77,6 +77,43 @@ final class ScoreModelRules {
   }
 
   /**
+   * Whether the WOD's blocks are independent AMRAP windows (The Chief, Nukes): an AMRAP whose blocks
+   * do not repeat, every round of a block being its own window. Their reps add up; the blocks of any
+   * other WOD are tiers (a block reached).
+   *
+   * @param wod The WOD.
+   * @return The number of windows, or 0 when the WOD has none.
+   */
+  static int windows(Wod wod) {
+    if (wod.getWodType() != Wod.WodType.AMRAP
+        || wod.getBlocks().isEmpty()
+        || wod.getRules().isBlocksRepeat()) {
+      return 0;
+    }
+    return wod.getBlocks().stream()
+        .mapToInt(b -> b.getRounds() == null ? 1 : Math.max(b.getRounds(), 1))
+        .sum();
+  }
+
+  /**
+   * Whether a score of the WOD may stop before the end: a time cap (the WOD's, the women's or a
+   * block's) or a line's cut-off (the WOD then stops there, lot E).
+   *
+   * @param wod The WOD.
+   * @return True when the WOD can be capped.
+   */
+  static boolean canBeCapped(Wod wod) {
+    return wod.getTimeCapSeconds() != null
+        || wod.getRules().getTimeCapSecondsFemale() != null
+        || wod.getBlocks().stream().anyMatch(b -> b.getTimeCapSeconds() != null)
+        || wod.getMovements().stream()
+            .anyMatch(
+                l ->
+                    l.getRules().getCutoffSeconds() != null
+                        || l.getRules().getCutoffSecondsFemale() != null);
+  }
+
+  /**
    * Sum of round (or relay group) times.
    *
    * @param seconds The times.

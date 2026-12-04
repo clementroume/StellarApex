@@ -1,6 +1,6 @@
 import {WodRequest} from '../../../api/aldebaran/models/wod.model';
 import {PROFILES} from './format-profiles.testing';
-import {fitProfile, measuresOf, profileOf} from './format-profile';
+import {fitProfile, measuresOf, profileOf, scoreOptions} from './format-profile';
 import {MEASURES} from './wod-editor.utils';
 
 const request = (patch: Partial<WodRequest>): WodRequest => ({
@@ -48,5 +48,24 @@ describe('format profiles', () => {
     const sets = fitProfile(request({wodType: 'FOR_LOAD', structure: 'SETS', scoreType: 'WEIGHT', movements: lines}),
       PROFILES['FOR_LOAD:SETS']);
     expect(sets.movements[0].segment).toBe('MAIN');
+  });
+
+  it('should offer only the score options the WOD takes (lot E 6.1-7.5)', () => {
+    const base = {wodType: 'FOR_TIME', structure: 'CHIPPER', scoreType: 'TIME', rounds: null, blocks: false, groups: false};
+    const chipper = scoreOptions(PROFILES['FOR_TIME:CHIPPER'], base);
+    expect(chipper).toMatchObject({roundTimes: true, longerWins: true, attempts: false, teamScoreModes: [],
+      everyRound: false, timeGain: false, timeGainEveryRounds: false});
+
+    const relay = scoreOptions(PROFILES['FOR_TIME:ROUNDS'], {...base, structure: 'ROUNDS', groups: true});
+    expect(relay).toMatchObject({teamScoreModes: ['SUM_OF_GROUP_TIMES'], everyRound: true, timeGain: true});
+
+    const amrap = scoreOptions(PROFILES['AMRAP:ROUNDS'], {...base, wodType: 'AMRAP', structure: 'ROUNDS', scoreType: 'REPS'});
+    expect(amrap).toMatchObject({roundTimes: false, longerWins: false, teamScoreModes: []});
+
+    const max = scoreOptions(PROFILES['FOR_LOAD:MAX'], {...base, wodType: 'FOR_LOAD', structure: 'MAX', scoreType: 'WEIGHT'});
+    expect(max).toMatchObject({attempts: true, teamScoreModes: ['SUM_OF_MEMBER_BESTS', 'TOTAL_LOAD_LIFTED']});
+
+    // Blocks: a time gained at the end of each block, never every N rounds without rounds
+    expect(scoreOptions(PROFILES['FOR_TIME:CHIPPER'], {...base, blocks: true})).toMatchObject({timeGain: true, timeGainEveryRounds: false});
   });
 });

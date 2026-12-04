@@ -113,6 +113,11 @@
               {{ 'SCORE.ACTIONS.LOG' | translate }}
             </button>
           </div>
+          @if (scoresStore.scores().length > 0 && scoresStore.wod()?.capabilities?.followingWodId; as following) {
+            <!-- Linked WODs (18.2 then 18.2a): the next one, right after this score -->
+            <a id="log-following" hlmBtn variant="outline" size="sm" class="self-start" [routerLink]="['/wods', following]">
+              {{ 'SCORE.ACTIONS.LOG_FOLLOWING' | translate }} ›</a>
+          }
           <app-score-best id="best-score" class="block"></app-score-best>
           <app-score-leaderboard class="block"></app-score-leaderboard>
           @if (scoresStore.scores().length > 0) {

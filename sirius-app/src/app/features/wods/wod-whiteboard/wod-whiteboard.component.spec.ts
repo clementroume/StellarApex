@@ -226,6 +226,16 @@ describe('WodWhiteboardComponent', () => {
     expect(fixture.nativeElement.querySelector('#board-version')).toBeNull();
   });
 
+  it('should write how the WOD is ranked when it is not the usual way (lot E 10.3)', () => {
+    init(buildWod({rules: {scoreMode: 'SUM_OF_ROUND_TIMES', higherIsBetter: true, attemptsPerLift: 3}}));
+    expect(component.scoreRules()).toEqual(['WOD.BOARD.SCORE_RULES.SUM_OF_ROUND_TIMES',
+      'WOD.BOARD.SCORE_RULES.LONGER_WINS', 'WOD.BOARD.SCORE_RULES.ATTEMPTS']);
+    expect(fixture.nativeElement.querySelector('#score-rules')).not.toBeNull();
+
+    init(buildWod({}));
+    expect(fixture.nativeElement.querySelector('#score-rules')).toBeNull();
+  });
+
   it('should not number the movements on the board', () => {
     init();
     const board: HTMLElement = fixture.nativeElement;

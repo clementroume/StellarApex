@@ -1,4 +1,11 @@
-import {FormatField, FormatProfile, LineQuantity, WodMovementRequest, WodRequest} from '../../../api/aldebaran/models/wod.model';
+import {
+  FormatField,
+  FormatProfile,
+  LineQuantity,
+  TeamScoreMode,
+  WodMovementRequest,
+  WodRequest
+} from '../../../api/aldebaran/models/wod.model';
 import {Measure} from './wod-editor.utils';
 
 /**
@@ -15,6 +22,41 @@ export function profileOf(profiles: Record<string, FormatProfile> | null | undef
 /** Whether the format allows a structure field (every field while the profile is unknown). */
 export function allows(profile: FormatProfile | null, field: FormatField): boolean {
   return !profile || profile.allowedFields.includes(field);
+}
+
+/**
+ * Score options of the WOD being written (lot E 6.1, 6.2, 7.1, 7.3, 7.5): the editor offers only those Aldebaran
+ * accepts (it refuses the others, 400). The sum of round times and "the longer wins" rank a time; a team score
+ * summing the members' loads ranks a load, the sum of the group times a time with relay groups; a relay handing over
+ * every round and a time gained every N rounds need rounds, a time gained at the end of a block needs blocks.
+ */
+export interface ScoreOptions {
+  roundTimes: boolean;
+  longerWins: boolean;
+  attempts: boolean;
+  teamScoreModes: TeamScoreMode[];
+  everyRound: boolean;
+  timeGain: boolean;
+  timeGainEveryRounds: boolean;
+}
+
+export function scoreOptions(profile: FormatProfile | null, wod: {
+  wodType: string; structure: string; scoreType: string; rounds: number | null; blocks: boolean; groups: boolean;
+}): ScoreOptions {
+  const time = wod.scoreType === 'TIME';
+  const rounds = wod.rounds != null || wod.structure === 'ROUNDS';
+  const teamScoreModes: TeamScoreMode[] = wod.scoreType === 'WEIGHT' || wod.scoreType === 'LOAD'
+    ? ['SUM_OF_MEMBER_BESTS', 'TOTAL_LOAD_LIFTED']
+    : time && wod.groups ? ['SUM_OF_GROUP_TIMES'] : [];
+  return {
+    roundTimes: time && wod.wodType === 'FOR_TIME',
+    longerWins: time,
+    attempts: allows(profile, 'ATTEMPTS'),
+    teamScoreModes,
+    everyRound: rounds,
+    timeGain: rounds || wod.blocks,
+    timeGainEveryRounds: rounds
+  };
 }
 
 /** The measures a line may use in the format (the editor's measures are the profile's quantities). */

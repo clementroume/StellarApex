@@ -33,6 +33,12 @@
     </div>
   }
 
+  @if (scoreRules().length > 0) {
+    <!-- How the WOD is ranked, when it is not the usual way (lot E 10.3) -->
+    <p id="score-rules" class="text-sm"><span class="font-semibold">{{ 'WOD.BOARD.SCORE_RULES.LABEL' | translate }}</span>
+      {{ scoreRules().join(' · ') }}</p>
+  }
+
   @if (sortedMovements().length > 0) {
     @for (frame of frames(); track frame.key) {
       <div class="rounded-xl border border-primary/40 px-3 py-2" data-slot="frame"

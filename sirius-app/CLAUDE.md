@@ -136,6 +136,14 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   Lot E model in the form (phase 6): one time per round or relay group (`timesMode`, `roundTimes`, the time being their
   sum), the block reached of a tiers WOD (`blockReached`), "without the carried load", each member's value of a
   computed team score (`memberValues`); a woman's rounds + reps use `rules.repsPerRoundFemale` (both set by Aldebaran; the editor sends the stored values back, kept only for a round that counts a distance or a time).
+  Phase 7 (mockup v2, audit 9): the WOD folded at the top (`app-wod-whiteboard`), the capped box only with a time cap or
+  a cut-off (`canBeCapped`), tiers when capped too, independent AMRAP windows (`windowCount`, `windowReps`), the ROUNDS
+  label by format, sets only on lines taking a load, a changed line typed in what the movement done counts
+  (`lineFields`, from `UsualNameOption.quantities` / `loadable`), short distance units, the 18.2a score blocked until
+  the 18.2 one (`capabilities.followedScored`; the WOD page then offers `followingWodId`), a warning when the team does
+  not fit an imposed composition (`GymAthlete.division`). The WOD editor offers only the score options the WOD takes
+  (`format-profile.ts` `scoreOptions`, sent through `wodRulesRequest`); the whiteboard writes how a WOD is ranked when it
+  is not the usual way (`scoreRules`).
   Prescribed loads and box heights are shown from `WodMovementResponse.equivalents` (`UnitService.lineLoadPair`,
   `lineHeightPair`, `lineLoadFor`: box values, never converted here); implement sizes come from
   `WodReferenceData.implementSizes`; the editor keeps each line's unit of origin.

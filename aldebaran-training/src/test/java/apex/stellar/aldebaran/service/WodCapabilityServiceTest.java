@@ -1,13 +1,17 @@
 package apex.stellar.aldebaran.service;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import apex.stellar.aldebaran.dto.WodCapabilities;
 import apex.stellar.aldebaran.dto.WodResponse;
+import apex.stellar.aldebaran.dto.WodRulesDto;
 import apex.stellar.aldebaran.repository.ScoreRepository;
+import apex.stellar.aldebaran.repository.WodRepository;
 import apex.stellar.aldebaran.security.AldebaranUserPrincipal;
 import apex.stellar.aldebaran.security.GymAccess;
 import apex.stellar.aldebaran.security.SecurityService;
@@ -28,6 +32,7 @@ class WodCapabilityServiceTest {
 
   @Mock private WodService wodService;
   @Mock private ScoreRepository scoreRepository;
+  @Mock private WodRepository wodRepository;
 
   private WodCapabilityService capabilityService;
 
@@ -35,7 +40,7 @@ class WodCapabilityServiceTest {
   void setUp() {
     // Real security rules (no mocks) to test the end-to-end capability computation
     WodSecurity wodSecurity = new WodSecurity(new SecurityService(), wodService, mock(SessionSecurity.class));
-    capabilityService = new WodCapabilityService(wodSecurity, scoreRepository);
+    capabilityService = new WodCapabilityService(wodSecurity, scoreRepository, wodRepository);
   }
 
   private static WodResponse gymWod(Long gymId) {
@@ -140,5 +145,32 @@ class WodCapabilityServiceTest {
             .withCapabilities(regular, member("COACH", List.of("SCORE_VERIFY")))
             .capabilities()
             .canJudge());
+  }
+
+  @Test
+  @DisplayName("Linked WODs: the WOD followed must be scored first, the WOD following it is offered")
+  void linkedWods() {
+    when(scoreRepository.existsByWodId(10L)).thenReturn(false);
+    WodRulesDto rules = mock(WodRulesDto.class);
+    when(rules.followsWodId()).thenReturn(9L);
+    WodResponse wod = gymWod(101L);
+    WodResponse following =
+        new WodResponse(
+            10L, "18.2a", null, null, null, 50L, 101L, false, false, null, true,
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, Set.of(), List.of(), null, null, null, rules, null, null);
+    when(scoreRepository.existsByUserIdAndWodId(7L, 9L)).thenReturn(true);
+    when(wodRepository.findIdsFollowing(10L)).thenReturn(List.of(11L, 12L));
+    when(wodService.getWodDetail(11L)).thenReturn(gymWod(202L));
+    when(wodService.getWodDetail(12L)).thenReturn(gymWod(101L));
+    AldebaranUserPrincipal athlete = member("ATHLETE", List.of());
+
+    WodCapabilities linked = capabilityService.withCapabilities(following, athlete).capabilities();
+    WodCapabilities plain = capabilityService.withCapabilities(wod, athlete).capabilities();
+
+    assertTrue(linked.followedScored());
+    assertNull(plain.followedScored());
+    // 11 is a WOD of another gym: the first readable one is offered
+    assertEquals(12L, plain.followingWodId());
   }
 }

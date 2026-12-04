@@ -88,7 +88,12 @@ public record ScoreRequest(
         roundTimes,
     // Computed team score: every member's own value, in weightUnit
     @Valid @Size(max = 6, message = "{validation.score.team.size}")
-        List<MemberValueRequest> memberValues) {
+        List<MemberValueRequest> memberValues,
+    // Independent AMRAP windows (The Chief, Nukes): the reps of each window, the score being their sum
+    @Size(max = 100, message = "{validation.score.round.times.size}")
+        List<@NotNull(message = "{validation.value.required}")
+            @Min(value = 0, message = "{validation.value.positive}") Integer>
+        windowReps) {
 
   /** Absent lot E values: none. */
   public ScoreRequest {
@@ -97,6 +102,7 @@ public record ScoreRequest(
     }
     roundTimes = roundTimes == null ? List.of() : roundTimes;
     memberValues = memberValues == null ? List.of() : memberValues;
+    windowReps = windowReps == null ? List.of() : windowReps;
   }
 
   /** A score without the values of lot E. */
@@ -112,7 +118,7 @@ public record ScoreRequest(
         userId, date, wodId, timeMinutes, timeSeconds, rounds, reps, maxWeight, totalLoad,
         weightUnit, totalDistance, distanceUnit, totalCalories, scaling, timeCapped,
         tiebreakSeconds, userComment, gymId, sessionLogId, sessionBlockId, sets, lines,
-        verificationRequested, teammateIds, null, null, null, null);
+        verificationRequested, teammateIds, null, null, null, null, null);
   }
 
   /** A score without changed lines. */

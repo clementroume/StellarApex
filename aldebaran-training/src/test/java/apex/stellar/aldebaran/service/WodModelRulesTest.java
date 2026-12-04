@@ -12,6 +12,8 @@ import apex.stellar.aldebaran.model.entities.WodMovement;
 import apex.stellar.aldebaran.model.entities.WodTeamGroup;
 import apex.stellar.aldebaran.model.enums.PerformedBy;
 import apex.stellar.aldebaran.model.enums.RelayHandover;
+import apex.stellar.aldebaran.model.enums.ScoreMode;
+import apex.stellar.aldebaran.model.enums.TeamScoreMode;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -231,5 +233,44 @@ class WodModelRulesTest {
     assertThat(none.getRules().isCarriedLoadOptional()).isFalse();
     assertThat(none.getRules().isCarriedLoadAllLines()).isTrue();
     assertThat(none.getMovements().getFirst().getRules().isCarriesLoad()).isFalse();
+  }
+
+  @Test
+  @DisplayName("Score options refused where they cannot act (lot E 6.1, 6.2, 7.1, 7.5)")
+  void scoreOptions() {
+    // Sum of round times: a time score only
+    Wod amrap = wod(ScoreType.REPS, null, 1);
+    amrap.getRules().setScoreMode(ScoreMode.SUM_OF_ROUND_TIMES);
+    assertRefused(amrap, "error.wod.format.score");
+
+    // A team score summing the members' loads: a load score only
+    Wod team = wod(ScoreType.TIME, 2, 1);
+    team.getRules().setTeamScoreMode(TeamScoreMode.TOTAL_LOAD_LIFTED);
+    assertRefused(team, "error.wod.format.score");
+    team.setScoreType(ScoreType.LOAD);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(team)).doesNotThrowAnyException();
+
+    // Sum of the group times: a time with relay groups
+    team.setScoreType(ScoreType.TIME);
+    team.getRules().setTeamScoreMode(TeamScoreMode.SUM_OF_GROUP_TIMES);
+    assertRefused(team, "error.wod.format.score");
+
+    // A relay handing over every round needs rounds
+    team.getRules().setTeamScoreMode(null);
+    team.getRules().setRelayHandover(RelayHandover.EVERY_ROUND);
+    assertRefused(team, "error.wod.option.rounds");
+    team.setRounds(5);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(team)).doesNotThrowAnyException();
+
+    // A time gained every N rounds needs rounds, at the end of a block needs blocks
+    Wod chipper = wod(ScoreType.TIME, null, 1);
+    chipper.getRules().setTimeGainSeconds(60);
+    chipper.getRules().setTimeGainEveryRounds(2);
+    assertRefused(chipper, "error.wod.option.rounds");
+    chipper.getRules().setTimeGainEveryRounds(null);
+    assertRefused(chipper, "error.wod.option.rounds");
+    chipper.setRounds(4);
+    chipper.getRules().setTimeGainEveryRounds(2);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(chipper)).doesNotThrowAnyException();
   }
 }

@@ -1,6 +1,6 @@
 package apex.stellar.antares.controller;
 
-import apex.stellar.antares.dto.DisplayNameResponse;
+import apex.stellar.antares.dto.GymAthleteResponse;
 import apex.stellar.antares.dto.GymPublicResponse;
 import apex.stellar.antares.dto.GymRequest;
 import apex.stellar.antares.dto.GymResponse;
@@ -330,13 +330,14 @@ public class GymController {
    * their gym mates' names on the leaderboards).
    *
    * @param gymId The ID of the gym.
-   * @return The members (ID and "First L." name), sorted by name.
+   * @return The members (ID, "First L." name and division), sorted by name.
    */
   @GetMapping("/{gymId}/athletes")
   @PreAuthorize("@security.isUsableMember(#gymId)")
   @Operation(
       summary = "List gym athletes",
-      description = "Usable members of the gym with their display name. Requires being one.")
+      description =
+          "Usable members of the gym with their display name and division. Requires being one.")
   @ApiResponses(
       value = {
         @ApiResponse(responseCode = "200", description = "Members retrieved"),
@@ -349,7 +350,7 @@ public class GymController {
             description = "Unauthorized",
             content = @Content(schema = @Schema(hidden = true)))
       })
-  public ResponseEntity<List<DisplayNameResponse>> getAthletes(@PathVariable Long gymId) {
+  public ResponseEntity<List<GymAthleteResponse>> getAthletes(@PathVariable Long gymId) {
     return ResponseEntity.ok(gymService.getAthletes(gymId));
   }
 

@@ -98,7 +98,7 @@ and a virtual programming); there is no "active gym" in requests.
   MEN / WOMEN / MIXED (null while a member has none). A correction applies to the whole team; the
   logger, a judge or an admin deletes it for all, a teammate deleting their row leaves the team.
   Leaderboards show one row per team. Sirius lists gym mates with Antares `GET /gyms/{id}/athletes`
-  (usable members of that gym).
+  (usable members of that gym, with their division).
 - Competition WODs (`wods.competition`, physical gym WODs only, never public; a virtual programming
   sells its own WODs: no competition, no copies into it, only moderation of aberrant scores), the
   only place scores are
@@ -159,7 +159,7 @@ and a virtual programming); there is no "active gym" in requests.
   through `client/AntaresClient` only.
 - Gym settings: `MANAGE_SETTINGS`; deletion and ownership transfer: holder or admin (`@security.isGymHolder`);
   memberships: `MANAGE_MEMBERSHIPS` (Antares `@security`).
-- Aldebaran returns `WodResponse.capabilities {canModify, locked, canJudge}` (computed per request, outside the
+- Aldebaran returns `WodResponse.capabilities {canModify, locked, canJudge, followedScored, followingWodId}` (computed per request, outside the
   WOD cache) so Sirius shows edit/delete only when allowed. Prefer this per-resource pattern for new
   features (e.g. scores) over replicating rules client-side.
 

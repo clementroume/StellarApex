@@ -14,7 +14,7 @@ import {
   JoinGymRequest
 } from '../models/gym.model';
 import {MembershipResponse, MembershipSummary} from '../models/membership.model';
-import {DisplayName} from '../models/user.model';
+import {GymAthlete} from '../models/user.model';
 import {Slice} from '../../../core/models/pagination.model';
 import {BYPASS_LOADER} from '../../../core/interceptors/loading.interceptor';
 
@@ -79,8 +79,8 @@ export class GymService {
   }
 
   /** Usable members of a gym ("First L."), for the staff logging competition scores (SCORE_VERIFY). */
-  getAthletes(gymId: number): Observable<DisplayName[]> {
-    return this.http.get<DisplayName[]>(this.buildUrl(`/${gymId}/athletes`));
+  getAthletes(gymId: number): Observable<GymAthlete[]> {
+    return this.http.get<GymAthlete[]>(this.buildUrl(`/${gymId}/athletes`));
   }
 
   deleteGym(id: number): Observable<void> {

@@ -13,6 +13,7 @@ import {CarriedLoadType, FormatProfile, ScoreMode, WodSummaryResponse} from '../
 import {WodService} from '../../../../api/aldebaran/services/wod.service';
 import {BYPASS_LOADER} from '../../../../core/interceptors/loading.interceptor';
 import {AdvancedForm, blockForm} from '../wod-editor.form';
+import {ScoreOptions} from '../format-profile';
 
 /** The advanced functions of the editor, rare on purpose: each one a switch that opens its fields. */
 type AdvancedSwitch = 'blocksOn' | 'carriedOn' | 'partitioned' | 'timeGainOn' | 'followsOn' | 'scoreOn';
@@ -44,17 +45,26 @@ export class EditorAdvancedComponent {
   /** The format's profile: functions it does not take are not offered (null while it loads: all). */
   readonly profile = input<FormatProfile | null>(null);
 
+  /** The score options of the WOD (null while unknown: all offered), lot E 7.1-7.5. */
+  readonly options = input<ScoreOptions | null>(null);
+
   private readonly allSwitches: AdvancedSwitch[] = ['blocksOn', 'carriedOn', 'partitioned', 'timeGainOn', 'followsOn', 'scoreOn'];
   protected readonly switches = computed(() => {
     const profile = this.profile();
-    if (!profile) return this.allSwitches;
+    const options = this.options();
+    // The special score: something to choose for this WOD (sum of round times, attempts, the longer wins)
+    const special = !options || options.roundTimes || options.attempts || options.longerWins;
     return this.allSwitches.filter(name =>
-      (name !== 'blocksOn' && name !== 'timeGainOn' || profile.blocks)
-      && (name !== 'carriedOn' || profile.carriedLoad)
-      && (name !== 'partitioned' || profile.wodType === 'FOR_TIME'));
+      (name !== 'blocksOn' && name !== 'timeGainOn' || !profile || profile.blocks)
+      && (name !== 'timeGainOn' || !options || options.timeGain)
+      && (name !== 'carriedOn' || !profile || profile.carriedLoad)
+      && (name !== 'partitioned' || !profile || profile.wodType === 'FOR_TIME')
+      && (name !== 'scoreOn' || special));
   });
   protected readonly loadTypes: CarriedLoadType[] = ['VEST', 'BACKPACK'];
-  protected readonly scoreModes: ScoreMode[] = ['NORMAL', 'SUM_OF_ROUND_TIMES'];
+  /** The sum of round times ranks a For Time's time only (lot E 7.1). */
+  protected readonly scoreModes = computed<ScoreMode[]>(() =>
+    this.options()?.roundTimes === false ? ['NORMAL'] : ['NORMAL', 'SUM_OF_ROUND_TIMES']);
   protected readonly results = signal<WodSummaryResponse[]>([]);
   private readonly search$ = new Subject<string>();
 

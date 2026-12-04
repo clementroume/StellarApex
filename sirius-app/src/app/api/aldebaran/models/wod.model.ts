@@ -157,6 +157,10 @@ export interface WodCapabilities {
   locked: boolean;
   // Competition WOD judged by the user (SCORE_VERIFY in its gym): log scores for its members, verify scores
   canJudge: boolean;
+  // A WOD that follows another (18.2a): whether the user scored the WOD followed (null: it follows none)
+  followedScored?: boolean | null;
+  // A WOD the user can read that follows this one (18.2a for 18.2), offered after saving
+  followingWodId?: number | null;
 }
 
 export interface WodRequest {

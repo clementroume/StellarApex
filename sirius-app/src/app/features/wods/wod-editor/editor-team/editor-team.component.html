@@ -22,7 +22,7 @@
         <span class="text-sm font-medium">{{ 'WOD.EDITOR.TEAM.SCORE' | translate }}</span>
         <select appNativeSelect formControlName="scoreMode" id="team-score-mode" class="h-10 w-auto">
           <option [ngValue]="null">{{ 'WOD.EDITOR.TEAM.SCORE_MODES.TEAM' | translate }}</option>
-          @for (mode of scoreModes; track mode) {
+          @for (mode of scoreModes(); track mode) {
             <option [ngValue]="mode">{{ 'WOD.EDITOR.TEAM.SCORE_MODES.' + mode | translate }}</option>
           }
         </select>
@@ -70,7 +70,7 @@
         <span class="text-sm font-medium">{{ 'WOD.EDITOR.TEAM.HANDOVER' | translate }}</span>
         <select appNativeSelect formControlName="relayHandover" id="team-handover" class="h-10 w-auto">
           <option [ngValue]="null">–</option>
-          @for (handover of handovers; track handover) {
+          @for (handover of handovers(); track handover) {
             <option [ngValue]="handover">{{ 'WOD.EDITOR.TEAM.HANDOVERS.' + handover | translate }}</option>
           }
         </select>

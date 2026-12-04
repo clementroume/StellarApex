@@ -1002,6 +1002,15 @@
         "WITH_BACKPACK": "With backpack",
         "GROUP": "Group {{index}}",
         "SCALED_ONLY": "Scaled only"
+      },
+      "SCORE_RULES": {
+        "LABEL": "Score:",
+        "SUM_OF_ROUND_TIMES": "sum of the round times",
+        "LONGER_WINS": "the longest time wins",
+        "ATTEMPTS": "{{n}} attempts per lift",
+        "SUM_OF_MEMBER_BESTS": "sum of the members' bests",
+        "TOTAL_LOAD_LIFTED": "total load lifted by the team",
+        "SUM_OF_GROUP_TIMES": "sum of the groups' times"
       }
     },
     "STRUCTURES": {
@@ -1247,7 +1256,8 @@
     "ACTIONS": {
       "LOG": "Log my score",
       "VERIFY": "Verify",
-      "UNVERIFY": "Withdraw verification"
+      "UNVERIFY": "Withdraw verification",
+      "LOG_FOLLOWING": "Log the WOD that follows"
     },
     "FIELDS": {
       "DATE": "Date",
@@ -1265,7 +1275,6 @@
       "DISTANCE": "Distance",
       "UNIT": "Unit",
       "COMMENT": "Comment",
-      "ROUNDS_ON_MINUTE": "Rounds completed on the minute",
       "MAX": "max {{max}}",
       "TIEBREAK": "Tiebreak time",
       "TIEBREAK_OPTIONAL": "Tiebreak (competition, optional)",
@@ -1288,7 +1297,15 @@
       "BLOCK_NONE": "– I type my total reps",
       "BLOCK_REPS": "Reps done in that block",
       "MEMBER_VALUES": "Each member's value",
-      "WITHOUT_CARRIED_LOAD": "Done without the carried load (vest, backpack)"
+      "WITHOUT_CARRIED_LOAD": "Done without the carried load (vest, backpack)",
+      "TIME_CAPPED_OR_CUTOFF": "Stopped at the time cap or a cut-off",
+      "WINDOW_REPS": "Reps of each window",
+      "WINDOW_N": "Window {{n}}",
+      "ROUNDS_BY_FORMAT": {
+        "EMOM": "Rounds completed on the minute",
+        "DEATH_BY": "Last minute completed",
+        "DONE": "Rounds completed"
+      }
     },
     "SCALING": {
       "RX": "Rx",
@@ -1328,7 +1345,11 @@
       "OFFICIAL_MATCH": "Your lines follow the official Scaled version: your score will be ranked in Scaled.",
       "OFFICIAL_MISMATCH": "Your lines no longer follow the official Scaled version: your score will not be ranked.",
       "CARRIED_OPTIONAL": "The WOD makes it optional: the score stays at its level.",
-      "CARRIED_SCALED": "Without it, the score counts as Scaled."
+      "CARRIED_SCALED": "Without it, the score counts as Scaled.",
+      "FOLLOWED_MISSING": "This WOD follows another one: log the score of the first WOD before this one.",
+      "FOLLOWED_OPEN": "Open the first WOD",
+      "COMPOSITION": "The WOD imposes {{men}} men and {{women}} women; the team chosen has {{teamMen}} men and {{teamWomen}} women.",
+      "CUTOFF_HINT": "A missed cut-off stops the WOD there, like a time cap: enter the reps completed."
     },
     "TIEBREAK_SHORT": "TB {{time}}",
     "ENTRY": {
@@ -1381,7 +1402,8 @@
       "HEIGHT": "Height",
       "DURATION": "Duration (s)",
       "RESTORE": "Back to the prescription"
-    }
+    },
+    "REMINDER": "The WOD: {{title}}"
   },
   "ADMIN": {
     "SUPPORT": {

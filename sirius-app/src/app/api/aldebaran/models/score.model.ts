@@ -68,6 +68,8 @@ export interface ScoreRequest {
   roundTimes?: number[];
   // Computed team score: every member's own value, in weightUnit
   memberValues?: MemberValueRequest[];
+  // Independent AMRAP windows (The Chief): the reps of each window, the score being their sum
+  windowReps?: number[];
 }
 
 /** A team member's own value in a computed team score (lot E). */

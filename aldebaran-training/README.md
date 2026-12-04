@@ -275,7 +275,7 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
 ### Muscles (`/aldebaran/muscles`) and Movements (`/aldebaran/movements`)
 
 * `GET /`, `GET /{id}`, `GET /reference-data`: catalog and form reference data. Movement summaries carry `componentNames` and `acceptedNames`; `reference-data` carries `exclusiveTechniqueSets`.
-* `GET /usual-names`: every usual name (Power Clean = Clean + `POWER`), each one a movement with techniques and equipment; the movement search of the WOD forms.
+* `GET /usual-names`: every usual name (Power Clean = Clean + `POWER`), each one a movement with techniques and equipment, its quantities (the variant's, else the movement's) and whether a line of it takes a load; the movement search of the WOD and score forms.
 * `GET /movements/{id}/variant?techniques=&equipment=`: one variant of a movement: usual name, description, video, implement count, variant key and adjusted roles.
 * `GET /muscles/{id}/movements`: movements working a muscle (with its group or members), by role, with the technique or equipment that brings an adjusted role.
 * `POST /`, `PUT /{id}`, `DELETE /{id}`: [ADMIN] manage the catalog.
@@ -464,8 +464,17 @@ after checking rights, locks (409) and that each week only swaps its own parts (
   a computed team score (`SUM_OF_MEMBER_BESTS`, `TOTAL_LOAD_LIFTED`) takes `memberValues` for every member,
   each row keeping its own `memberValueKg` and the score the sum. A WOD that follows another (18.2a) is
   scored only after an 18.2 score of the athlete (400), whose last 18.2 score cannot be deleted while
-  an 18.2a score exists (409). A missed cut-off is entered as a time cap (reps done). Distance to reps
+  an 18.2a score exists (409); `WodResponse.capabilities` tells `followedScored` (18.2a: the athlete scored the
+  18.2) and `followingWodId` (18.2: a readable WOD that follows it). A missed cut-off is entered as a time cap (reps
+  done); a capped score needs a time cap (the WOD's, the women's or a block's) or a line's cut-off (400,
+  `ScoreModelRules.canBeCapped`). The blocks of an AMRAP that do not repeat are independent windows (The Chief: one
+  block of 5 rounds; Nukes): the score takes `windowReps`, one per block round, the reps being their sum (400 on
+  another count); the block reached applies to the other blocks (tiers, scored in reps or capped). Distance to reps
   (`repDistance`) is converted by the entry form.
+* Score options (lot E 6.1, 6.2, 7.1, 7.5, `WodModelRules.checkScoreOptions`, 400): `SUM_OF_ROUND_TIMES` and
+  `higherIsBetter` need a TIME score; a team score summing the members' loads needs WEIGHT / LOAD, `SUM_OF_GROUP_TIMES`
+  a TIME with relay groups; an `EVERY_ROUND` relay and a time gained every N rounds need rounds (`rounds` or the
+  ROUNDS structure), a time gained at the end of a block needs blocks.
 * Tiebreak: a WOD may define its official tiebreak (`tiebreakEn` / `tiebreakFr`, e.g. Open
   workouts); a score's `tiebreakSeconds` is always optional, kept only for such WODs (and for a TIME
   WOD only when time-capped), and only separates equal scores in compare and leaderboards.

@@ -135,6 +135,23 @@ export class WodWhiteboardComponent {
    * The heading, unless the board already says every word of it: a generated title ("Thruster 5RM", "Back Squat
    * 5x5") only repeats the format and the lines, a real name ("Fran") stays.
    */
+  /**
+   * How the WOD is ranked when it is not the usual way (lot E 10.3): the sum of round or group times, the longest
+   * time winning, attempts per lift, a team score computed from the members. Empty for an ordinary WOD.
+   */
+  readonly scoreRules = computed<string[]>(() => {
+    const wod = this.wod();
+    // Read again when the language changes
+    this.activeLang();
+    const rules = wod.rules;
+    const texts: string[] = [];
+    if (rules?.scoreMode === 'SUM_OF_ROUND_TIMES') texts.push(this.translate.instant('WOD.BOARD.SCORE_RULES.SUM_OF_ROUND_TIMES'));
+    if (wod.teamSize && rules?.teamScoreMode) texts.push(this.translate.instant('WOD.BOARD.SCORE_RULES.' + rules.teamScoreMode));
+    if (rules?.higherIsBetter) texts.push(this.translate.instant('WOD.BOARD.SCORE_RULES.LONGER_WINS'));
+    if (rules?.attemptsPerLift) texts.push(this.translate.instant('WOD.BOARD.SCORE_RULES.ATTEMPTS', {n: rules.attemptsPerLift}));
+    return texts;
+  });
+
   readonly shownHeading = computed(() => {
     const heading = this.heading()?.trim();
     if (!heading) return null;

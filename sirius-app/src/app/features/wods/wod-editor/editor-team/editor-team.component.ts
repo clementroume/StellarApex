@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, input} from '@angular/core';
 import {ReactiveFormsModule} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
 import {NgIcon, provideIcons} from '@ng-icons/core';
@@ -8,6 +8,7 @@ import {HlmInput} from '@spartan-ng/helm/input';
 import {NativeSelectDirective} from '../../../../shared/component/native-select/native-select.directive';
 import {RelayHandover, TeamMode, TeamScoreMode} from '../../../../api/aldebaran/models/wod.model';
 import {TeamForm, teamGroupForm} from '../wod-editor.form';
+import {ScoreOptions} from '../format-profile';
 
 /**
  * Team tab of the WOD editor (lot E): size, mode, team score, an imposed men / women composition (free by
@@ -29,8 +30,16 @@ export class EditorTeamComponent {
 
   protected readonly sizes = [2, 3, 4, 5, 6];
   protected readonly modes: TeamMode[] = ['YOU_GO_I_GO', 'SPLIT', 'SYNCHRO', 'PARALLEL', 'STAGGERED'];
-  protected readonly scoreModes: TeamScoreMode[] = ['SUM_OF_MEMBER_BESTS', 'TOTAL_LOAD_LIFTED', 'SUM_OF_GROUP_TIMES'];
-  protected readonly handovers: RelayHandover[] = ['WHOLE_WOD', 'EVERY_SET', 'EVERY_ROUND'];
+  /** The score options of the WOD (null while unknown: all offered). */
+  readonly options = input<ScoreOptions | null>(null);
+  /** Team scores computed from the members, offered for the score type only (lot E 6.1). */
+  protected readonly scoreModes = computed<TeamScoreMode[]>(() =>
+    this.options()?.teamScoreModes ?? ['SUM_OF_MEMBER_BESTS', 'TOTAL_LOAD_LIFTED', 'SUM_OF_GROUP_TIMES']);
+  /** Handing over every round needs rounds (lot E 6.2). */
+  protected readonly handovers = computed<RelayHandover[]>(() => {
+    const all: RelayHandover[] = ['WHOLE_WOD', 'EVERY_SET', 'EVERY_ROUND'];
+    return this.options()?.everyRound === false ? all.filter(h => h !== 'EVERY_ROUND') : all;
+  });
 
   // --- ACTIONS & EVENTS ---
   /** Turns relay groups on with one group per athlete, or adds a group. */

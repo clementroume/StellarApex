@@ -804,9 +804,23 @@ public class ScoreService {
       Score score, ScoreRequest request, Wod wod, List<Long> members) {
     WodRules rules = wod.getRules();
 
-    // Tiers (16.2): block reached + reps in it
+    // Independent AMRAP windows (The Chief): the reps of each window add up
+    int windows = ScoreModelRules.windows(wod);
+    if (!request.windowReps().isEmpty()) {
+      if (windows == 0 || request.windowReps().size() != windows) {
+        throw new InvalidScoreException("error.score.windows.count", windows);
+      }
+      score.setReps(ScoreModelRules.sum(request.windowReps()));
+      score.setRounds(null);
+    }
+
+    // Tiers (16.2, 17.2): block reached + reps in it, scored in reps or capped at the time cap
     if (score.getBlockReached() != null) {
-      if (wod.getScoreType() != ScoreType.REPS) {
+      boolean reps =
+          wod.getScoreType() == ScoreType.REPS
+              || (wod.getScoreType() == ScoreType.TIME
+                  && Boolean.TRUE.equals(score.getTimeCapped()));
+      if (!reps || windows > 0) {
         throw new InvalidScoreException("error.score.block.unknown");
       }
       int inBlock = score.getReps() != null ? score.getReps() : 0;
@@ -931,6 +945,10 @@ public class ScoreService {
   private void normalizeAndCheck(Score score, Wod wod) {
     ScoreType type = wod.getScoreType();
     boolean capped = type == ScoreType.TIME && Boolean.TRUE.equals(score.getTimeCapped());
+    if (capped && !ScoreModelRules.canBeCapped(wod)) {
+      // Capped only at a time cap or a missed cut-off (lot E 9.2)
+      throw new InvalidScoreException("error.score.time.capped.no.cap");
+    }
     score.setTimeCapped(capped);
     if (capped) {
       score.setTimeSeconds(null);

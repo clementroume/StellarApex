@@ -516,7 +516,7 @@
     </div>
 
     <div [hlmTabsContent]="'team'">
-      <app-editor-team [group]="form.controls.team" [revision]="revision()"/>
+      <app-editor-team [group]="form.controls.team" [options]="scoreOptions()" [revision]="revision()"/>
     </div>
 
     <!-- Official Scaled version (lot S, D154; lot E: Scaled format, lines removed or Scaled only) -->
@@ -572,6 +572,7 @@
 
     <div [hlmTabsContent]="'advanced'">
       <app-editor-advanced [group]="form.controls.advanced" [mainForm]="form" [massLabel]="massLabel()" [profile]="profile()"
+                           [options]="scoreOptions()"
                            [revision]="revision()"/>
     </div>
 

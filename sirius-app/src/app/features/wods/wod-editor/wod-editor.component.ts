@@ -50,7 +50,7 @@ import {
 import {ScaledLineComponent, ScaledLineForm, scaledLineGroup, scaledLineRequest} from '../scaled-line/scaled-line.component';
 import {UnitService} from '../../../core/services/unit.service';
 import {AccessService} from '../../../core/services/access.service';
-import {allows, fitProfile, measuresOf, profileOf} from './format-profile';
+import {allows, fitProfile, measuresOf, profileOf, scoreOptions} from './format-profile';
 import {
   defaultImplement,
   fitsImplement,
@@ -347,6 +347,19 @@ export class WodEditorComponent implements OnInit {
   protected readonly format = computed(() => `${this.category()}:${this.structure()}`);
   /** The profile of the chosen format: the fields, measures, loads and options that make sense. */
   readonly profile = computed(() => profileOf(this.profiles(), this.category(), this.structure()));
+  /** Score options the WOD takes (team score, sum of round times, attempts, time gained...), lot E 6.1-7.5. */
+  readonly scoreOptions = computed(() => {
+    const v = this.value();
+    const team = v.team;
+    return scoreOptions(this.profile(), {
+      wodType: this.category(),
+      structure: this.structure(),
+      scoreType: v.scoreType ?? '',
+      rounds: v.rounds ?? null,
+      blocks: this.blockCount() > 0,
+      groups: !!team?.enabled && !!team?.relayGroups && (team?.groups?.length ?? 0) > 0
+    });
+  });
   protected readonly timed = computed(() => {
     const profile = this.profile();
     return profile ? allows(profile, 'TIME_CAP') : timed(this.category(), this.structure());
@@ -1122,10 +1135,8 @@ export class WodEditorComponent implements OnInit {
     const text = (value: string) => value.trim() || undefined;
     const repMax = category === 'FOR_LOAD' && structure === 'MAX' ? /^\s*(\d+)\s*RM\s*$/i.exec(v.sets)?.[1] : undefined;
     const rules = wodRulesRequest(this.keptRules, this.form.controls.team, this.form.controls.scaledFormat,
-      this.withScaled(), this.form.controls.advanced);
+      this.withScaled(), this.form.controls.advanced, this.scoreOptions());
     rules.ladderEnd = startStep && structure !== 'DEATH_BY' ? v.ladderEnd : null;
-    // "The longer wins" is a rule of a time score only (a max hold, lot E 7.2)
-    rules.higherIsBetter = v.scoreType === 'TIME' && !!rules.higherIsBetter;
     // Reps per round (men's and women's) are Aldebaran's, worked out from the lines (lot E 4.7); the
     // stored values travel back unchanged so a WOD counting distance or time keeps its own
     return fitProfile({

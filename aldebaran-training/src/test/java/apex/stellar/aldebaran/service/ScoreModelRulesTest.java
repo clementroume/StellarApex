@@ -77,4 +77,44 @@ class ScoreModelRulesTest {
   void sum() {
     assertThat(ScoreModelRules.sum(List.of(60, 70, 80))).isEqualTo(210);
   }
+
+  @Test
+  @DisplayName("Independent windows: an AMRAP's blocks that do not repeat, one per block round (The Chief)")
+  void windows() {
+    Wod chief =
+        Wod.builder()
+            .wodType(Wod.WodType.AMRAP)
+            .blocks(new ArrayList<>(List.of(WodBlock.builder().blockIndex(1).rounds(5).build())))
+            .build();
+    assertThat(ScoreModelRules.windows(chief)).isEqualTo(5);
+
+    chief.getBlocks().add(WodBlock.builder().blockIndex(2).build());
+    assertThat(ScoreModelRules.windows(chief)).isEqualTo(6);
+
+    // Repeated blocks are tiers (17.2), and so are the blocks of a For Time (16.2)
+    chief.getRules().setBlocksRepeat(true);
+    assertThat(ScoreModelRules.windows(chief)).isZero();
+    chief.getRules().setBlocksRepeat(false);
+    chief.setWodType(Wod.WodType.FOR_TIME);
+    assertThat(ScoreModelRules.windows(chief)).isZero();
+  }
+
+  @Test
+  @DisplayName("Capped only with a time cap, a block's cap or a line's cut-off (lot E 9.2)")
+  void canBeCapped() {
+    WodMovement run = line(1, 1, "50", null);
+    Wod wod = Wod.builder().movements(new ArrayList<>(List.of(run))).build();
+    assertThat(ScoreModelRules.canBeCapped(wod)).isFalse();
+
+    run.getRules().setCutoffSeconds(180);
+    assertThat(ScoreModelRules.canBeCapped(wod)).isTrue();
+
+    run.getRules().setCutoffSeconds(null);
+    wod.getBlocks().add(WodBlock.builder().blockIndex(1).timeCapSeconds(480).build());
+    assertThat(ScoreModelRules.canBeCapped(wod)).isTrue();
+
+    wod.getBlocks().clear();
+    wod.setTimeCapSeconds(1200);
+    assertThat(ScoreModelRules.canBeCapped(wod)).isTrue();
+  }
 }

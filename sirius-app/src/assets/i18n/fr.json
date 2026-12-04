@@ -1002,6 +1002,15 @@
         "WITH_BACKPACK": "With backpack",
         "GROUP": "Group {{index}}",
         "SCALED_ONLY": "Scaled only"
+      },
+      "SCORE_RULES": {
+        "LABEL": "Score :",
+        "SUM_OF_ROUND_TIMES": "somme des temps de tour",
+        "LONGER_WINS": "le temps le plus long gagne",
+        "ATTEMPTS": "{{n}} tentatives par mouvement",
+        "SUM_OF_MEMBER_BESTS": "somme des meilleurs de chaque équipier",
+        "TOTAL_LOAD_LIFTED": "charge totale soulevée par l'équipe",
+        "SUM_OF_GROUP_TIMES": "somme des temps des groupes"
       }
     },
     "STRUCTURES": {
@@ -1247,7 +1256,8 @@
     "ACTIONS": {
       "LOG": "Enregistrer mon score",
       "VERIFY": "Valider",
-      "UNVERIFY": "Retirer la validation"
+      "UNVERIFY": "Retirer la validation",
+      "LOG_FOLLOWING": "Saisir le WOD qui suit"
     },
     "FIELDS": {
       "DATE": "Date",
@@ -1265,7 +1275,6 @@
       "DISTANCE": "Distance",
       "UNIT": "Unité",
       "COMMENT": "Commentaire",
-      "ROUNDS_ON_MINUTE": "Tours réalisés dans la minute",
       "MAX": "max {{max}}",
       "TIEBREAK": "Temps de tie-break",
       "TIEBREAK_OPTIONAL": "Tie-break (compétition, facultatif)",
@@ -1288,7 +1297,15 @@
       "BLOCK_NONE": "– Je saisis mon total de répétitions",
       "BLOCK_REPS": "Répétitions faites dans ce palier",
       "MEMBER_VALUES": "Valeur de chaque membre",
-      "WITHOUT_CARRIED_LOAD": "Fait sans la charge portée (gilet, sac)"
+      "WITHOUT_CARRIED_LOAD": "Fait sans la charge portée (gilet, sac)",
+      "TIME_CAPPED_OR_CUTOFF": "Arrêté au time cap ou à un cut-off",
+      "WINDOW_REPS": "Répétitions de chaque fenêtre",
+      "WINDOW_N": "Fenêtre {{n}}",
+      "ROUNDS_BY_FORMAT": {
+        "EMOM": "Tours réalisés dans la minute",
+        "DEATH_BY": "Dernière minute terminée",
+        "DONE": "Tours terminés"
+      }
     },
     "SCALING": {
       "RX": "Rx",
@@ -1328,7 +1345,11 @@
       "OFFICIAL_MATCH": "Tes lignes suivent la version Scaled officielle : ton score sera classé en Scaled.",
       "OFFICIAL_MISMATCH": "Tes lignes ne suivent plus la version Scaled officielle : ton score ne sera pas classé.",
       "CARRIED_OPTIONAL": "Le WOD la rend facultative : le score garde son niveau.",
-      "CARRIED_SCALED": "Sans elle, le score compte en Scaled."
+      "CARRIED_SCALED": "Sans elle, le score compte en Scaled.",
+      "FOLLOWED_MISSING": "Ce WOD suit un autre WOD : enregistrez d'abord le score du premier.",
+      "FOLLOWED_OPEN": "Ouvrir le premier WOD",
+      "COMPOSITION": "Le WOD impose {{men}} hommes et {{women}} femmes ; l'équipe choisie compte {{teamMen}} hommes et {{teamWomen}} femmes.",
+      "CUTOFF_HINT": "Un cut-off non tenu arrête le WOD à cet endroit, comme un time cap : saisissez les répétitions réalisées."
     },
     "TIEBREAK_SHORT": "TB {{time}}",
     "ENTRY": {
@@ -1381,7 +1402,8 @@
       "HEIGHT": "Hauteur",
       "DURATION": "Durée (s)",
       "RESTORE": "Revenir à la prescription"
-    }
+    },
+    "REMINDER": "Le WOD : {{title}}"
   },
   "ADMIN": {
     "SUPPORT": {

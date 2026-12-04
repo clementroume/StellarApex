@@ -13,6 +13,7 @@ import {
   WodRules,
   WodTeamGroup
 } from '../../../api/aldebaran/models/wod.model';
+import {ScoreOptions} from './format-profile';
 
 /** Tabs of the WOD editor (D198 mockup v4), in order. */
 export const EDITOR_TABS = ['wod', 'movements', 'team', 'scaled', 'advanced', 'preview'] as const;
@@ -250,23 +251,26 @@ export function lineRulesRequest(group: LineRulesForm, context: {blocks: boolean
  * bar interval, women's AMRAP round, standards...), then the team, Scaled format and advanced functions.
  */
 export function wodRulesRequest(kept: WodRules, team: TeamForm, scaled: ScaledFormatForm, scaledOn: boolean,
-                                advanced: AdvancedForm): WodRules {
+                                advanced: AdvancedForm, options: ScoreOptions | null = null): WodRules {
   const t = team.getRawValue();
   const s = scaled.getRawValue();
   const a = advanced.getRawValue();
+  // An option the WOD no longer takes (score type, rounds, blocks changed) is not sent
+  const offered = (allowed: boolean | undefined) => !options || !!allowed;
+  const timeGain = a.timeGainOn && offered(options?.timeGain);
   const minutes = (value: number | null) => value != null && value > 0 ? Math.round(value * 60) : null;
   const composition = t.enabled && t.compositionImposed;
   return {
     ...kept,
     blocksRepeat: a.blocksOn && a.blocksRepeat,
-    timeGainSeconds: a.timeGainOn ? minutes(a.timeGainMinutes) : null,
-    timeGainEveryRounds: a.timeGainOn ? a.timeGainEveryRounds : null,
+    timeGainSeconds: timeGain ? minutes(a.timeGainMinutes) : null,
+    timeGainEveryRounds: timeGain && offered(options?.timeGainEveryRounds) ? a.timeGainEveryRounds : null,
     followsWodId: a.followsOn ? a.followsWodId : null,
     followsStartOffsetSeconds: a.followsOn ? a.followsStartOffsetSeconds : null,
     followsSharedCap: a.followsOn && a.followsSharedCap,
-    scoreMode: a.scoreOn ? a.scoreMode : 'NORMAL',
-    attemptsPerLift: a.scoreOn ? a.attemptsPerLift : null,
-    higherIsBetter: a.scoreOn && a.higherIsBetter,
+    scoreMode: a.scoreOn && (a.scoreMode !== 'SUM_OF_ROUND_TIMES' || offered(options?.roundTimes)) ? a.scoreMode : 'NORMAL',
+    attemptsPerLift: a.scoreOn && offered(options?.attempts) ? a.attemptsPerLift : null,
+    higherIsBetter: a.scoreOn && offered(options?.longerWins) && a.higherIsBetter,
     partitioned: a.partitioned,
     carriedLoadType: a.carriedOn ? a.carriedLoadType : null,
     carriedLoadOptional: a.carriedOn && a.carriedLoadOptional,
@@ -276,8 +280,9 @@ export function wodRulesRequest(kept: WodRules, team: TeamForm, scaled: ScaledFo
     scaledRepScheme: scaledOn ? blank(s.repScheme) : null,
     teamMen: composition ? t.men ?? 0 : null,
     teamWomen: composition ? t.women ?? 0 : null,
-    teamScoreMode: t.enabled ? t.scoreMode : null,
-    relayHandover: t.enabled && t.relayGroups ? t.relayHandover : null
+    teamScoreMode: t.enabled && t.scoreMode && (!options || options.teamScoreModes.includes(t.scoreMode)) ? t.scoreMode : null,
+    relayHandover: t.enabled && t.relayGroups && (t.relayHandover !== 'EVERY_ROUND' || offered(options?.everyRound))
+      ? t.relayHandover : null
   };
 }
 

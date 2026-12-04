@@ -51,6 +51,15 @@ public interface WodRepository extends JpaRepository<Wod, Long> {
    */
   Optional<Wod> findFirstByGymIdAndSourceWodIdOrderByIdDesc(Long gymId, Long sourceWodId);
 
+  /**
+   * The WODs that follow a WOD (18.2a after 18.2), the oldest first.
+   *
+   * @param wodId The WOD followed.
+   * @return Their IDs.
+   */
+  @Query("SELECT w.id FROM Wod w WHERE w.rules.followsWodId = :wodId ORDER BY w.id")
+  List<Long> findIdsFollowing(@Param("wodId") Long wodId);
+
   // -------------------------------------------------------------------------
   // FULL ENTITY QUERIES (Eager Loading)
   // -------------------------------------------------------------------------

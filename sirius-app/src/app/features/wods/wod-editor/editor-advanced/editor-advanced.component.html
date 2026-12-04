@@ -103,10 +103,13 @@
                   <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.GAIN_MINUTES' | translate }}</span>
                   <input type="number" min="0" step="0.5" inputmode="decimal" id="gain-minutes" formControlName="timeGainMinutes" hlmInput class="h-10"/>
                 </label>
-                <label class="flex flex-col gap-1 w-32">
-                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.GAIN_ROUNDS' | translate }}</span>
-                  <input type="number" min="1" inputmode="numeric" id="gain-rounds" formControlName="timeGainEveryRounds" hlmInput class="h-10"/>
-                </label>
+                <!-- Every N rounds needs rounds; without, the time is gained at the end of each block (lot E 7.5) -->
+                @if (options()?.timeGainEveryRounds !== false) {
+                  <label class="flex flex-col gap-1 w-32">
+                    <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.GAIN_ROUNDS' | translate }}</span>
+                    <input type="number" min="1" inputmode="numeric" id="gain-rounds" formControlName="timeGainEveryRounds" hlmInput class="h-10"/>
+                  </label>
+                }
               </div>
               <p class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.GAIN_DETAIL' | translate }}</p>
             }
@@ -143,21 +146,25 @@
             }
             @case ('scoreOn') {
               <div class="flex flex-wrap items-end gap-3">
-                <label class="flex flex-col gap-1">
-                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.SCORE_MODE' | translate }}</span>
-                  <select appNativeSelect formControlName="scoreMode" id="score-mode" class="h-10 w-auto">
-                    @for (mode of scoreModes; track mode) {
-                      <option [ngValue]="mode">{{ 'WOD.EDITOR.ADVANCED.SCORE_MODES.' + mode | translate }}</option>
-                    }
-                  </select>
-                </label>
-                <label class="flex flex-col gap-1 w-24">
-                  <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.ATTEMPTS' | translate }}</span>
-                  <input type="number" min="1" inputmode="numeric" formControlName="attemptsPerLift" hlmInput class="h-10"/>
-                </label>
+                @if (scoreModes().length > 1) {
+                  <label class="flex flex-col gap-1">
+                    <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.SCORE_MODE' | translate }}</span>
+                    <select appNativeSelect formControlName="scoreMode" id="score-mode" class="h-10 w-auto">
+                      @for (mode of scoreModes(); track mode) {
+                        <option [ngValue]="mode">{{ 'WOD.EDITOR.ADVANCED.SCORE_MODES.' + mode | translate }}</option>
+                      }
+                    </select>
+                  </label>
+                }
+                <!-- Attempts per lift: a max of For Load or For Quality only (lot E 7.3) -->
+                @if (options()?.attempts !== false) {
+                  <label class="flex flex-col gap-1 w-24">
+                    <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.ATTEMPTS' | translate }}</span>
+                    <input type="number" min="1" inputmode="numeric" id="attempts" formControlName="attemptsPerLift" hlmInput class="h-10"/>
+                  </label>
+                }
               </div>
-              <!-- A time score only (a max hold, lot E 7.2): Aldebaran then ranks the longest time first -->
-              @if (mainForm().get('scoreType')?.value === 'TIME') {
+              @if (options()?.longerWins ?? mainForm().get('scoreType')?.value === 'TIME') {
                 <label class="flex items-center gap-2 text-sm cursor-pointer">
                   <input type="checkbox" formControlName="higherIsBetter" class="size-4 accent-(--color-primary)"/>
                   {{ 'WOD.EDITOR.ADVANCED.HIGHER_IS_BETTER' | translate }}

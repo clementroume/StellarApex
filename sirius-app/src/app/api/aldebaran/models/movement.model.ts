@@ -190,6 +190,10 @@ export interface UsualNameOption {
   techniques: string[];
   equipment: string[];
   impliedEquipment?: string | null;
+  /** What a line of this name counts in, the usual one first (lot E 9.5). */
+  quantities?: MovementQuantity[];
+  /** A line of the movement may carry a load. */
+  loadable?: boolean;
 }
 
 /** A muscle of a chosen variant (VariantMuscleResponse). */

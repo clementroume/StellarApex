@@ -168,6 +168,11 @@ public interface MovementMapper {
   @Mapping(target = "movementName", source = "movement.name")
   @Mapping(target = "category", source = "movement.category")
   @Mapping(target = "impliedEquipment", source = "movement.impliedEquipment")
+  @Mapping(
+      target = "quantities",
+      expression =
+          "java(name.getQuantities().isEmpty() ? name.getMovement().getQuantities() : name.getQuantities())")
+  @Mapping(target = "loadable", source = "movement.loadable")
   UsualNameOptionResponse toUsualNameOption(MovementUsualName name);
 
   /**
