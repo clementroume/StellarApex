@@ -1,3 +1,4 @@
+import {NgTemplateOutlet} from '@angular/common';
 import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, OnInit, output, signal} from '@angular/core';
 import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
 import {HttpContext, HttpErrorResponse} from '@angular/common/http';
@@ -57,7 +58,8 @@ import {
   implementChoices,
   implementOfLine,
   implementOptional,
-  isLoad,
+  heightApplies,
+  holdsLoad,
   LineFacts,
   lineMeasures,
   takesLoad,
@@ -95,10 +97,21 @@ const SCORE_TYPES = ['TIME', 'ROUNDS', 'REPS', 'WEIGHT', 'LOAD', 'CALORIES', 'DI
 /** Values suggested per format (a tap fills the field). */
 const LADDER_HINTS = ['21-15-9', '15-12-9', '10-9-8-7-6-5-4-3-2-1', '50-40-30-20-10'];
 const PYRAMID_HINTS = ['1-2-3-4-5-4-3-2-1', '5-10-15-10-5'];
-const SETS_HINTS: Record<string, string[]> = {
-  SETS: ['5x5', '3x3', '4x8'], SCHEME: ['5-5-3-3-1', '3-3-3-3-3', '1-1-1'], MAX: ['1RM', '3RM'], COMPLEX: ['5x1', '4x2'],
-  PRACTICE: ['3x10']
-};
+// Models only where typing is long: a scheme of reps per set (lot E, 5 quinquies: every other format has dedicated fields)
+const SETS_HINTS: Record<string, string[]> = {SCHEME: ['5-5-3-3-1', '3-3-3-3-3', '1-1-1']};
+// What a For Load / For Quality sub-category starts with, so a value never leaks from another one (5RM in Sets)
+const SETS_DEFAULTS: Record<string, string> = {SETS: '5x5', SCHEME: '5-5-3-3-1', MAX: '1RM', COMPLEX: '5', PRACTICE: '3x10'};
+
+/** How the sets of a strength or skill piece are written: sets × reps, reps per set, an N RM, or sets of a complex. */
+/** A WOD text opened by its chip. */
+export type WodText = 'notes' | 'description' | 'tiebreak';
+
+export type SetsMode = 'SETS' | 'CELLS' | 'RM' | 'COMPLEX';
+
+/** The reps of a scheme as cells ("5-5-3" → ['5', '5', '3']; an empty cell stays empty while typed). */
+export function cellsOf(text: string): string[] {
+  return text.trim() === '' ? [''] : text.split('-').map(c => c.trim());
+}
 const SEGMENTS: WodSegment[] = ['BUY_IN', 'MAIN', 'BUY_OUT'];
 
 type VariantField = 'equipment' | 'techniques';
@@ -159,7 +172,7 @@ type KeptLine = Pick<WodMovementRequest, 'sets' | 'length' | 'lengthUnit' | 'dur
     hugeChartDecrease, hugeDumbbell01, hugeSlidersHorizontal})],
   selector: 'app-wod-editor',
   standalone: true,
-  imports: [ReactiveFormsModule, TranslatePipe, NgIcon, HlmButton, HlmInput, HlmTextarea, MovementComboboxComponent, VariantPickerComponent,
+  imports: [ReactiveFormsModule, NgTemplateOutlet, TranslatePipe, NgIcon, HlmButton, HlmInput, HlmTextarea, MovementComboboxComponent, VariantPickerComponent,
     NativeSelectDirective, ScaledLineComponent, HlmTabsImports, EditorTeamComponent, EditorAdvancedComponent, LineOptionsComponent,
     WodWhiteboardComponent],
   templateUrl: './wod-editor.component.html',
@@ -205,6 +218,14 @@ export class WodEditorComponent implements OnInit {
   readonly tab = signal<EditorTab>('wod');
   /** Bumped on every form change: the child tabs are OnPush and read the form. */
   protected readonly revision = signal(0);
+  /** Bumped when the lines are tidied (format, tab or line changed): line options opened but empty close. */
+  protected readonly collapse = signal(0);
+  /** WOD texts, each opened by its "+" chip (notes, description, tie-break), closed again when left empty. */
+  protected readonly texts: WodText[] = ['notes', 'description', 'tiebreak'];
+  protected readonly textLabels: Record<WodText, string> = {
+    notes: 'WOD.QUICK.NOTES', description: 'WOD.FIELDS.DESCRIPTION', tiebreak: 'WOD.FIELDS.TIEBREAK'
+  };
+  private readonly openedTexts = signal<ReadonlySet<WodText>>(new Set());
   /** WOD families (Girls, Hero, Open...), from Aldebaran's reference data: the admin's (catalog WODs, D200). */
   protected readonly families = signal<string[]>([]);
   protected readonly isAdmin = this.accessService.isAdmin;
@@ -271,7 +292,6 @@ export class WodEditorComponent implements OnInit {
   // --- COMPUTED STATE ---
   /** Bumped on every form change: child tabs are OnPush and read the form. */
   protected readonly primaryLang = computed<'Fr' | 'En'>(() => this.lang() === 'fr' ? 'Fr' : 'En');
-  protected readonly secondaryLang = computed<'Fr' | 'En'>(() => this.primaryLang() === 'Fr' ? 'En' : 'Fr');
   protected readonly teamOn = computed(() => !!this.value().team?.enabled);
   protected readonly blocksOn = computed(() => !!this.value().advanced?.blocksOn);
   protected readonly blockCount = computed(() => this.blocksOn() ? this.value().advanced?.blocks?.length ?? 0 : 0);
@@ -364,6 +384,24 @@ export class WodEditorComponent implements OnInit {
   protected readonly withSets = computed(() => withSets(this.category()));
   protected readonly setsHints = computed(() => this.withSets() ? SETS_HINTS[this.structure()] ?? [] : []);
   protected readonly parsedSets = computed(() => this.withSets() ? parseSets(this.value().sets ?? '') : null);
+  /** The dedicated fields of the sets (lot E, 5 quinquies): never a free text. */
+  protected readonly setsMode = computed<SetsMode | null>(() => {
+    if (!this.withSets()) return null;
+    switch (this.structure()) {
+      case 'SCHEME': return 'CELLS';
+      case 'MAX': return 'RM';
+      case 'COMPLEX': return 'COMPLEX';
+      default: return 'SETS';
+    }
+  });
+  protected readonly setsParts = computed(() => {
+    const m = /^\s*(\d*)\s*[x×]\s*(\d*)\s*$/i.exec(this.value().sets ?? '');
+    return {sets: m?.[1] ?? '', reps: m?.[2] ?? ''};
+  });
+  protected readonly rmReps = computed(() => /^\s*(\d*)\s*RM\s*$/i.exec(this.value().sets ?? '')?.[1] ?? '');
+  protected readonly complexSets = computed(() => /^\s*(\d*)\s*$/.exec(this.value().sets ?? '')?.[1] ?? '');
+  protected readonly setsCells = computed(() => cellsOf(this.value().sets ?? ''));
+  protected readonly ladderCells = computed(() => cellsOf(this.value().ladder ?? ''));
   /** Shared rep values (For Time › Schéma, Ladder by values) or a start + step ladder. */
   protected readonly usesValues = computed(() =>
     this.category() === 'FOR_TIME' && (this.structure() === 'SCHEME' || (this.structure() === 'LADDER' && !this.value().ladderUp)));
@@ -458,8 +496,54 @@ export class WodEditorComponent implements OnInit {
     if (structure === 'DEATH_BY') Object.assign(patch, {ladderStart: 1, ladderStep: 1});
     else if (v.structure === 'DEATH_BY') Object.assign(patch, {ladderStart: 3, ladderStep: 3});
     if (structure === 'SCHEME' && v.category === 'FOR_TIME' && !ladderValues(v.ladder)) patch.ladder = '21-15-9';
+    if (structure === 'LADDER' && v.category === 'FOR_TIME' && monotone(ladderValues(v.ladder) ?? [])) {
+      patch.ladder = '1-2-3-4-5-4-3-2-1';
+    }
+    if (withSets(v.category) && structure !== v.structure) patch.sets = SETS_DEFAULTS[structure] ?? '';
     this.form.patchValue(patch);
     this.refreshScoreType();
+    this.tidyLines(true);
+  }
+
+  openText(text: WodText): void {
+    this.openedTexts.update(s => new Set([...s, text]));
+  }
+
+  /** Another tab: the lines are tidied on the way. */
+  openTab(tab: EditorTab): void {
+    this.tab.set(tab);
+    this.tidyLines(false);
+  }
+
+  /**
+   * Tidies the lines (lot E, 5 quinquies): options opened but left empty close (men / women reps, cut-off...); on a
+   * format change, what the new format does not take is also cleared (women's reps of a 5RM, a cut-off, Unbroken in
+   * a strength piece, a % of 1RM outside For Load), so no hidden value is saved.
+   */
+  tidyLines(format: boolean): void {
+    const profile = this.profile();
+    this.form.controls.rows.controls.forEach((row, i) => {
+      const rules = row.controls.rules;
+      const r = rules.getRawValue();
+      if (format) {
+        const patch: Partial<typeof r> = {};
+        if (!this.showReps(i)) Object.assign(patch, {repsFemaleOn: false, repsSchemeFemale: ''});
+        if (!this.incrementsShown()) Object.assign(patch, {repsIncrement: null, repsIncrementEveryRounds: null});
+        if (profile && !profile.cutoff) Object.assign(patch, {cutoffSeconds: null, cutoffSecondsFemale: null});
+        if (profile && !profile.loads.includes('BODYWEIGHT')) Object.assign(patch, {bodyweightRatio: null, bodyweightRatioFemale: null});
+        if (!this.unbrokenShown(i)) patch.unbroken = false;
+        if (!this.maxShown(i) || (profile && !profile.quantities.includes('MAX'))) patch.maxReps = false;
+        rules.patchValue(patch);
+        // Loads follow the profile only: never cleared on a guess while the profiles load
+        if (profile && !profile.loads.includes('PERCENT')) row.patchValue({percentOfRm: null});
+        if (profile && !profile.loads.includes('FIXED')) row.patchValue({weight: null, weightFemale: null});
+      }
+      if (rules.controls.repsFemaleOn.value && !rules.controls.repsSchemeFemale.value.trim()) {
+        rules.controls.repsFemaleOn.setValue(false);
+      }
+    });
+    this.collapse.update(n => n + 1);
+    this.openedTexts.set(new Set());
   }
 
   setLadderUp(up: boolean): void {
@@ -474,6 +558,42 @@ export class WodEditorComponent implements OnInit {
     this.form.controls.sets.setValue(sets);
   }
 
+  /** Sets × reps (5 × 5). */
+  setSetsPart(part: 'sets' | 'reps', value: string): void {
+    const parts = {...this.setsParts(), [part]: value.replace(/\D/g, '')};
+    this.setSets(`${parts.sets}x${parts.reps}`);
+  }
+
+  /** The N of a max test (5 → 5RM). */
+  setRmReps(value: string): void {
+    this.setSets(`${value.replace(/\D/g, '')}RM`);
+  }
+
+  /** The sets of a complex (its reps are on each line). */
+  setComplexSets(value: string): void {
+    this.setSets(value.replace(/\D/g, ''));
+  }
+
+  /** One cell of a scheme of reps (For Load › Scheme, For Time › Scheme or Ladder). */
+  setCell(field: 'sets' | 'ladder', index: number, value: string): void {
+    const cells = cellsOf(this.form.controls[field].value);
+    cells[index] = value.replace(/\D/g, '');
+    this.form.controls[field].setValue(cells.join('-'));
+  }
+
+  addCell(field: 'sets' | 'ladder'): void {
+    const cells = cellsOf(this.form.controls[field].value);
+    cells.push(cells.at(-1) ?? '');
+    this.form.controls[field].setValue(cells.join('-'));
+  }
+
+  removeCell(field: 'sets' | 'ladder', index: number): void {
+    const cells = cellsOf(this.form.controls[field].value);
+    if (cells.length <= 1) return;
+    cells.splice(index, 1);
+    this.form.controls[field].setValue(cells.join('-'));
+  }
+
   /**
    * Adds a movement line: a buy-in after the other buy-in lines, a cash-out at the end, a line of the
    * rounds before the cash-out (at the end when the WOD has no parts).
@@ -484,6 +604,7 @@ export class WodEditorComponent implements OnInit {
     let index = rows.length;
     if (segment === 'BUY_IN') index = segments.filter(s => s === 'BUY_IN').length;
     else if (segment === 'MAIN' && this.withSegments()) index = rows.length - segments.filter(s => s === 'BUY_OUT').length;
+    this.tidyLines(false);
     rows.insert(index, this.row({segment}));
   }
 
@@ -515,15 +636,15 @@ export class WodEditorComponent implements OnInit {
       if (!facts) return;
       const r = row.getRawValue();
       const choices = implementChoices(facts, r.techniques);
-      const implement = r.equipment.find(e => isLoad(facts.reference, e)) ?? defaultImplement(facts, choices);
-      const gear = r.equipment.filter(e => !isLoad(facts.reference, e));
+      const implement = r.equipment.find(e => holdsLoad(facts, e)) ?? defaultImplement(facts, choices);
+      const gear = r.equipment.filter(e => !holdsLoad(facts, e));
       const measures = lineMeasures(this.measureChoices(), facts);
       const untouched = !r.reps.trim() && r.distance == null && r.calories == null && r.durationSeconds == null;
       row.patchValue({
         equipment: implement ? [implement, ...gear] : gear,
         ...(untouched || !measures.includes(r.measure) ? {measure: measures[0]} : {}),
         ...(takesLoad(facts) ? {} : {weight: null, weightFemale: null, percentOfRm: null}),
-        ...(facts.detail.heightKind ? {} : {height: null, heightFemale: null})
+        ...(heightApplies(facts, implement ? [implement, ...gear] : gear, r.techniques) ? {} : {height: null, heightFemale: null})
       });
       if (!facts.detail.advancing) row.controls.rules.controls.repDistance.setValue(null);
       if (!takesLoad(facts)) {
@@ -543,7 +664,7 @@ export class WodEditorComponent implements OnInit {
     const r = row.getRawValue();
     const picked = this.implementOf(index) === implement && implementOptional(facts) ? null : implement;
     row.patchValue({
-      equipment: [...(picked ? [picked] : []), ...r.equipment.filter(e => !isLoad(facts.reference, e))],
+      equipment: [...(picked ? [picked] : []), ...r.equipment.filter(e => !holdsLoad(facts, e))],
       techniques: r.techniques.filter(t => fitsImplement(facts, t, picked))
     });
   }
@@ -561,9 +682,19 @@ export class WodEditorComponent implements OnInit {
       if (control.value.includes(value) && others.length === 0 && facts && requiresEquipment(facts)
         && control.value.filter(e => slots[e] === slot).length === 1) return;
       control.setValue(toggleVariant(control.value.filter(e => !others.includes(e)), value, null));
+      this.dropHeightIfGone(index);
       return;
     }
     control.setValue(toggleVariant(control.value, value, reference?.exclusiveTechniqueSets));
+    this.dropHeightIfGone(index);
+  }
+
+  /** A box, deficit or platform height leaves with its box or technique (Back Squat without Box). */
+  private dropHeightIfGone(index: number): void {
+    const row = this.form.controls.rows.at(index);
+    const facts = this.factsOf(index);
+    const r = row.getRawValue();
+    if (facts && !heightApplies(facts, r.equipment, r.techniques)) row.patchValue({height: null, heightFemale: null});
   }
 
   onSubmit(): void {
@@ -625,7 +756,7 @@ export class WodEditorComponent implements OnInit {
       const category = facts.detail.category;
       if (takesLoad(facts) && (implementOfLine(facts, row.equipment, row.techniques) != null
         || row.techniques.includes('WEIGHTED') || category === 'CARRY' || category === 'SLED')) shown.add('LOAD');
-      if (facts.detail.heightKind) shown.add('HEIGHT');
+      if (heightApplies(facts, row.equipment, row.techniques)) shown.add('HEIGHT');
     }
     return ALL_EXTRAS.filter(m => shown.has(m) && (m !== 'LOAD' || this.allowsLoad()));
   }
@@ -638,6 +769,18 @@ export class WodEditorComponent implements OnInit {
   /** The row's movement may carry a load (bodyweight multiple). */
   loadableOf(index: number): boolean {
     return takesLoad(this.factsOf(index));
+  }
+
+  /**
+   * A percentage of 1RM: a loaded line counted in reps (never a Walking Lunge in metres or a hold); a value already
+   * written stays shown (lot E, 5 quinquies).
+   */
+  percentOf(index: number): boolean {
+    if (!this.allowsPercent()) return false;
+    const row = this.form.controls.rows.at(index).getRawValue();
+    if (row.percentOfRm != null) return true;
+    const facts = this.factsOf(index);
+    return !!facts && takesLoad(facts) && (row.measure === 'REPS' || row.measure === 'MAX');
   }
 
   /** Unbroken: a set of reps outside a strength piece (never a distance, calories or a time). */
@@ -661,6 +804,25 @@ export class WodEditorComponent implements OnInit {
     if (!facts) return [];
     const choices = implementChoices(facts, this.form.controls.rows.at(index).controls.techniques.value);
     return choices.length > 1 || (choices.length === 1 && implementOptional(facts)) ? choices : [];
+  }
+
+  /** A WOD text shows when opened or written (in either language). */
+  textShown(text: WodText): boolean {
+    this.value();
+    const c = this.form.controls;
+    return this.openedTexts().has(text) || !!(c[`${text}En`].value?.trim() || c[`${text}Fr`].value?.trim());
+  }
+
+  /** The prescription zone of a row, when it holds a field (an N RM line has none: its reps are the test's). */
+  prescriptionShown(index: number): boolean {
+    const measure = this.measureOfRow(index);
+    return this.measureChoicesOf(index).length > 1 || (measure === 'REPS' ? this.showReps(index) : measure !== 'MAX')
+      || this.extrasOf(index).length > 0 || this.percentOf(index);
+  }
+
+  /** The "implement and variant" zone of a row: an implement to pick or equipment / techniques to add. */
+  gearShown(index: number): boolean {
+    return this.implementsOf(index).length > 0 || this.variantFields.some(f => this.variantsOf(index, f).length > 0);
   }
 
   /** The implement a row holds: written, else implied. */
@@ -893,7 +1055,10 @@ export class WodEditorComponent implements OnInit {
     const structure = v.structure;
     const values = this.usesValues() ? ladderValues(v.ladder) : null;
     const startStep = this.usesStartStep();
-    const sets = withSets(category) ? parseSets(v.sets) : null;
+    const complexOn = category === 'FOR_LOAD' && structure === 'COMPLEX';
+    const sets = withSets(category) && !complexOn ? parseSets(v.sets) : null;
+    // A complex: its sets on every line, the reps of each line kept (1 Power Clean + 2 Front Squats)
+    const complexSets = complexOn && /^\d+$/.test(v.sets.trim()) ? Number(v.sets.trim()) : null;
     const metric = this.metric();
     const segments = withSegments(category, structure);
     const complex = category === 'FOR_LOAD' && structure === 'COMPLEX';
@@ -923,7 +1088,7 @@ export class WodEditorComponent implements OnInit {
         orderIndex: i + 1,
         repsScheme,
         // The WOD's sets ("5x5"), else the line's own (an accessory "3 x 30 s" hold)
-        sets: sets ? sets.sets : r.kept.sets ?? undefined,
+        sets: sets ? sets.sets : complexSets ?? r.kept.sets ?? undefined,
         distance: measure === 'DISTANCE' ? r.distance ?? undefined : undefined,
         distanceUnit: measure === 'DISTANCE' && r.distance != null ? r.distanceUnit : undefined,
         calories: measure === 'CALORIES' ? r.calories ?? undefined : undefined,
@@ -987,7 +1152,7 @@ export class WodEditorComponent implements OnInit {
       restSeconds: this.has('REST') ? v.restSeconds : null,
       ladderStart: startStep ? v.ladderStart : null,
       ladderStep: startStep ? v.ladderStep : null,
-      repScheme: values ? values.join('-') : withSets(category) ? v.sets.trim() || undefined : undefined,
+      repScheme: values ? values.join('-') : withSets(category) && !complexOn ? v.sets.trim() || undefined : undefined,
       carriedLoad: vest ? v.carriedLoad : null,
       carriedLoadFemale: vest ? v.carriedLoadFemale : null,
       carriedLoadUnit: vest ? this.vestUnit() ?? this.unitService.massUnit() : null,
@@ -1039,6 +1204,9 @@ export class WodEditorComponent implements OnInit {
       return [0, 1, 2].map(i => (v.ladderStart as number) + i * (v.ladderStep as number)).join('-') + '…';
     }
     if (this.usesValues()) return ladderValues(v.ladder)?.join('-') ?? '';
+    if (withSets(v.category) && v.structure === 'COMPLEX') {
+      return v.sets.trim() ? this.translate.instant('WOD.QUICK.N_SETS', {count: v.sets.trim()}) : '';
+    }
     if (withSets(v.category)) return v.sets.trim();
     if ((v.structure === 'ROUNDS' && v.category === 'FOR_TIME') || v.structure === 'MAX_REPS') {
       return v.rounds ? this.translate.instant('WOD.QUICK.N_ROUNDS', {count: v.rounds}) : '';
@@ -1110,7 +1278,9 @@ export class WodEditorComponent implements OnInit {
       ladderStart: wod.ladderStart ?? (structure === 'DEATH_BY' ? 1 : 3),
       ladderStep: wod.ladderStep ?? (structure === 'DEATH_BY' ? 1 : 3),
       ladderEnd: wod.rules?.ladderEnd ?? null,
-      sets: withSets(category) ? wod.repScheme ?? '' : '',
+      sets: !withSets(category) ? ''
+        : structure === 'COMPLEX' ? String(wod.movements[0]?.sets ?? parseSets(wod.repScheme ?? '')?.sets ?? '')
+          : wod.repScheme ?? '',
       carriedLoad: wod.carriedLoad ?? null,
       carriedLoadFemale: wod.carriedLoadFemale ?? null,
       title: wod.title ?? '',

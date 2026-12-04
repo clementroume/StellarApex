@@ -340,14 +340,84 @@ describe('WodEditorComponent', () => {
     expect(chips).toEqual(['structure-SETS', 'structure-SCHEME', 'structure-MAX', 'structure-COMPLEX']);
 
     component.setStructure('COMPLEX');
-    component.setSets('5x1');
+    component.setComplexSets('5');
     pick(0, 3);
+    component.form.controls.rows.at(0).controls.reps.setValue('1');
     component.addRow();
     pick(1, 1);
+    component.form.controls.rows.at(1).controls.reps.setValue('2');
     const request = component.buildRequest();
-    expect(request).toMatchObject({wodType: 'FOR_LOAD', structure: 'COMPLEX', scoreType: 'WEIGHT', repScheme: '5x1'});
+    expect(request).toMatchObject({wodType: 'FOR_LOAD', structure: 'COMPLEX', scoreType: 'WEIGHT'});
+    expect(request.repScheme).toBeUndefined();
     expect(request.movements.map(m => m.complexGroup)).toEqual([1, 1]);
-    expect(request.movements[0]).toMatchObject({sets: 5, repsScheme: '1'});
+    // Each line keeps its reps (1 Power Clean + 2 Front Squats), the complex's sets on every line
+    expect(request.movements.map(m => [m.sets, m.repsScheme])).toEqual([[5, '1'], [5, '2']]);
+  });
+
+  it('should open the WOD texts from their chips and hide an empty prescription zone (lot E, 5 quinquies)', () => {
+    init();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#editor-notes')).toBeNull();
+    component.openText('notes');
+    fixture.detectChanges();
+    expect(el.querySelector('#editor-notes')).not.toBeNull();
+    component.openTab('movements');
+    fixture.detectChanges();
+    expect(component.textShown('notes')).toBe(false);
+    component.form.controls.tiebreakEn.setValue('Time at the end of round 2');
+    expect(component.textShown('tiebreak')).toBe(true);
+
+    pick(0, 3);
+    expect(component.prescriptionShown(0)).toBe(true);
+    component.setCategory('FOR_LOAD');
+    component.setStructure('MAX');
+    component.form.controls.rows.at(0).patchValue({measure: 'MAX', weight: null, weightFemale: null, percentOfRm: null});
+    expect(component.prescriptionShown(0)).toBe(component.extrasOf(0).length > 0 || component.percentOf(0)
+      || component.measureChoicesOf(0).length > 1);
+  });
+
+  it('should tidy the lines: empty options close, a new format clears what it does not take (lot E, 5 quinquies)', () => {
+    init();
+    pick(0, 3);
+    const rules = component.rulesOf(0);
+    rules.patchValue({repsFemaleOn: true});
+    component.openTab('advanced');
+    expect(rules.controls.repsFemaleOn.value).toBe(false);
+
+    rules.patchValue({repsFemaleOn: true, repsSchemeFemale: '15', unbroken: true});
+    component.addRow();
+    expect(rules.controls.repsFemaleOn.value).toBe(true);
+
+    component.setCategory('FOR_LOAD');
+    expect(component.showReps(0)).toBe(false);
+    expect(rules.getRawValue()).toMatchObject({repsFemaleOn: false, repsSchemeFemale: '', unbroken: false});
+    expect(component.buildRequest().movements[0].rules?.repsSchemeFemale ?? null).toBeNull();
+  });
+
+  it('should write the sets in dedicated fields and start each sub-category afresh (lot E, 5 quinquies)', () => {
+    init();
+    component.setCategory('FOR_LOAD');
+    expect(component.form.controls.sets.value).toBe('5x5');
+    component.setSetsPart('reps', '3');
+    expect(component.form.controls.sets.value).toBe('5x3');
+    component.setStructure('MAX');
+    expect(component.form.controls.sets.value).toBe('1RM');
+    component.setRmReps('5');
+    expect(component.form.controls.sets.value).toBe('5RM');
+    // 5RM never stays when the coach goes to Scheme or Sets
+    component.setStructure('SCHEME');
+    expect(component.form.controls.sets.value).toBe('5-5-3-3-1');
+    component.setCell('sets', 4, '2');
+    component.addCell('sets');
+    component.removeCell('sets', 0);
+    expect(component.form.controls.sets.value).toBe('5-3-3-2-2');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('[data-cells="sets"] .rep-cell').length).toBe(5);
+    component.setStructure('SETS');
+    expect(component.form.controls.sets.value).toBe('5x5');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#sets-count')).not.toBeNull();
   });
 
   it('should keep Fran a For Time scheme and read a saved pyramid as a Ladder', () => {

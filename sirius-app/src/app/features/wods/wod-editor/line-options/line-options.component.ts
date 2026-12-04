@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, inject, input, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked} from '@angular/core';
 import {ReactiveFormsModule} from '@angular/forms';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {HlmInput} from '@spartan-ng/helm/input';
@@ -8,13 +8,14 @@ import {FormatProfile, PerformedBy} from '../../../../api/aldebaran/models/wod.m
 import {LineRulesForm} from '../wod-editor.form';
 
 /** Options opened by a "+" chip. */
-export type LineOption = 'REPS_FEMALE' | 'REP_DISTANCE' | 'INCREMENT' | 'BODYWEIGHT' | 'CUTOFF' | 'TEAM' | 'STANDARD';
+export type LineOption = 'REP_DISTANCE' | 'INCREMENT' | 'BODYWEIGHT' | 'CUTOFF' | 'TEAM' | 'STANDARD';
 
 /**
  * Options of a WOD line (lot E, 5 quater), never folded: each option the format and the movement allow is a "+"
- * chip that opens its field on the line (men / women reps, distance per rep, reps added every N rounds, bodyweight
+ * chip that opens its field on the line (distance per rep, reps added every N rounds, bodyweight
  * multiple, cut-off, team options, the movement standard); Unbroken, Max and the carried load are toggle chips. An
- * option already set is shown. The standard is written in the user's language; the other one is kept unchanged.
+ * option already set is shown; an empty one closes when the editor tidies its lines (format, tab or line
+ * changed: `collapse`), and one the line no longer takes is never shown. Men / women reps sit with the reps. The standard is written in the user's language; the other one is kept unchanged.
  */
 @Component({
   selector: 'app-line-options',
@@ -39,8 +40,6 @@ export class LineOptionsComponent {
   protected readonly allowsMax = computed(() => (this.profile()?.quantities.includes('MAX') ?? true) && this.maxShown());
   readonly revision = input(0);
   // What the line's movement and measure take (lot E, 5 ter); a value already set stays shown
-  /** Reps written on the line (not the WOD's, not a distance or a time): women's reps. */
-  readonly repsShown = input(true);
   /** The movement covers ground: distance per rep. */
   readonly advancing = input(true);
   /** The format repeats rounds: reps added every N rounds. */
@@ -51,6 +50,8 @@ export class LineOptionsComponent {
   readonly maxShown = input(true);
   /** The movement takes a load: bodyweight multiple. */
   readonly loadable = input(true);
+  /** Bumped by the editor when it tidies its lines: options opened but left empty close. */
+  readonly collapse = input(0);
   /** Options opened by their chip on this line. */
   readonly opened = signal<ReadonlySet<LineOption>>(new Set());
   protected readonly performers: PerformedBy[] = ['MEN', 'WOMEN'];
@@ -59,9 +60,14 @@ export class LineOptionsComponent {
   /** The standard is written in the user's language. */
   protected readonly primary = computed(() => (this.translate.currentLang() ?? this.translate.fallbackLang()) === 'fr' ? 'Fr' : 'En');
 
+  constructor() {
+    effect(() => {
+      if (this.collapse() > 0) untracked(() => this.opened.set(new Set()));
+    });
+  }
+
   // --- ACTIONS & EVENTS ---
   openOption(option: LineOption): void {
-    if (option === 'REPS_FEMALE') this.group().controls.repsFemaleOn.setValue(true);
     this.opened.update(s => new Set([...s, option]));
   }
 
@@ -78,7 +84,6 @@ export class LineOptionsComponent {
   /** Options the line may take, in chip order. */
   available(): LineOption[] {
     const options: [LineOption, boolean][] = [
-      ['REPS_FEMALE', this.repsShown()],
       ['REP_DISTANCE', this.advancing()],
       ['INCREMENT', this.increments()],
       ['BODYWEIGHT', this.allowsBodyweight()],
@@ -89,13 +94,15 @@ export class LineOptionsComponent {
     return options.filter(([, ok]) => ok).map(([option]) => option);
   }
 
-  /** Whether an option's field shows: opened, or already set. */
+  /** Whether an option's field shows: already set, or opened while the line takes it. */
   shown(option: LineOption): boolean {
     this.revision();
-    if (this.opened().has(option)) return true;
+    return this.isSet(option) || (this.opened().has(option) && this.available().includes(option));
+  }
+
+  private isSet(option: LineOption): boolean {
     const c = this.group().controls;
     switch (option) {
-      case 'REPS_FEMALE': return c.repsFemaleOn.value;
       case 'REP_DISTANCE': return c.repDistance.value != null;
       case 'INCREMENT': return c.repsIncrement.value != null || c.repsIncrementEveryRounds.value != null;
       case 'BODYWEIGHT': return c.bodyweightRatio.value != null || c.bodyweightRatioFemale.value != null;

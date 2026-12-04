@@ -47,6 +47,16 @@ public enum Category {
 
   private final Modality modality;
 
+  /**
+   * Whether the bars and dumbbells of this family are obstacles, never a load (lot E, phase 5
+   * quinquies): a bar-facing burpee jumps over the bar, a lateral burpee over the dumbbell.
+   *
+   * @return True for burpees.
+   */
+  public boolean holdsObstacles() {
+    return this == BURPEES;
+  }
+
   /** Modality Inner Enum. */
   @Getter
   @RequiredArgsConstructor

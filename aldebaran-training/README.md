@@ -225,7 +225,9 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   MACHINE; accessories free), a load technique needs a load it takes (`Technique.loads()`: Goblet = kettlebell or
   dumbbell; the implied equipment counts), one arm or alternating only with dumbbells or kettlebells, weighted (vest,
   ruck) never with a load, grip widths on a bar only, a few technique × equipment exclusions (no hand release on rings,
-  no shuttle on a treadmill); a usual name fixing another combination keeps it (Single-Arm Barbell Farmer Carry,
+  no shuttle on a treadmill); weightlifting receptions and starts (muscle, squat, split, from blocks, deficit) with a
+  bar or dumbbells only (phase 5 quinquies); in a family of obstacles (`Category.holdsObstacles`: burpees) a bar or a
+  dumbbell takes the apparatus slot and is never a load (`CatalogRules.slotOf`); a usual name fixing another combination keeps it (Single-Arm Barbell Farmer Carry,
   Fireman's Carry); 400 otherwise (former V20 removed the catalog values that broke these rules). The implied equipment is never written on a line (canonical
   form, `normalize`; former V18), unless another load is written.
 * **Prescription sheet** (former V17): `movements.quantities` (what a line may prescribe, usual one first: `REPS`,

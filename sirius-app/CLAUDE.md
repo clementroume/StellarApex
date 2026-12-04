@@ -169,7 +169,13 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   apparatus never unpicked (Muscle-up), the board name shown live under the line (`liveNameOf`: Back Squat + Box reads
   "Box Squat"), equipment and refinements always shown (no folds), line options as "+" chips (`line-options`, the
   standard in the user's language only), measures, load, height from the movement sheet
-  (`lineMeasures`, `takesLoad`, `heightKind`, `advancing`), buy-in / cash-out lines come from their own buttons (`addRow(segment)`; `BUY_OUT` in code is
+  (`lineMeasures`, `takesLoad`, `heightKind` shown only when `heightApplies`, `advancing`; a burpee's bar is an obstacle,
+  `holdsLoad`), % of 1RM only on a loaded line in reps (`percentOf`), line options once the movement is picked; the WOD
+  tab writes sets and schemes in dedicated fields (`setsMode`: sets × reps, cells of reps with models, N RM, sets of a
+  complex whose reps stay on each line; a sub-category starts from its own default), every tab in rounded cards, notes,
+  description and tie-break in the user's language only and opened by "+" chips, a line card in titled zones
+  (prescription, implement and variant, options; an empty zone hidden), men / women reps by a checkbox, `tidyLines`
+  (tab, format or line change: empty options close, a new format clears what it no longer takes), a sticky tab band, buy-in / cash-out lines come from their own buttons (`addRow(segment)`; `BUY_OUT` in code is
   shown "Cash-out"); structure in fields, never a free scheme. `wod-form` (`/wods/new`, `/wods/:id/edit`) wraps it
   with the publication section (gym, public, competition) and saves. Lines pick movements with `app-movement-combobox`.
 - Records (`features/records`, lot C): `RecordService` (`api/aldebaran`) caches `getMyRecords` per user

@@ -76,7 +76,22 @@ public final class CatalogRules {
       boolean impliedRequiresPosition,
       Set<RequiredRule> requiredRules,
       Set<DumbbellBase> dumbbellBases,
-      List<NamedVariant> named) {
+      List<NamedVariant> named,
+      boolean obstacles) {
+
+    /** Spec with usual names, its equipment a load where its slot says so. */
+    public Spec(
+        String name,
+        Set<Equipment> equipment,
+        Set<Technique> techniques,
+        @Nullable Equipment impliedEquipment,
+        boolean impliedRequiresPosition,
+        Set<RequiredRule> requiredRules,
+        Set<DumbbellBase> dumbbellBases,
+        List<NamedVariant> named) {
+      this(name, equipment, techniques, impliedEquipment, impliedRequiresPosition, requiredRules,
+          dumbbellBases, named, false);
+    }
 
     /** Spec without usual names (display, records). */
     public Spec(
@@ -95,7 +110,8 @@ public final class CatalogRules {
           impliedRequiresPosition,
           requiredRules,
           dumbbellBases,
-          List.of());
+          List.of(),
+          false);
     }
 
     /**
@@ -112,7 +128,9 @@ public final class CatalogRules {
           m.getImpliedEquipment(),
           m.isImpliedRequiresPosition(),
           m.getRequiredRules(),
-          m.getDumbbellBases());
+          m.getDumbbellBases(),
+          List.of(),
+          m.getCategory() != null && m.getCategory().holdsObstacles());
     }
 
     /**
@@ -136,7 +154,8 @@ public final class CatalogRules {
                   .map(u -> new NamedVariant(
                       u.techniques() == null ? Set.of() : u.techniques(),
                       u.equipment() == null ? Set.of() : u.equipment()))
-                  .toList());
+                  .toList(),
+          m.category() != null && m.category().holdsObstacles());
     }
   }
 
@@ -167,7 +186,7 @@ public final class CatalogRules {
     normalize(spec, line);
     line.checkVariantsAllowed(spec.name(), spec.equipment(), spec.techniques());
     checkExclusive(spec.name(), line.getTechniques());
-    checkSlots(spec.name(), line.getEquipment());
+    checkSlots(spec, line.getEquipment());
     checkLoads(spec, line.getEquipment(), line.getTechniques());
     checkRequired(spec, line.getEquipment(), line.getTechniques());
     checkComponents(spec.name(), line.getComponentTechniques(), components);
@@ -190,7 +209,7 @@ public final class CatalogRules {
             .anyMatch(
                 e ->
                     e != implied
-                        && e.getSlot() == Equipment.Slot.LOAD
+                        && slotOf(spec, e) == Equipment.Slot.LOAD
                         && line.getEquipment().contains(e.name()));
     if (implied != null
         && !otherLoad
@@ -276,15 +295,31 @@ public final class CatalogRules {
     }
   }
 
+  /**
+   * The slot an equipment takes on a movement: a load of a family of obstacles (burpees) is an
+   * apparatus, jumped over and never held.
+   *
+   * @param spec The movement.
+   * @param e The equipment.
+   * @return Its slot on this movement.
+   */
+  public static Equipment.Slot slotOf(Spec spec, Equipment e) {
+    return spec.obstacles() && e.getSlot() == Equipment.Slot.LOAD
+        ? Equipment.Slot.APPARATUS
+        : e.getSlot();
+  }
+
   /** One load, one apparatus, one machine at most on a line (accessories add freely). */
-  private static void checkSlots(String movementName, Collection<String> equipment) {
+  private static void checkSlots(Spec spec, Collection<String> equipment) {
+    String movementName = spec.name();
     Map<Equipment.Slot, String> taken = new EnumMap<>(Equipment.Slot.class);
     for (String value : equipment) {
       Equipment e = Equipment.valueOf(value);
-      if (e.getSlot() == Equipment.Slot.ACCESSORY) {
+      Equipment.Slot slot = slotOf(spec, e);
+      if (slot == Equipment.Slot.ACCESSORY) {
         continue;
       }
-      String other = taken.putIfAbsent(e.getSlot(), value);
+      String other = taken.putIfAbsent(slot, value);
       if (other != null) {
         throw new InvalidWodMovementException(
             "error.wod.movement.equipment.exclusive", value, other, movementName);
@@ -323,8 +358,9 @@ public final class CatalogRules {
 
   /** Whether the movement may hold a load implement (allowed or implied). */
   private static boolean takesLoad(Spec spec) {
-    return (spec.impliedEquipment() != null && spec.impliedEquipment().getSlot() == Equipment.Slot.LOAD)
-        || spec.equipment().stream().anyMatch(e -> e.getSlot() == Equipment.Slot.LOAD);
+    return (spec.impliedEquipment() != null
+            && slotOf(spec, spec.impliedEquipment()) == Equipment.Slot.LOAD)
+        || spec.equipment().stream().anyMatch(e -> slotOf(spec, e) == Equipment.Slot.LOAD);
   }
 
   /**
@@ -397,7 +433,7 @@ public final class CatalogRules {
       }
     }
     if ((positive(line.getHeight()) || positive(line.getHeightFemale()))
-        && movement.heightKind() == null) {
+        && !heightApplies(movement, line)) {
       throw new InvalidWodMovementException("error.wod.movement.height", name);
     }
     if (positive(line.getRules().getRepDistance()) && !movement.advancing()) {
@@ -412,6 +448,25 @@ public final class CatalogRules {
     if (loaded && !movement.loadable()) {
       throw new InvalidWodMovementException("error.wod.movement.load", name);
     }
+  }
+
+  /**
+   * Whether a line may prescribe a height (lot E, phase 5 quinquies): the movement has a height kind
+   * and the line meets it (a box held or implied, a deficit, a platform).
+   *
+   * @param movement The line's movement.
+   * @param line The line.
+   * @return True when the height applies.
+   */
+  public static boolean heightApplies(MovementResponse movement, WodMovement line) {
+    if (movement.heightKind() == null) {
+      return false;
+    }
+    Set<String> equipment = new HashSet<>(line.getEquipment());
+    if (movement.impliedEquipment() != null) {
+      equipment.add(movement.impliedEquipment().name());
+    }
+    return movement.heightKind().appliesTo(equipment, line.getTechniques());
   }
 
   private static boolean positive(@Nullable Number value) {
@@ -431,12 +486,12 @@ public final class CatalogRules {
       Spec spec, Collection<String> equipment, Collection<String> techniques) {
     for (String value : equipment) {
       Equipment e = Equipment.valueOf(value);
-      if (e.getSlot() == Equipment.Slot.LOAD) {
+      if (slotOf(spec, e) == Equipment.Slot.LOAD) {
         return e;
       }
     }
     Equipment implied = spec.impliedEquipment();
-    if (implied == null || implied.getSlot() != Equipment.Slot.LOAD) {
+    if (implied == null || slotOf(spec, implied) != Equipment.Slot.LOAD) {
       return null;
     }
     return !spec.impliedRequiresPosition()

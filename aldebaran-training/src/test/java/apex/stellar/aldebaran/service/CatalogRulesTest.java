@@ -262,9 +262,43 @@ class CatalogRulesTest {
         .isInstanceOf(InvalidWodMovementException.class)
         .hasMessage("error.wod.movement.rep.distance");
     CatalogRules.checkPrescription(prescribed(Movement.DEFAULT_QUANTITIES, null, true, true), perFiveFeet);
-    CatalogRules.checkPrescription(
-        prescribed(Movement.DEFAULT_QUANTITIES, HeightKind.BOX, false, false),
-        WodMovement.builder().repsScheme("15").height(24.0).build());
+    // A box height needs a box on the line (Box Squat), a deficit or a platform its technique (5 quinquies)
+    MovementResponse squat = prescribed(Movement.DEFAULT_QUANTITIES, HeightKind.BOX, false, false);
+    WodMovement bare = WodMovement.builder().repsScheme("15").height(24.0).build();
+    assertThatThrownBy(() -> CatalogRules.checkPrescription(squat, bare))
+        .isInstanceOf(InvalidWodMovementException.class)
+        .hasMessage("error.wod.movement.height");
+    WodMovement onBox = WodMovement.builder().repsScheme("15").height(24.0).build();
+    onBox.getEquipment().add("BOX");
+    CatalogRules.checkPrescription(squat, onBox);
+    MovementResponse hspu = prescribed(Movement.DEFAULT_QUANTITIES, HeightKind.DEFICIT, false, false);
+    assertThatThrownBy(() -> CatalogRules.checkPrescription(hspu, bare))
+        .isInstanceOf(InvalidWodMovementException.class);
+    WodMovement deficit = WodMovement.builder().repsScheme("5").height(10.0).build();
+    deficit.getTechniques().add("DEFICIT");
+    CatalogRules.checkPrescription(hspu, deficit);
+    CatalogRules.checkPrescription(prescribed(Movement.DEFAULT_QUANTITIES, HeightKind.TARGET, false, false), bare);
+  }
+
+  @Test
+  @DisplayName("A burpee's bar or dumbbell is an obstacle, never a load")
+  void obstacles() {
+    CatalogRules.Spec burpee = new CatalogRules.Spec("Burpee", Set.of(Equipment.BARBELL, Equipment.DUMBBELL),
+        Set.of(Technique.OVER, Technique.LATERAL), null, false, Set.of(), Set.of(), List.of(), true);
+    assertThat(CatalogRules.slotOf(burpee, Equipment.DUMBBELL)).isEqualTo(Equipment.Slot.APPARATUS);
+    assertThat(CatalogRules.loadOf(burpee, List.of("DUMBBELL"), List.of("OVER"))).isNull();
+    CatalogRules.Spec thruster = new CatalogRules.Spec("Thruster", Set.of(Equipment.DUMBBELL), Set.of(),
+        Equipment.BARBELL, false, Set.of(), Set.of());
+    assertThat(CatalogRules.slotOf(thruster, Equipment.DUMBBELL)).isEqualTo(Equipment.Slot.LOAD);
+  }
+
+  @Test
+  @DisplayName("Weightlifting receptions and starts only with a bar or dumbbells")
+  void liftingReceptions() {
+    assertThat(Technique.SQUAT.loadLimit()).doesNotContain(Equipment.KETTLEBELL, Equipment.MEDICINE_BALL);
+    assertThat(Technique.SPLIT.loadLimit()).contains(Equipment.BARBELL, Equipment.DUMBBELL);
+    assertThat(Technique.DEFICIT.loadLimit()).contains(Equipment.TRAP_BAR);
+    assertThat(Technique.HANG.loadLimit()).isNull();
   }
 
   private static MovementResponse prescribed(

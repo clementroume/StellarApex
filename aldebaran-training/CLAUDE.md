@@ -133,7 +133,12 @@ anywhere else.
   sumo never on a trap bar) and `excludedEquipment()` (hand release on rings...), new exclusive sets; a usual name
   fixing a combination keeps it (`Spec.named`, only from a `MovementResponse`: Tama's single-arm barbell carry, the
   fireman's carry without load); `loadOf` counts an implied load needing a position only with one (Air Squat).
-  Reference data sends `equipmentSlots` / `techniqueLoads` / `techniqueLoadLimits` / `techniqueExcludedEquipment` to Sirius. A catalog removal (V migration) is followed at
+  Phase 5 quinquies: weightlifting receptions / starts limited to a bar or dumbbells, burpee bars and dumbbells are
+  obstacles (`Category.holdsObstacles`, `CatalogRules.slotOf`, `Spec.obstacles`, `Movement.isLoadable`), the box is
+  equipment only (V21 moved the BOX technique), heights need their condition (`HeightKind.condition()`,
+  `CatalogRules.heightApplies`: a box on the line, DEFICIT, TO_PLATFORM).
+  Reference data sends `equipmentSlots` / `techniqueLoads` / `techniqueLoadLimits` / `techniqueExcludedEquipment` /
+  `obstacleCategories` / `heightConditions` to Sirius. A catalog removal (V migration) is followed at
   once by a regeneration of the R__ files: a stale R__ re-run after it re-inserts what it deleted.
 - Catalog rules: `WodMovement.checkVariantsAllowed` (variants allowed by the movement; used by
   `CatalogRules`, `DevGymWodSeeder`; `InvalidWodMovementException` → 400), its

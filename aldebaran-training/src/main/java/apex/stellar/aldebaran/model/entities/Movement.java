@@ -238,8 +238,11 @@ public class Movement {
    */
   @Transient
   public boolean isLoadable() {
-    return (impliedEquipment != null && impliedEquipment.getSlot() == Equipment.Slot.LOAD)
-        || equipment.stream().anyMatch(e -> e.getSlot() == Equipment.Slot.LOAD)
+    // A burpee's bar or dumbbell is an obstacle, never a load (lot E, phase 5 quinquies)
+    boolean obstacles = category != null && category.holdsObstacles();
+    return (!obstacles
+            && ((impliedEquipment != null && impliedEquipment.getSlot() == Equipment.Slot.LOAD)
+                || equipment.stream().anyMatch(e -> e.getSlot() == Equipment.Slot.LOAD)))
         || techniques.contains(Technique.WEIGHTED)
         || category == Category.CARRY
         || category == Category.SLED;

@@ -263,8 +263,10 @@ Rules common to every lot session (the brief of a lot only lists what is specifi
   one functional group level (`parent`, same region). Never use a movement name absent from the catalog.
   A WOD line (lot E, phase 5 ter): its usual name fixes its identity (load position, reception, amplitude, rotations),
   one equipment per slot, load techniques need a load they take (one arm / alternating with bells, weighted never
-  with an implement, unless a usual name fixes the combination), the implied equipment is never written, and the
-  movement's prescription sheet (`quantities`, `height_kind`, `advancing`, derived `loadable`) bounds what it prescribes;
+  with an implement, weightlifting receptions and starts with a bar or dumbbells, unless a usual name fixes the
+  combination; a burpee's bar or dumbbell is an obstacle, never a load), the implied equipment is never written, the box
+  is equipment (no BOX technique), and the movement's prescription sheet (`quantities`, `height_kind` BOX / TARGET / DEFICIT / PLATFORM, each but TARGET only with its box or technique,
+  `advancing`, derived `loadable`) bounds what it prescribes;
   Aldebaran checks it all (400), Sirius only offers what fits.
 - WODs: `wodType` = category of format (`FOR_TIME`, `AMRAP`, `EMOM`, `TABATA`, `FOR_LOAD`, `FOR_QUALITY`)
   with a sub-category `structure` (For Time: `ROUNDS`, `SINGLE`, `SCHEME` = Fran 21-15-9, `CHIPPER`,

@@ -92,7 +92,7 @@ export interface MovementResponse {
 export type MovementQuantity = 'REPS' | 'CALORIES' | 'DISTANCE' | 'TIME';
 
 /** The height a line of a movement may prescribe: a plyo box or a target. */
-export type HeightKind = 'BOX' | 'TARGET';
+export type HeightKind = 'BOX' | 'TARGET' | 'DEFICIT' | 'PLATFORM';
 
 /**
  * What one set is worth in each unit a WOD line can be written in (PerSet, weekly balance D126):
@@ -242,4 +242,8 @@ export interface MovementReferenceData {
   techniqueLoadLimits?: Record<string, string[]>;
   /** Equipment a technique cannot be done with (hand release on rings, kipping bench dip...). */
   techniqueExcludedEquipment?: Record<string, string[]>;
+  /** Families whose bars and dumbbells are obstacles, never a load (burpees; lot E, 5 quinquies). */
+  obstacleCategories?: string[];
+  /** Height kinds that need a value on the line (BOX: BOX, DEFICIT: DEFICIT, PLATFORM: TO_PLATFORM). */
+  heightConditions?: Record<string, string>;
 }

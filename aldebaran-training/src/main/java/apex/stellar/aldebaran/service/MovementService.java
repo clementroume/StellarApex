@@ -27,6 +27,7 @@ import apex.stellar.aldebaran.model.entities.MovementUsualName;
 import apex.stellar.aldebaran.model.entities.Muscle;
 import apex.stellar.aldebaran.model.enums.Category;
 import apex.stellar.aldebaran.model.enums.Equipment;
+import apex.stellar.aldebaran.model.enums.HeightKind;
 import apex.stellar.aldebaran.model.enums.MovementPattern;
 import apex.stellar.aldebaran.model.enums.Technique;
 import apex.stellar.aldebaran.repository.MovementRepository;
@@ -356,8 +357,17 @@ public class MovementService {
         excluded.put(t.name(), t.excludedEquipment().stream().map(Enum::name).toList());
       }
     }
+    List<String> obstacles =
+        Arrays.stream(Category.values()).filter(Category::holdsObstacles).map(Enum::name).toList();
+    Map<String, String> heightConditions = new LinkedHashMap<>();
+    for (HeightKind kind : HeightKind.values()) {
+      if (kind.condition() != null) {
+        heightConditions.put(kind.name(), kind.condition());
+      }
+    }
     return new MovementReferenceData(
-        categoryGroups, equipmentGroups, techniqueGroups, exclusive, slots, loads, limits, excluded);
+        categoryGroups, equipmentGroups, techniqueGroups, exclusive, slots, loads, limits, excluded,
+        obstacles, heightConditions);
   }
 
   // -------------------------------------------------------------------------

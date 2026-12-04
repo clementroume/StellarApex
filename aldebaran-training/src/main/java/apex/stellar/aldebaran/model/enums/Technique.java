@@ -42,6 +42,8 @@ public enum Technique {
   KNEES_TO_ELBOWS(TechniqueCategory.AMPLITUDE),
   TOES_TO_BAR(TechniqueCategory.AMPLITUDE),
   HALF(TechniqueCategory.AMPLITUDE),
+  // Straight legs raised to horizontal (Hanging Leg Raise)
+  LEG_RAISE(TechniqueCategory.AMPLITUDE),
 
   // --- Rope rotations ---
   SINGLE_UNDER(TechniqueCategory.ROTATIONS),
@@ -63,11 +65,9 @@ public enum Technique {
   LOW_HANG(TechniqueCategory.STARTING_POSITION),
   FROM_BLOCKS(TechniqueCategory.STARTING_POSITION),
   DEFICIT(TechniqueCategory.STARTING_POSITION),
-  TO_PLATFORM(TechniqueCategory.STARTING_POSITION),
   FEET_ELEVATED(TechniqueCategory.STARTING_POSITION),
   CHEST_TO_WALL(TechniqueCategory.STARTING_POSITION),
   FREESTANDING(TechniqueCategory.STARTING_POSITION),
-  BOX(TechniqueCategory.STARTING_POSITION),
 
   // --- Load position ---
   FRONT_RACK(TechniqueCategory.LOAD_POSITION),
@@ -90,6 +90,8 @@ public enum Technique {
   PIKE(TechniqueCategory.BODY_POSITION),
   KNEES(TechniqueCategory.BODY_POSITION),
   ROCK(TechniqueCategory.BODY_POSITION),
+  // Shoulders on a bench: a glute bridge becomes a hip thrust
+  SHOULDERS_ELEVATED(TechniqueCategory.BODY_POSITION),
 
   // --- Laterality ---
   ALTERNATING(TechniqueCategory.LATERALITY),
@@ -109,6 +111,8 @@ public enum Technique {
   BREASTSTROKE(TechniqueCategory.DIRECTION),
   OVER(TechniqueCategory.DIRECTION),
   SHUTTLE(TechniqueCategory.DIRECTION),
+  // An arrival, not a start: the stone lands on a platform
+  TO_PLATFORM(TechniqueCategory.DIRECTION),
 
   // --- Specific modifiers ---
   LEGLESS(TechniqueCategory.MODIFIER),
@@ -139,13 +143,13 @@ public enum Technique {
           EnumSet.of(JUMPING, CROSSOVER),
           // Reception, amplitude, rope
           EnumSet.of(MUSCLE, POWER, SQUAT, SPLIT),
-          EnumSet.of(CHEST_TO_BAR, KNEE_RAISE, KNEES_TO_ELBOWS, TOES_TO_BAR, HALF),
+          EnumSet.of(CHEST_TO_BAR, KNEE_RAISE, KNEES_TO_ELBOWS, TOES_TO_BAR, HALF, LEG_RAISE),
           EnumSet.of(SINGLE_UNDER, DOUBLE_UNDER, TRIPLE_UNDER),
           // Grip, stance
           EnumSet.of(CLOSE_GRIP, WIDE_GRIP, SNATCH_GRIP),
           EnumSet.of(CONVENTIONAL, SUMO, CLOSE_STANCE),
           // Start: a deficit combines with a handstand or a raised foot position
-          EnumSet.of(HANG, HIGH_HANG, LOW_HANG, FROM_BLOCKS, DEFICIT, TO_PLATFORM, BOX),
+          EnumSet.of(HANG, HIGH_HANG, LOW_HANG, FROM_BLOCKS, DEFICIT),
           EnumSet.of(CHEST_TO_WALL, FREESTANDING),
           // Load position
           EnumSet.of(
@@ -195,6 +199,15 @@ public enum Technique {
     limits.put(SNATCH_GRIP, bars);
     limits.put(SUMO, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.DUMBBELL,
         Equipment.KETTLEBELL));
+    // Weightlifting receptions and starts belong to a bar or dumbbells (lot E, phase 5 quinquies):
+    // a medicine ball or sandbag clean names no reception
+    Set<Equipment> lifting = EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.DUMBBELL);
+    limits.put(MUSCLE, lifting);
+    limits.put(SQUAT, lifting);
+    limits.put(SPLIT, lifting);
+    limits.put(FROM_BLOCKS, lifting);
+    limits.put(DEFICIT, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.DUMBBELL,
+        Equipment.TRAP_BAR));
     return Collections.unmodifiableMap(limits);
   }
 

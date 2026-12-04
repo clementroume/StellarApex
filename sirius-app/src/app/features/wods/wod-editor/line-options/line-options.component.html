@@ -1,12 +1,6 @@
 @let g = group();
 @let options = available();
 <div [formGroup]="g" class="line-options flex flex-col gap-3" [attr.data-revision]="revision()">
-  @if (shown('REPS_FEMALE')) {
-    <label class="flex flex-col gap-1 w-32">
-      <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.REPS_WOMEN' | translate }}</span>
-      <input type="text" formControlName="repsSchemeFemale" hlmInput class="reps-female h-10" inputmode="numeric"/>
-    </label>
-  }
   @if (shown('REP_DISTANCE')) {
     <label class="rep-distance flex flex-col gap-1 w-32">
       <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.REP_DISTANCE' | translate }}</span>

@@ -26,7 +26,7 @@ const STYLE_WORDS: Record<string, string> = {
   NEGATIVES: 'Negative', HAND_RELEASE: 'Hand-Release', TOUCH_AND_GO: 'Touch-and-Go',
   JUMPING: 'Jumping', PUSH: 'Push', RUSSIAN: 'Russian', AMERICAN: 'American', STEP: 'Step', HALF: 'Half',
   DEFICIT: 'Deficit', TO_PLATFORM: 'Platform',
-  FEET_ELEVATED: 'Feet-Elevated', CHEST_TO_WALL: 'Chest-to-Wall', FREESTANDING: 'Freestanding', BOX: 'Box',
+  FEET_ELEVATED: 'Feet-Elevated', CHEST_TO_WALL: 'Chest-to-Wall', FREESTANDING: 'Freestanding', SHOULDERS_ELEVATED: 'Shoulders-Elevated',
   SEATED: 'Seated', INCLINED: 'Incline', DECLINED: 'Decline',
   L_SIT: 'L-Sit', TUCK: 'Tuck', PIKE: 'Pike', KNEES: 'Kneeling',
   ROCK: 'Rocking', BACKWARD: 'Backward', OVER: 'Over', SHUTTLE: 'Shuttle', LATERAL: 'Lateral', FACING: 'Facing',
@@ -37,7 +37,7 @@ const EQUIPMENT_WORDS: Record<string, string> = {
   BARBELL: 'Barbell', PLATES: 'Plate', DUMBBELL: 'Dumbbell', KETTLEBELL: 'Kettlebell', TRAP_BAR: 'Trap Bar',
   AXLE_BAR: 'Axle', MEDICINE_BALL: 'Med Ball', D_BALL: 'D-Ball', SANDBAG: 'Sandbag', SLAM_BALL: 'Slam Ball',
   BENCH: 'Bench', RINGS: 'Ring', PARALLETTES: 'Parallette', PARALLEL_BARS: 'Parallel Bar',
-  MATADOR: 'Matador', ROPE: 'Rope', PEGBOARD: 'Pegboard', ABMAT: 'AbMat', BOX: 'Box', ELASTIC_BAND: 'Banded',
+  MATADOR: 'Matador', ROPE: 'Rope', AB_WHEEL: 'Ab Wheel', BATTLE_ROPE: 'Battle Rope', PEGBOARD: 'Pegboard', ABMAT: 'AbMat', BOX: 'Box', ELASTIC_BAND: 'Banded',
   GHD: 'GHD', SLED: 'Sled', SLED_AND_ROPE: 'Sled', HARNESS: 'Harness', YOKE: 'Yoke',
   HANDLES: "Farmer's Handle", TIRE: 'Tire', ATLAS_STONE: 'Atlas Stone', KEG: 'Keg', LOG: 'Log',
   // The pull-up bar only tells a bar muscle-up from a ring one; elsewhere it is implied

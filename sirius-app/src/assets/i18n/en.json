@@ -486,6 +486,7 @@
       "ROPE": "Rope",
       "PEGBOARD": "Pegboard",
       "ABMAT": "Abmat",
+      "AB_WHEEL": "Ab wheel",
       "BOX": "Box",
       "ELASTIC_BAND": "Elastic Band",
       "ROWER": "Rower",
@@ -506,7 +507,8 @@
       "ATLAS_STONE": "Atlas Stone",
       "KEG": "Keg",
       "LOG": "Log",
-      "HEAVY_ROPE": "Heavy rope",
+      "HEAVY_ROPE": "Heavy rope (weighted jump rope)",
+      "BATTLE_ROPE": "Battle rope",
       "MACHINE": "Machine"
     },
     "TECHNIQUE_CATEGORIES": {
@@ -547,7 +549,6 @@
       "FEET_ELEVATED": "Feet Elevated",
       "CHEST_TO_WALL": "Chest-to-Wall",
       "FREESTANDING": "Freestanding",
-      "BOX": "Box",
       "FRONT_RACK": "Front Rack",
       "OVERHEAD": "Overhead",
       "BEHIND_THE_NECK": "Behind the Neck",
@@ -566,6 +567,7 @@
       "PIKE": "Pike",
       "KNEES": "On Knees",
       "ROCK": "Rocking",
+      "SHOULDERS_ELEVATED": "Shoulders elevated",
       "ALTERNATING": "Alternating",
       "ONE_ARM": "One Arm",
       "SINGLE_LEG": "Single Leg",
@@ -596,6 +598,7 @@
       "KNEES_TO_ELBOWS": "Knees-to-Elbows",
       "TOES_TO_BAR": "Toes-to-Bar",
       "HALF": "Half",
+      "LEG_RAISE": "Leg Raise",
       "SINGLE_UNDER": "Single-under",
       "DOUBLE_UNDER": "Double-under",
       "TRIPLE_UNDER": "Triple-under",
@@ -685,7 +688,9 @@
     },
     "HEIGHT_KINDS": {
       "BOX": "Plyo box",
-      "TARGET": "Target"
+      "TARGET": "Target",
+      "DEFICIT": "Deficit",
+      "PLATFORM": "Platform"
     }
   },
   "WOD": {
@@ -891,6 +896,16 @@
       "NOTES": "Notes / scaling",
       "NOTES_PLACEHOLDER": "Instructions, scaling options…",
       "N_ROUNDS": "{{count}} rounds",
+      "SETS_BY_REPS": "Sets × reps",
+      "REPS_PER_SET": "Reps of each set",
+      "MAX_ON": "Max load for",
+      "COMPLEX_SETS": "Sets of the complex",
+      "COMPLEX_HINT": "reps on each line",
+      "MODELS": "Models",
+      "CELL": "Set",
+      "ADD_CELL": "Add a set",
+      "REMOVE_CELL": "Remove the last set",
+      "N_SETS": "{{count}} sets",
       "REST_BETWEEN": "Rest between rounds (s)",
       "WORK": "Work (s)",
       "REST": "Rest (s)",
@@ -928,8 +943,7 @@
       "DEATH_MAX": "Last minute (optional)",
       "REST_BETWEEN_SETS": "Rest between sets (s)",
       "IMPLEMENT": "Implement",
-      "EQUIPMENT_ADDED": "Equipment added to the movement",
-      "TECHNIQUE_ADDED": "Precisions (the movement itself is picked in the list)"
+      "EQUIPMENT_ADDED": "Equipment added to the movement"
     },
     "CATALOGUE_SUBTITLE": "The reference WODs: Girls, Hero, benchmarks, Open… Program them in a session of your box.",
     "SEGMENTS": {
@@ -1087,7 +1101,6 @@
           "FULL": "Preview"
         }
       },
-      "OTHER_TEXTS": "Other language · description · tiebreak",
       "OTHER_LANGUAGE": "Other language",
       "MOVE_UP": "Move line {{n}} up",
       "MOVE_DOWN": "Move line {{n}} down",
@@ -1098,8 +1111,8 @@
       "SCALED_REMOVED": "Removed in Scaled",
       "PREVIEW_HINT": "As athletes will see it.",
       "LINE": {
-        "REPS_FEMALE": "Different reps for men / women",
-        "REPS_WOMEN": "Women's reps",
+        "REPS_FEMALE": "Different M/W reps",
+        "REPS_MW": "Reps M/W",
         "REP_DISTANCE": "Distance per rep (m)",
         "INCREMENT": "+ reps",
         "INCREMENT_ROUNDS": "every N rounds",
@@ -1112,13 +1125,17 @@
         "STANDARD": "Standard",
         "STANDARD_PLACEHOLDER": "E.g. chin over the bar, \"row or run\"…",
         "CHIPS": {
-          "REPS_FEMALE": "Women's reps",
           "REP_DISTANCE": "Distance per rep",
           "INCREMENT": "Added reps",
           "BODYWEIGHT": "Bodyweight",
           "CUTOFF": "Cut-off",
           "TEAM": "Team",
           "STANDARD": "Standard"
+        },
+        "ZONES": {
+          "PRESCRIPTION": "Prescription",
+          "GEAR": "Implement and variant",
+          "OPTIONS": "Options"
         }
       },
       "TEAM": {

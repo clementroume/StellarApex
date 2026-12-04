@@ -33,6 +33,15 @@ export function isLoad(reference: MovementReferenceData | null, equipment: strin
   return reference?.equipmentSlots?.[equipment] === 'LOAD';
 }
 
+/**
+ * Whether an equipment holds the load of this line's movement: a load that is not an obstacle (a burpee's bar or
+ * dumbbell is jumped over, lot E 5 quinquies; families from Aldebaran's `obstacleCategories`).
+ */
+export function holdsLoad(facts: LineFacts, equipment: string): boolean {
+  const obstacle = (facts.reference?.obstacleCategories ?? []).includes(facts.detail.category ?? '');
+  return !obstacle && isLoad(facts.reference, equipment);
+}
+
 /** The identity techniques of the usual name: fixed on the line. */
 export function lockedTechniques(facts: LineFacts): string[] {
   return (facts.usual?.techniques ?? [])
@@ -44,7 +53,7 @@ export function lockedTechniques(facts: LineFacts): string[] {
 export function bodyweightName(facts: LineFacts): boolean {
   const usual = facts.usual;
   if (!usual || !facts.detail.impliedRequiresPosition) return false;
-  const hasLoad = (usual.equipment ?? []).some(e => isLoad(facts.reference, e));
+  const hasLoad = (usual.equipment ?? []).some(e => holdsLoad(facts, e));
   const hasPosition = (usual.techniques ?? []).some(t => techniqueType(facts.reference, t) === 'LOAD_POSITION');
   return !hasLoad && !hasPosition;
 }
@@ -56,9 +65,9 @@ export function bodyweightName(facts: LineFacts): boolean {
 export function implementChoices(facts: LineFacts, techniques: string[]): string[] {
   if (bodyweightName(facts)) return [];
   const {detail, reference} = facts;
-  const loads = (detail.equipment ?? []).filter(e => isLoad(reference, e));
+  const loads = (detail.equipment ?? []).filter(e => holdsLoad(facts, e));
   const implied = detail.impliedEquipment;
-  if (implied && isLoad(reference, implied) && !loads.includes(implied)) loads.unshift(implied);
+  if (implied && holdsLoad(facts, implied) && !loads.includes(implied)) loads.unshift(implied);
   const needs = techniques.map(t => reference?.techniqueLoads?.[t]).filter((l): l is string[] => !!l);
   return loads.filter(e => needs.every(l => l.includes(e)));
 }
@@ -69,7 +78,7 @@ export function implementChoices(facts: LineFacts, techniques: string[]): string
  */
 export function implementOptional(facts: LineFacts): boolean {
   const implied = facts.detail.impliedEquipment;
-  if ((implied && isLoad(facts.reference, implied)) || facts.detail.category === 'CARRY') return false;
+  if ((implied && holdsLoad(facts, implied)) || facts.detail.category === 'CARRY') return false;
   const loads = facts.reference?.techniqueLoads ?? {};
   return !(facts.usual?.techniques ?? []).some(t => loads[t]);
 }
@@ -87,10 +96,10 @@ export function defaultImplement(facts: LineFacts, choices: string[]): string | 
 
 /** The implement of a line: its written load, else the implied one when it applies. */
 export function implementOfLine(facts: LineFacts, equipment: string[], techniques: string[]): string | null {
-  const written = equipment.find(e => isLoad(facts.reference, e));
+  const written = equipment.find(e => holdsLoad(facts, e));
   if (written) return written;
   const implied = facts.detail.impliedEquipment;
-  if (!implied || !isLoad(facts.reference, implied)) return null;
+  if (!implied || !holdsLoad(facts, implied)) return null;
   const position = techniques.some(t => techniqueType(facts.reference, t) === 'LOAD_POSITION');
   return !facts.detail.impliedRequiresPosition || position ? implied : null;
 }
@@ -103,7 +112,7 @@ function compatible(facts: LineFacts, technique: string, equipment: string): boo
 /** Other equipment a line may add (a box, a bench, an abmat...): never a load, never one a picked technique excludes. */
 export function gearChoices(facts: LineFacts, techniques: string[] = []): string[] {
   return (facts.detail.equipment ?? [])
-    .filter(e => !isLoad(facts.reference, e))
+    .filter(e => !holdsLoad(facts, e))
     .filter(e => techniques.every(t => compatible(facts, t, e)))
     .sort();
 }
@@ -124,7 +133,7 @@ export function fitsImplement(facts: LineFacts, technique: string, implement: st
 /** Whether the movement may hold a load implement (allowed or implied). */
 function takesLoadImplement(facts: LineFacts): boolean {
   const implied = facts.detail.impliedEquipment;
-  return (!!implied && isLoad(facts.reference, implied)) || (facts.detail.equipment ?? []).some(e => isLoad(facts.reference, e));
+  return (!!implied && holdsLoad(facts, implied)) || (facts.detail.equipment ?? []).some(e => holdsLoad(facts, e));
 }
 
 /**
@@ -166,4 +175,16 @@ export function lineMeasures(formatMeasures: Measure[], facts: LineFacts | null)
 /** Whether a line may carry a load (Aldebaran's `loadable`). */
 export function takesLoad(facts: LineFacts | null): boolean {
   return facts?.detail.loadable ?? true;
+}
+
+/**
+ * Whether the line may prescribe a height (lot E, 5 quinquies): the movement has a height kind and the line holds what
+ * it needs (a box written or implied for BOX, the DEFICIT or TO_PLATFORM technique; Aldebaran's `heightConditions`).
+ */
+export function heightApplies(facts: LineFacts, equipment: string[], techniques: string[]): boolean {
+  const kind = facts.detail.heightKind;
+  if (!kind) return false;
+  const condition = facts.reference?.heightConditions?.[kind];
+  if (!condition) return true;
+  return equipment.includes(condition) || techniques.includes(condition) || facts.detail.impliedEquipment === condition;
 }

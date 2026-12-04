@@ -1,10 +1,12 @@
 <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4" novalidate>
-  <div hlmTabs [tab]="tab()" (tabActivated)="tab.set($any($event))" class="gap-4">
+  <div hlmTabs [tab]="tab()" (tabActivated)="openTab($any($event))" class="gap-4">
     <!-- Mobile: icon above a short label; desktop: icon left of the full label. Red dot: a point to check. -->
-    <div hlmTabsList class="grid h-auto w-full grid-cols-6 sticky top-0 z-10" [attr.aria-label]="'WOD.EDITOR.TABS_LABEL' | translate">
+    <!-- Sticks at the top on an opaque band, so the content scrolls under it and never shows above it -->
+    <div class="editor-tabs-band sticky top-0 z-30 -mx-1 bg-background px-1 pb-2 pt-2">
+    <div hlmTabsList class="grid h-auto w-full grid-cols-6 border bg-card shadow-sm" [attr.aria-label]="'WOD.EDITOR.TABS_LABEL' | translate">
       @for (t of visibleTabs(); track t) {
         <button type="button" [hlmTabsTrigger]="t" [id]="'editor-tab-' + t"
-                class="relative flex-col gap-0.5 px-1 py-1.5 text-xs md:flex-row md:gap-1.5 md:text-sm">
+                class="relative flex-col gap-0.5 px-1 py-1.5 text-xs md:flex-row md:gap-1.5 md:text-sm data-active:border-primary/40 data-active:bg-primary/15 data-active:text-primary dark:data-active:border-primary/40 dark:data-active:bg-primary/15 dark:data-active:text-primary">
           <ng-icon [name]="tabIcons[t]" aria-hidden="true"/>
           <span class="md:hidden">{{ 'WOD.EDITOR.TABS.' + t + '.SHORT' | translate }}</span>
           <span class="hidden md:inline">{{ 'WOD.EDITOR.TABS.' + t + '.FULL' | translate }}</span>
@@ -15,9 +17,12 @@
         </button>
       }
     </div>
+    </div>
 
     <!-- WOD: format, structure, score, title, family, texts, publication (WOD page) -->
     <div [hlmTabsContent]="'wod'" class="flex flex-col gap-4">
+  <!-- Format card: category, sub-category, its dedicated fields and the score (cards as in the Advanced tab) -->
+  <section class="editor-card rounded-xl border p-3 flex flex-col gap-4">
   <!-- Category, then its sub-category: the usual score type and structure fields follow -->
   <div class="flex flex-col gap-2">
     <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'WOD.FIELDS.WOD_TYPE' | translate">
@@ -82,11 +87,10 @@
       </div>
     }
     @if (usesValues()) {
-      <label class="flex flex-col gap-1.5 flex-1 min-w-40">
+      <div class="flex flex-col gap-1.5 w-full" id="ladder-values">
         <span class="text-sm font-medium">{{ 'WOD.QUICK.LADDER_VALUES' | translate }}</span>
-        <input type="text" id="ladder-values" formControlName="ladder" maxlength="50" hlmInput class="h-11 md:h-10"
-               inputmode="numeric" [placeholder]="structure() === 'LADDER' ? '1-2-3-4-5-4-3-2-1' : '21-15-9'"/>
-      </label>
+        <ng-container *ngTemplateOutlet="repCells; context: {$implicit: 'ladder', cells: ladderCells()}"/>
+      </div>
     }
     @if (usesStartStep()) {
       <label class="flex flex-col gap-1.5 w-32">
@@ -106,12 +110,46 @@
         </label>
       }
     }
-    @if (withSets()) {
-      <label class="flex flex-col gap-1.5 flex-1 min-w-40">
-        <span class="text-sm font-medium">{{ 'WOD.QUICK.SETS' | translate }}</span>
-        <input type="text" id="quick-sets" formControlName="sets" maxlength="50" hlmInput class="h-11 md:h-10"
-               [placeholder]="'WOD.QUICK.SETS_PLACEHOLDER' | translate"/>
-      </label>
+    <!-- Sets in dedicated fields (lot E, 5 quinquies): 5 × 5, reps per set, N RM, sets of a complex -->
+    @switch (setsMode()) {
+      @case ('SETS') {
+        <div class="flex flex-col gap-1.5" id="quick-sets">
+          <span class="text-sm font-medium">{{ 'WOD.QUICK.SETS_BY_REPS' | translate }}</span>
+          <div class="flex items-center gap-2">
+            <input type="text" inputmode="numeric" maxlength="2" hlmInput class="h-11 md:h-10 w-16 text-center" id="sets-count"
+                   [attr.aria-label]="'WOD.QUICK.SETS' | translate" [value]="setsParts().sets" (input)="setSetsPart('sets', $any($event.target).value)"/>
+            <span aria-hidden="true" class="text-muted-foreground">×</span>
+            <input type="text" inputmode="numeric" maxlength="3" hlmInput class="h-11 md:h-10 w-16 text-center" id="sets-reps"
+                   [attr.aria-label]="'WOD.QUICK.REPS' | translate" [value]="setsParts().reps" (input)="setSetsPart('reps', $any($event.target).value)"/>
+          </div>
+        </div>
+      }
+      @case ('CELLS') {
+        <div class="flex flex-col gap-1.5 w-full" id="quick-sets">
+          <span class="text-sm font-medium">{{ 'WOD.QUICK.REPS_PER_SET' | translate }}</span>
+          <ng-container *ngTemplateOutlet="repCells; context: {$implicit: 'sets', cells: setsCells()}"/>
+        </div>
+      }
+      @case ('RM') {
+        <div class="flex flex-col gap-1.5" id="quick-sets">
+          <span class="text-sm font-medium">{{ 'WOD.QUICK.MAX_ON' | translate }}</span>
+          <div class="flex items-center gap-2">
+            <input type="text" inputmode="numeric" maxlength="2" hlmInput class="h-11 md:h-10 w-16 text-center" id="rm-reps"
+                   [attr.aria-label]="'WOD.QUICK.MAX_ON' | translate" [value]="rmReps()" (input)="setRmReps($any($event.target).value)"/>
+            <span class="font-medium">RM</span>
+          </div>
+        </div>
+      }
+      @case ('COMPLEX') {
+        <div class="flex flex-col gap-1.5" id="quick-sets">
+          <span class="text-sm font-medium">{{ 'WOD.QUICK.COMPLEX_SETS' | translate }}</span>
+          <div class="flex items-center gap-2">
+            <input type="text" inputmode="numeric" maxlength="2" hlmInput class="h-11 md:h-10 w-16 text-center" id="complex-sets"
+                   [attr.aria-label]="'WOD.QUICK.COMPLEX_SETS' | translate" [value]="complexSets()" (input)="setComplexSets($any($event.target).value)"/>
+            <span class="text-sm text-muted-foreground">{{ 'WOD.QUICK.COMPLEX_HINT' | translate }}</span>
+          </div>
+        </div>
+      }
     }
     @if (timed()) {
       <label class="flex flex-col gap-1.5 w-28">
@@ -131,6 +169,7 @@
   }
   @if (setsHints().length > 0) {
     <div class="flex flex-wrap items-center gap-2 -mt-2 text-sm">
+      <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.MODELS' | translate }}</span>
       @for (hint of setsHints(); track hint) {
         <button type="button" class="rounded-full border px-2.5 py-0.5 hover:bg-muted" (click)="setSets(hint)">{{ hint }}</button>
       }
@@ -155,6 +194,9 @@
     </select>
   }
 
+  </section>
+
+  <section class="editor-card rounded-xl border p-3 flex flex-col gap-4">
   <label class="flex flex-col gap-1.5">
     <span class="text-sm font-medium">{{ 'WOD.QUICK.TITLE' | translate }}</span>
     <input type="text" id="quick-title" formControlName="title" maxlength="100" hlmInput class="h-11 md:h-10"
@@ -174,32 +216,39 @@
         </label>
       }
       <ng-content select="[publication]"/>
-      <label class="flex flex-col gap-1.5">
-        <span class="text-sm font-medium">{{ 'WOD.QUICK.NOTES' | translate }} ({{ primaryLang().toUpperCase() }})</span>
-        <textarea [formControlName]="'notes' + primaryLang()" id="editor-notes" rows="3" maxlength="4000" hlmTextarea
-                  [placeholder]="'WOD.QUICK.NOTES_PLACEHOLDER' | translate"></textarea>
-      </label>
-      <details class="rounded-md border border-dashed p-3 text-sm" id="editor-texts">
-        <summary class="cursor-pointer text-muted-foreground">{{ 'WOD.EDITOR.OTHER_TEXTS' | translate }}</summary>
-        <div class="mt-3 flex flex-col gap-3">
+      </section>
+
+      <!-- Texts in the user's language only, like a line's standard (the other language is kept as it is); each one opens
+           from its "+" chip like a line option, and closes again when left empty (lot E, 5 quinquies) -->
+      <section class="editor-card rounded-xl border p-3 flex flex-col gap-4" id="editor-texts">
+        @if (textShown('notes')) {
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">{{ 'WOD.QUICK.NOTES' | translate }} ({{ secondaryLang().toUpperCase() }})</span>
-            <textarea [formControlName]="'notes' + secondaryLang()" rows="3" maxlength="4000" hlmTextarea></textarea>
+            <span class="text-sm font-medium">{{ 'WOD.QUICK.NOTES' | translate }}</span>
+            <textarea [formControlName]="'notes' + primaryLang()" id="editor-notes" rows="3" maxlength="4000" hlmTextarea
+                      [placeholder]="'WOD.QUICK.NOTES_PLACEHOLDER' | translate"></textarea>
           </label>
-          @for (lang of [primaryLang(), secondaryLang()]; track lang) {
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-medium">{{ 'WOD.FIELDS.DESCRIPTION' | translate }} ({{ lang.toUpperCase() }})</span>
-              <textarea [formControlName]="'description' + lang" rows="3" maxlength="4000" hlmTextarea></textarea>
-            </label>
-          }
-          @for (lang of [primaryLang(), secondaryLang()]; track lang) {
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-medium">{{ 'WOD.FIELDS.TIEBREAK' | translate }} ({{ lang.toUpperCase() }})</span>
-              <textarea [formControlName]="'tiebreak' + lang" rows="2" maxlength="1000" hlmTextarea></textarea>
-            </label>
+        }
+        @if (textShown('description')) {
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">{{ 'WOD.FIELDS.DESCRIPTION' | translate }}</span>
+            <textarea [formControlName]="'description' + primaryLang()" id="editor-description" rows="3" maxlength="4000" hlmTextarea></textarea>
+          </label>
+        }
+        @if (textShown('tiebreak')) {
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">{{ 'WOD.FIELDS.TIEBREAK' | translate }}</span>
+            <textarea [formControlName]="'tiebreak' + primaryLang()" id="editor-tiebreak" rows="2" maxlength="1000" hlmTextarea></textarea>
+          </label>
+        }
+        <div class="flex flex-wrap items-center gap-2 empty:hidden">
+          @for (t of texts; track t) {
+            @if (!textShown(t)) {
+              <button type="button" class="text-add rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+                      [attr.data-text]="t" (click)="openText(t)">+ {{ textLabels[t] | translate }}</button>
+            }
           }
         </div>
-      </details>
+      </section>
     </div>
 
     <!-- Movements: a quantity measure, then only the extra measures each one needs, and "More options" -->
@@ -210,9 +259,9 @@
       + {{ 'WOD.QUICK.ADD_BUY_IN' | translate }}
     </button>
   }
-  <ol formArrayName="rows" class="flex flex-col divide-y border-y">
+  <ol formArrayName="rows" class="flex flex-col gap-3">
     @for (row of rowControls(); track row; let i = $index) {
-      <li [formGroupName]="i" class="quick-row py-3 flex flex-col gap-2">
+      <li [formGroupName]="i" class="quick-row rounded-xl border p-3 flex flex-col gap-2">
         @if (segmentHeading(i); as heading) {
           <p class="segment-heading text-sm font-semibold uppercase tracking-wide text-muted-foreground" [attr.data-segment]="heading">
             {{ 'WOD.SEGMENTS.' + heading | translate }}
@@ -245,174 +294,211 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap items-end gap-2">
-          @let measures = measureChoicesOf(i);
-          @if (measures.length > 1) {
-            <label class="flex flex-col gap-1">
-              <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.MEASURE' | translate }}</span>
-              <select appNativeSelect formControlName="measure" class="measure-select h-10 w-32">
-                @for (m of measures; track m) {
-                  <option [value]="m">{{ 'WOD.QUICK.MEASURES.' + m | translate }}</option>
+        <!-- The card in titled zones (lot E, 5 quinquies): prescription, implement and variant, options -->
+        @if (prescriptionShown(i)) {
+        <section class="line-zone flex flex-col gap-2 border-t pt-2" data-zone="prescription">
+          <p class="line-zone-title text-xs font-semibold text-foreground">{{ 'WOD.EDITOR.LINE.ZONES.PRESCRIPTION' | translate }}</p>
+          <div class="flex flex-wrap items-end gap-2">
+            @let measures = measureChoicesOf(i);
+            @if (measures.length > 1) {
+              <label class="flex flex-col gap-1">
+                <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.MEASURE' | translate }}</span>
+                <select appNativeSelect formControlName="measure" class="measure-select h-10 w-32">
+                  @for (m of measures; track m) {
+                    <option [value]="m">{{ 'WOD.QUICK.MEASURES.' + m | translate }}</option>
+                  }
+                </select>
+              </label>
+            }
+            @switch (measureOfRow(i)) {
+              @case ('REPS') {
+                @if (showReps(i)) {
+                  @let rules = rulesOf(i);
+                  @if (rules.controls.repsFemaleOn.value) {
+                    <!-- Men / women reps (lot E, 5 quinquies): the checkbox splits the reps field in two -->
+                    <div class="flex flex-col gap-1">
+                      <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.REPS_MW' | translate }}</span>
+                      <div class="flex items-center gap-1">
+                        <input type="text" formControlName="reps" hlmInput class="h-10 w-20" inputmode="numeric" placeholder="10"
+                               [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
+                        <span aria-hidden="true">/</span>
+                        <input type="text" [formControl]="rules.controls.repsSchemeFemale" hlmInput class="reps-female h-10 w-20"
+                               inputmode="numeric" placeholder="10" [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
+                      </div>
+                    </div>
+                  } @else {
+                    <label class="flex flex-col gap-1 w-24">
+                      <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.REPS' | translate }}</span>
+                      <input type="text" formControlName="reps" hlmInput class="h-10" inputmode="numeric" placeholder="10"/>
+                    </label>
+                  }
+                  <label class="mb-2.5 flex items-center gap-1 cursor-pointer text-xs text-muted-foreground">
+                    <input type="checkbox" [formControl]="rules.controls.repsFemaleOn" class="reps-mw size-4 accent-(--color-primary)"/>
+                    {{ 'WOD.EDITOR.LINE.REPS_FEMALE' | translate }}
+                  </label>
                 }
-              </select>
-            </label>
-          }
-          @switch (measureOfRow(i)) {
-            @case ('REPS') {
-              @if (showReps(i)) {
-                <label class="flex flex-col gap-1 w-24">
-                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.REPS' | translate }}</span>
-                  <input type="text" formControlName="reps" hlmInput class="h-10" inputmode="numeric" placeholder="10"/>
+              }
+              @case ('DISTANCE') {
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.DISTANCE' | translate }} (m)</span>
+                  <input type="number" min="0" inputmode="numeric" formControlName="distance" hlmInput class="h-10 w-24" placeholder="400"/>
+                </label>
+              }
+              @case ('CALORIES') {
+                <div class="flex flex-col gap-1">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.CALORIES' | translate }}</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" min="0" inputmode="numeric" formControlName="calories" hlmInput class="h-10 w-20"
+                           [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
+                    <span aria-hidden="true">/</span>
+                    <input type="number" min="0" inputmode="numeric" formControlName="caloriesFemale" hlmInput class="h-10 w-20"
+                           [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
+                  </div>
+                </div>
+              }
+              @case ('TIME') {
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.TIME_S' | translate }}</span>
+                  <input type="number" min="0" inputmode="numeric" formControlName="durationSeconds" hlmInput class="h-10 w-24" placeholder="60"/>
                 </label>
               }
             }
-            @case ('DISTANCE') {
-              <label class="flex flex-col gap-1">
-                <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.DISTANCE' | translate }} (m)</span>
-                <input type="number" min="0" inputmode="numeric" formControlName="distance" hlmInput class="h-10 w-24" placeholder="400"/>
-              </label>
-            }
-            @case ('CALORIES') {
-              <div class="flex flex-col gap-1">
-                <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.CALORIES' | translate }}</span>
-                <div class="flex items-center gap-1">
-                  <input type="number" min="0" inputmode="numeric" formControlName="calories" hlmInput class="h-10 w-20"
-                         [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
-                  <span aria-hidden="true">/</span>
-                  <input type="number" min="0" inputmode="numeric" formControlName="caloriesFemale" hlmInput class="h-10 w-20"
-                         [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
-                </div>
-              </div>
-            }
-            @case ('TIME') {
-              <label class="flex flex-col gap-1">
-                <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.TIME_S' | translate }}</span>
-                <input type="number" min="0" inputmode="numeric" formControlName="durationSeconds" hlmInput class="h-10 w-24" placeholder="60"/>
-              </label>
-            }
-          }
-          @for (m of extrasOf(i); track m) {
-            @switch (m) {
-              @case ('LOAD') {
-                <div class="flex flex-col gap-1">
-                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.LOAD' | translate }} ({{ rowMassLabel(i) }})</span>
-                  <div class="flex items-center gap-1">
-                    @if (loadChoices(i); as weights) {
-                      <!-- Kettlebells and dumbbells come in standard weights -->
-                      <select appNativeSelect formControlName="weight" class="load-preset h-10 w-20" [attr.aria-label]="'WOD.QUICK.MEN' | translate">
-                        <option [ngValue]="null">–</option>
-                        @for (w of weights; track w) { <option [ngValue]="w">{{ w }}</option> }
-                      </select>
-                      <span aria-hidden="true">/</span>
-                      <select appNativeSelect formControlName="weightFemale" class="load-preset h-10 w-20" [attr.aria-label]="'WOD.QUICK.WOMEN' | translate">
-                        <option [ngValue]="null">–</option>
-                        @for (w of weights; track w) { <option [ngValue]="w">{{ w }}</option> }
-                      </select>
-                    } @else {
-                      <input type="number" min="0" step="0.5" inputmode="decimal" formControlName="weight" hlmInput class="h-10 w-20"
-                             [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
-                      <span aria-hidden="true">/</span>
-                      <input type="number" min="0" step="0.5" inputmode="decimal" formControlName="weightFemale" hlmInput class="h-10 w-20"
-                             [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
-                    }
+            @for (m of extrasOf(i); track m) {
+              @switch (m) {
+                @case ('LOAD') {
+                  <div class="flex flex-col gap-1">
+                    <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.LOAD' | translate }} ({{ rowMassLabel(i) }})</span>
+                    <div class="flex items-center gap-1">
+                      @if (loadChoices(i); as weights) {
+                        <!-- Kettlebells and dumbbells come in standard weights -->
+                        <select appNativeSelect formControlName="weight" class="load-preset h-10 w-20" [attr.aria-label]="'WOD.QUICK.MEN' | translate">
+                          <option [ngValue]="null">–</option>
+                          @for (w of weights; track w) { <option [ngValue]="w">{{ w }}</option> }
+                        </select>
+                        <span aria-hidden="true">/</span>
+                        <select appNativeSelect formControlName="weightFemale" class="load-preset h-10 w-20" [attr.aria-label]="'WOD.QUICK.WOMEN' | translate">
+                          <option [ngValue]="null">–</option>
+                          @for (w of weights; track w) { <option [ngValue]="w">{{ w }}</option> }
+                        </select>
+                      } @else {
+                        <input type="number" min="0" step="0.5" inputmode="decimal" formControlName="weight" hlmInput class="h-10 w-20"
+                               [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
+                        <span aria-hidden="true">/</span>
+                        <input type="number" min="0" step="0.5" inputmode="decimal" formControlName="weightFemale" hlmInput class="h-10 w-20"
+                               [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
+                      }
+                    </div>
                   </div>
-                </div>
-              }
-              @case ('HEIGHT') {
-                <div class="flex flex-col gap-1">
-                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.HEIGHT' | translate }} ({{ rowHeightLabel(i) }})</span>
-                  <div class="flex items-center gap-1">
-                    @if (heightChoices(i); as heights) {
-                      <!-- A plyo box has three heights -->
-                      <select appNativeSelect formControlName="height" class="height-preset h-10 w-20" [attr.aria-label]="'WOD.QUICK.MEN' | translate">
-                        <option [ngValue]="null">–</option>
-                        @for (h of heights; track h) { <option [ngValue]="h">{{ h }}</option> }
-                      </select>
-                      <span aria-hidden="true">/</span>
-                      <select appNativeSelect formControlName="heightFemale" class="height-preset h-10 w-20" [attr.aria-label]="'WOD.QUICK.WOMEN' | translate">
-                        <option [ngValue]="null">–</option>
-                        @for (h of heights; track h) { <option [ngValue]="h">{{ h }}</option> }
-                      </select>
-                    } @else {
-                      <input type="number" min="0" inputmode="decimal" formControlName="height" hlmInput class="h-10 w-20"
-                             [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
-                      <span aria-hidden="true">/</span>
-                      <input type="number" min="0" inputmode="decimal" formControlName="heightFemale" hlmInput class="h-10 w-20"
-                             [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
-                    }
+                }
+                @case ('HEIGHT') {
+                  <div class="flex flex-col gap-1">
+                    <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.HEIGHT' | translate }} ({{ rowHeightLabel(i) }})</span>
+                    <div class="flex items-center gap-1">
+                      @if (heightChoices(i); as heights) {
+                        <!-- A plyo box has three heights -->
+                        <select appNativeSelect formControlName="height" class="height-preset h-10 w-20" [attr.aria-label]="'WOD.QUICK.MEN' | translate">
+                          <option [ngValue]="null">–</option>
+                          @for (h of heights; track h) { <option [ngValue]="h">{{ h }}</option> }
+                        </select>
+                        <span aria-hidden="true">/</span>
+                        <select appNativeSelect formControlName="heightFemale" class="height-preset h-10 w-20" [attr.aria-label]="'WOD.QUICK.WOMEN' | translate">
+                          <option [ngValue]="null">–</option>
+                          @for (h of heights; track h) { <option [ngValue]="h">{{ h }}</option> }
+                        </select>
+                      } @else {
+                        <input type="number" min="0" inputmode="decimal" formControlName="height" hlmInput class="h-10 w-20"
+                               [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
+                        <span aria-hidden="true">/</span>
+                        <input type="number" min="0" inputmode="decimal" formControlName="heightFemale" hlmInput class="h-10 w-20"
+                               [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
+                      }
+                    </div>
                   </div>
-                </div>
+                }
               }
             }
-          }
-          @if (allowsPercent()) {
-            <!-- Load as a percentage of each athlete's 1RM (base version of the movement), shown with their load -->
-            <label class="flex flex-col gap-1">
-              <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.PERCENT' | translate }}</span>
-              <input type="number" min="1" max="150" step="0.5" inputmode="decimal" formControlName="percentOfRm" hlmInput
-                     class="percent-input h-10 w-20" placeholder="80"/>
-            </label>
-          }
-        </div>
-
-        @let implements = implementsOf(i);
-        @if (implements.length > 0) {
-          <!-- One implement per line (lot E, 5 ter): those the movement and its load position take -->
-          <div class="implement-choice flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="'WOD.QUICK.IMPLEMENT' | translate">
-            <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.IMPLEMENT' | translate }}</span>
-            @for (e of implements; track e) {
-              <button type="button" hlmBtn variant="outline" size="xs" class="aria-pressed:border-primary aria-pressed:bg-primary/15"
-                      [attr.data-implement]="e" [attr.aria-pressed]="implementOf(i) === e" (click)="pickImplement(i, e)">
-                {{ 'MOVEMENT.EQUIPMENT.' + e | translate }}
-              </button>
+            @if (percentOf(i)) {
+              <!-- Load as a percentage of each athlete's 1RM (base version of the movement), shown with their load -->
+              <label class="flex flex-col gap-1">
+                <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.PERCENT' | translate }}</span>
+                <input type="number" min="1" max="150" step="0.5" inputmode="decimal" formControlName="percentOfRm" hlmInput
+                       class="percent-input h-10 w-20" placeholder="80"/>
+              </label>
             }
           </div>
+        </section>
         }
-        <div class="flex flex-wrap items-center gap-2 text-sm">
-          @if (blockCount() > 0) {
-            <select appNativeSelect class="block-select h-8 w-auto text-sm" [formControl]="rulesOf(i).controls.blockIndex"
-                    [attr.aria-label]="'WOD.EDITOR.BLOCK' | translate">
-              @for (b of blockIndexes(); track b) {
-                <option [ngValue]="b">{{ 'WOD.BOARD.BLOCK' | translate: {index: b} }}</option>
+        @let implements = implementsOf(i);
+        @if (gearShown(i)) {
+        <section class="line-zone flex flex-col gap-2 border-t pt-2" data-zone="gear">
+          <p class="line-zone-title text-xs font-semibold text-foreground">{{ 'WOD.EDITOR.LINE.ZONES.GEAR' | translate }}</p>
+          @if (implements.length > 0) {
+            <!-- One implement per line (lot E, 5 ter): those the movement and its load position take -->
+            <div class="implement-choice flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="'WOD.QUICK.IMPLEMENT' | translate">
+              <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.IMPLEMENT' | translate }}</span>
+              @for (e of implements; track e) {
+                <button type="button" hlmBtn variant="outline" size="xs" class="aria-pressed:border-primary aria-pressed:bg-primary/15"
+                        [attr.data-implement]="e" [attr.aria-pressed]="implementOf(i) === e" (click)="pickImplement(i, e)">
+                  {{ 'MOVEMENT.EQUIPMENT.' + e | translate }}
+                </button>
               }
-            </select>
-          }
-          @if (groupCount() > 0) {
-            <select appNativeSelect class="group-select h-8 w-auto text-sm" [formControl]="rulesOf(i).controls.groupIndex"
-                    [attr.aria-label]="'WOD.EDITOR.GROUP' | translate">
-              <option [ngValue]="null">{{ 'WOD.EDITOR.WHOLE_TEAM' | translate }}</option>
-              @for (g of groupIndexes(); track g) {
-                <option [ngValue]="g">{{ 'WOD.BOARD.GROUP' | translate: {index: g} }}</option>
-              }
-            </select>
-          }
-          @if (teamOn()) {
-            <select appNativeSelect formControlName="teamSplit" class="team-split-select h-8 w-auto text-sm"
-                    [attr.aria-label]="'WOD.TEAM.SPLIT' | translate">
-              @for (split of teamSplits; track split) {
-                <option [value]="split">{{ 'WOD.TEAM.SPLITS.' + split | translate }}</option>
-              }
-            </select>
-          }
-        </div>
-        @for (field of variantFields; track field) {
-          @let offered = variantsOf(i, field);
-          @if (offered.length > 0) {
-            <!-- Always shown (lot E, 5 quater): what the line may add, the name's identity aside -->
-            <div class="variant-block flex flex-col gap-1" [attr.data-field]="field">
-              <p class="text-xs text-muted-foreground">
-                {{ (field === 'equipment' ? 'WOD.QUICK.EQUIPMENT_ADDED' : 'WOD.QUICK.TECHNIQUE_ADDED') | translate }}
-              </p>
-              <app-variant-picker [allowed]="offered" [selected]="row.controls[field].value"
-                                  [prefix]="field === 'equipment' ? 'MOVEMENT.EQUIPMENT.' : 'MOVEMENT.TECHNIQUES.'"
-                                  (toggled)="toggleVariant(i, field, $event)"/>
             </div>
           }
+          @for (field of variantFields; track field) {
+            @let offered = variantsOf(i, field);
+            @if (offered.length > 0) {
+              <!-- Always shown (lot E, 5 quater): what the line may add, the name's identity aside -->
+              <div class="variant-block flex flex-col gap-1" [attr.data-field]="field">
+                @if (field === 'equipment') {
+                  <p class="text-xs text-muted-foreground">{{ 'WOD.QUICK.EQUIPMENT_ADDED' | translate }}</p>
+                }
+                <app-variant-picker [allowed]="offered" [selected]="row.controls[field].value"
+                                    [prefix]="field === 'equipment' ? 'MOVEMENT.EQUIPMENT.' : 'MOVEMENT.TECHNIQUES.'"
+                                    (toggled)="toggleVariant(i, field, $event)"/>
+              </div>
+            }
+          }
+        </section>
         }
-        <app-line-options [group]="rulesOf(i)" [team]="teamOn()" [carriedSome]="carriedSome()" [profile]="profile()"
-                          [revision]="revision()" [repsShown]="showReps(i)" [advancing]="advancingOf(i)"
-                          [increments]="incrementsShown()" [unbrokenShown]="unbrokenShown(i)" [maxShown]="maxShown(i)"
-                          [loadable]="loadableOf(i)"/>
+        @if (row.controls.movementId.value != null || blockCount() > 0 || groupCount() > 0 || teamOn()) {
+        <section class="line-zone flex flex-col gap-2 border-t pt-2" data-zone="options">
+          <p class="line-zone-title text-xs font-semibold text-foreground">{{ 'WOD.EDITOR.LINE.ZONES.OPTIONS' | translate }}</p>
+          <div class="flex flex-wrap items-center gap-2 text-sm empty:hidden">
+            @if (blockCount() > 0) {
+              <select appNativeSelect class="block-select h-8 w-auto text-sm" [formControl]="rulesOf(i).controls.blockIndex"
+                      [attr.aria-label]="'WOD.EDITOR.BLOCK' | translate">
+                @for (b of blockIndexes(); track b) {
+                  <option [ngValue]="b">{{ 'WOD.BOARD.BLOCK' | translate: {index: b} }}</option>
+                }
+              </select>
+            }
+            @if (groupCount() > 0) {
+              <select appNativeSelect class="group-select h-8 w-auto text-sm" [formControl]="rulesOf(i).controls.groupIndex"
+                      [attr.aria-label]="'WOD.EDITOR.GROUP' | translate">
+                <option [ngValue]="null">{{ 'WOD.EDITOR.WHOLE_TEAM' | translate }}</option>
+                @for (g of groupIndexes(); track g) {
+                  <option [ngValue]="g">{{ 'WOD.BOARD.GROUP' | translate: {index: g} }}</option>
+                }
+              </select>
+            }
+            @if (teamOn()) {
+              <select appNativeSelect formControlName="teamSplit" class="team-split-select h-8 w-auto text-sm"
+                      [attr.aria-label]="'WOD.TEAM.SPLIT' | translate">
+                @for (split of teamSplits; track split) {
+                  <option [value]="split">{{ 'WOD.TEAM.SPLITS.' + split | translate }}</option>
+                }
+              </select>
+            }
+          </div>
+          <!-- Line options wait for the movement: they depend on its sheet (5 quinquies) -->
+          @if (row.controls.movementId.value != null) {
+          <app-line-options [group]="rulesOf(i)" [team]="teamOn()" [carriedSome]="carriedSome()" [profile]="profile()"
+                            [revision]="revision()" [collapse]="collapse()" [advancing]="advancingOf(i)"
+                            [increments]="incrementsShown()" [unbrokenShown]="unbrokenShown(i)" [maxShown]="maxShown(i)"
+                            [loadable]="loadableOf(i)"/>
+          }
+        </section>
+        }
       </li>
     }
   </ol>
@@ -458,9 +544,9 @@
           </label>
           <span class="text-xs text-muted-foreground pb-2">{{ 'WOD.EDITOR.SCALED_FORMAT_HINT' | translate }}</span>
         </div>
-        <ol class="flex flex-col divide-y border-y">
+        <ol class="flex flex-col gap-3">
           @for (row of rowControls(); track row; let i = $index) {
-            <li class="scaled-row py-3 flex flex-col gap-2" [formGroup]="rulesOf(i)">
+            <li class="scaled-row rounded-xl border p-3 flex flex-col gap-2" [formGroup]="rulesOf(i)">
               <p class="font-semibold">{{ i + 1 }}. {{ rowName(i) }}</p>
               <div class="flex flex-wrap gap-4 text-sm">
                 <label class="flex items-center gap-2 cursor-pointer">
@@ -519,3 +605,20 @@
     <button type="submit" hlmBtn size="lg" id="quick-submit" [disabled]="busy()">{{ submitLabel() | translate }}</button>
   </div>
 </form>
+
+<!-- Reps of a scheme, one cell per set or rung (lot E, 5 quinquies) -->
+<ng-template #repCells let-field let-cells="cells">
+  <div class="flex flex-wrap items-center gap-1.5" [attr.data-cells]="field">
+    @for (cell of cells; track $index) {
+      <input type="text" inputmode="numeric" maxlength="3" hlmInput class="rep-cell h-10 w-12 text-center px-1"
+             [attr.aria-label]="('WOD.QUICK.CELL' | translate) + ' ' + ($index + 1)" [value]="cell"
+             (input)="setCell(field, $index, $any($event.target).value)"/>
+    }
+    @if (cells.length > 1) {
+      <button type="button" class="remove-cell h-10 w-10 rounded-md border border-dashed text-muted-foreground hover:text-destructive"
+              [attr.aria-label]="'WOD.QUICK.REMOVE_CELL' | translate" (click)="removeCell(field, cells.length - 1)">−</button>
+    }
+    <button type="button" class="add-cell h-10 w-10 rounded-md border border-dashed text-muted-foreground hover:text-foreground"
+            [attr.aria-label]="'WOD.QUICK.ADD_CELL' | translate" (click)="addCell(field)">+</button>
+  </div>
+</ng-template>
