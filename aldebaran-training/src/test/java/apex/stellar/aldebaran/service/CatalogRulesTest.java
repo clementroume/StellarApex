@@ -168,9 +168,70 @@ class CatalogRulesTest {
     assertThatThrownBy(
             () -> CatalogRules.normalizeAndCheck(air, line(Set.of(), Set.of("FRONT_RACK")), List.of()))
         .isInstanceOf(InvalidWodMovementException.class);
-    assertThat(CatalogRules.loadOf(air, Set.of())).isNull();
-    assertThat(CatalogRules.loadOf(barbell, Set.of("DUMBBELL"))).isEqualTo(Equipment.DUMBBELL);
-    assertThat(CatalogRules.loadOf(barbell, Set.of())).isEqualTo(Equipment.BARBELL);
+    assertThat(CatalogRules.loadOf(air, Set.of(), Set.of())).isNull();
+    assertThat(CatalogRules.loadOf(barbell, Set.of("DUMBBELL"), Set.of())).isEqualTo(Equipment.DUMBBELL);
+    assertThat(CatalogRules.loadOf(barbell, Set.of(), Set.of())).isEqualTo(Equipment.BARBELL);
+  }
+
+  @Test
+  @DisplayName("loadLimits: one arm and alternating with bells, weighted never with a load, unless named")
+  void loadLimits() {
+    Set<Technique> all = Set.of(Technique.values());
+    Set<Equipment> loads = EnumSet.of(Equipment.BARBELL, Equipment.DUMBBELL, Equipment.KETTLEBELL, Equipment.SANDBAG);
+    Spec squat = new Spec("Squat", loads, all, Equipment.BARBELL, true, Set.of(), Set.of());
+    // Back Squat + one arm / weighted: the implied barbell refuses them
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(squat, line(Set.of(), Set.of("BACK_RACK", "ONE_ARM")), List.of()))
+        .hasMessage("error.wod.movement.technique.load");
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(squat, line(Set.of(), Set.of("BACK_RACK", "WEIGHTED")), List.of()))
+        .hasMessage("error.wod.movement.technique.load");
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(squat, line(Set.of("SANDBAG"), Set.of("BEAR_HUG", "ALTERNATING")), List.of()))
+        .hasMessage("error.wod.movement.technique.load");
+    // Bells take one arm; a bodyweight squat (no position: no implied barbell) takes a vest
+    CatalogRules.normalizeAndCheck(squat, line(Set.of("DUMBBELL"), Set.of("FRONT_RACK", "ONE_ARM")), List.of());
+    CatalogRules.normalizeAndCheck(squat, line(Set.of(), Set.of("WEIGHTED")), List.of());
+    // A usual name fixes another combination: Tama's single-arm barbell farmer carry
+    Spec carry = new Spec("Carry", loads, all, null, false, Set.of(), Set.of(),
+        List.of(new CatalogRules.NamedVariant(Set.of("FARMERS_CARRY", "ONE_ARM"), Set.of("BARBELL"))));
+    CatalogRules.normalizeAndCheck(carry, line(Set.of("BARBELL"), Set.of("FARMERS_CARRY", "ONE_ARM")), List.of());
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(carry, line(Set.of("SANDBAG"), Set.of("ONE_ARM")), List.of()))
+        .hasMessage("error.wod.movement.technique.load");
+    // A lunge takes a load: one arm needs the implement; a dead hang takes none
+    Spec lunge = new Spec("Lunge", loads, all, null, false, Set.of(), Set.of());
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(lunge, line(Set.of(), Set.of("ONE_ARM")), List.of()))
+        .hasMessage("error.wod.movement.technique.load");
+    Spec hang = new Spec("Dead Hang", EnumSet.of(Equipment.PULL_UP_BAR), all, Equipment.PULL_UP_BAR, false, Set.of(), Set.of());
+    CatalogRules.normalizeAndCheck(hang, line(Set.of(), Set.of("ONE_ARM")), List.of());
+    // Grips are a bar's; a fireman's carry holds no implement but its name fixes the position
+    Spec bench = new Spec("Bench Press", loads, all, Equipment.BARBELL, false, Set.of(), Set.of());
+    CatalogRules.normalizeAndCheck(bench, line(Set.of(), Set.of("CLOSE_GRIP")), List.of());
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(bench, line(Set.of("DUMBBELL"), Set.of("CLOSE_GRIP")), List.of()))
+        .hasMessage("error.wod.movement.technique.load");
+    Spec partner = new Spec("Partner Carry", Set.of(), all, null, false, Set.of(), Set.of(),
+        List.of(new CatalogRules.NamedVariant(Set.of("ON_SHOULDER"), Set.of())));
+    CatalogRules.normalizeAndCheck(partner, line(Set.of(), Set.of("ON_SHOULDER")), List.of());
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(partner, line(Set.of(), Set.of("BEAR_HUG")), List.of()))
+        .hasMessage("error.wod.movement.technique.load");
+  }
+
+  @Test
+  @DisplayName("techniqueEquipment: no hand release on rings, no kipping bench dip")
+  void techniqueEquipment() {
+    Spec spec = new Spec("Push-up", EnumSet.of(Equipment.RINGS, Equipment.BENCH), Set.of(Technique.values()),
+        null, false, Set.of(), Set.of());
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(spec, line(Set.of("RINGS"), Set.of("HAND_RELEASE")), List.of()))
+        .hasMessage("error.wod.movement.technique.equipment");
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(spec, line(Set.of("BENCH"), Set.of("KIPPING")), List.of()))
+        .hasMessage("error.wod.movement.technique.equipment");
+    CatalogRules.normalizeAndCheck(spec, line(Set.of("RINGS"), Set.of("KIPPING")), List.of());
   }
 
   @Test

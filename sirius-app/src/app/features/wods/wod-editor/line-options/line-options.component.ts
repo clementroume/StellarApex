@@ -5,12 +5,16 @@ import {HlmInput} from '@spartan-ng/helm/input';
 import {HlmTextarea} from '@spartan-ng/helm/textarea';
 import {NativeSelectDirective} from '../../../../shared/component/native-select/native-select.directive';
 import {FormatProfile, PerformedBy} from '../../../../api/aldebaran/models/wod.model';
-import {hasLineOptions, LineRulesForm} from '../wod-editor.form';
+import {LineRulesForm} from '../wod-editor.form';
+
+/** Options opened by a "+" chip. */
+export type LineOption = 'REPS_FEMALE' | 'REP_DISTANCE' | 'INCREMENT' | 'BODYWEIGHT' | 'CUTOFF' | 'TEAM' | 'STANDARD';
 
 /**
- * "More options" of a WOD line (lot E), folded: men / women reps, distance per rep, reps added every N
- * rounds, bodyweight multiple, cut-off, Unbroken, Max reps, team options, the carried load on this line and
- * the movement standard. Each option shows the pastille it writes on the whiteboard.
+ * Options of a WOD line (lot E, 5 quater), never folded: each option the format and the movement allow is a "+"
+ * chip that opens its field on the line (men / women reps, distance per rep, reps added every N rounds, bodyweight
+ * multiple, cut-off, team options, the movement standard); Unbroken, Max and the carried load are toggle chips. An
+ * option already set is shown. The standard is written in the user's language; the other one is kept unchanged.
  */
 @Component({
   selector: 'app-line-options',
@@ -47,17 +51,57 @@ export class LineOptionsComponent {
   readonly maxShown = input(true);
   /** The movement takes a load: bodyweight multiple. */
   readonly loadable = input(true);
-  readonly open = signal(false);
+  /** Options opened by their chip on this line. */
+  readonly opened = signal<ReadonlySet<LineOption>>(new Set());
   protected readonly performers: PerformedBy[] = ['MEN', 'WOMEN'];
 
   // --- COMPUTED STATE ---
-  /** The user's language first for the standard; the other one folded. */
+  /** The standard is written in the user's language. */
   protected readonly primary = computed(() => (this.translate.currentLang() ?? this.translate.fallbackLang()) === 'fr' ? 'Fr' : 'En');
-  protected readonly secondary = computed(() => this.primary() === 'Fr' ? 'En' : 'Fr');
+
+  // --- ACTIONS & EVENTS ---
+  openOption(option: LineOption): void {
+    if (option === 'REPS_FEMALE') this.group().controls.repsFemaleOn.setValue(true);
+    this.opened.update(s => new Set([...s, option]));
+  }
 
   // --- HELPERS ---
-  isSet(): boolean {
+  /** The standard's language: the user's, or the one a coach already wrote it in. */
+  standardLang(): 'Fr' | 'En' {
     this.revision();
-    return hasLineOptions(this.group());
+    const c = this.group().controls;
+    const other = this.primary() === 'Fr' ? 'En' : 'Fr';
+    return !c['standard' + this.primary() as 'standardFr'].value.trim() && c['standard' + other as 'standardFr'].value.trim()
+      ? other : this.primary();
+  }
+
+  /** Options the line may take, in chip order. */
+  available(): LineOption[] {
+    const options: [LineOption, boolean][] = [
+      ['REPS_FEMALE', this.repsShown()],
+      ['REP_DISTANCE', this.advancing()],
+      ['INCREMENT', this.increments()],
+      ['BODYWEIGHT', this.allowsBodyweight()],
+      ['CUTOFF', this.allowsCutoff()],
+      ['TEAM', this.team()],
+      ['STANDARD', true]
+    ];
+    return options.filter(([, ok]) => ok).map(([option]) => option);
+  }
+
+  /** Whether an option's field shows: opened, or already set. */
+  shown(option: LineOption): boolean {
+    this.revision();
+    if (this.opened().has(option)) return true;
+    const c = this.group().controls;
+    switch (option) {
+      case 'REPS_FEMALE': return c.repsFemaleOn.value;
+      case 'REP_DISTANCE': return c.repDistance.value != null;
+      case 'INCREMENT': return c.repsIncrement.value != null || c.repsIncrementEveryRounds.value != null;
+      case 'BODYWEIGHT': return c.bodyweightRatio.value != null || c.bodyweightRatioFemale.value != null;
+      case 'CUTOFF': return c.cutoffSeconds.value != null || c.cutoffSecondsFemale.value != null;
+      case 'TEAM': return c.workersAtOnce.value != null || c.performedBy.value != null;
+      case 'STANDARD': return !!(c.standardEn.value?.trim() || c.standardFr.value?.trim());
+    }
   }
 }

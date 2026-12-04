@@ -223,7 +223,10 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   or personal) still prescribes for it: 409 naming the value and the number of WODs.
   Compatibility (lot E, phase 5 ter, `CatalogRules`): one equipment per slot (`Equipment.Slot` LOAD, APPARATUS,
   MACHINE; accessories free), a load technique needs a load it takes (`Technique.loads()`: Goblet = kettlebell or
-  dumbbell; the implied equipment counts), 400 otherwise. The implied equipment is never written on a line (canonical
+  dumbbell; the implied equipment counts), one arm or alternating only with dumbbells or kettlebells, weighted (vest,
+  ruck) never with a load, grip widths on a bar only, a few technique × equipment exclusions (no hand release on rings,
+  no shuttle on a treadmill); a usual name fixing another combination keeps it (Single-Arm Barbell Farmer Carry,
+  Fireman's Carry); 400 otherwise (former V20 removed the catalog values that broke these rules). The implied equipment is never written on a line (canonical
   form, `normalize`; former V18), unless another load is written.
 * **Prescription sheet** (former V17): `movements.quantities` (what a line may prescribe, usual one first: `REPS`,
   `CALORIES`, `DISTANCE`, `TIME`; "max" always allowed; a usual name may override it), `height_kind` (`BOX` /

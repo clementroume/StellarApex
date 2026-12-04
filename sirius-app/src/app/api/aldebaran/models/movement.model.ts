@@ -238,4 +238,8 @@ export interface MovementReferenceData {
   equipmentSlots?: Record<string, string>;
   /** Loads a technique needs (load positions, swings, two implements). */
   techniqueLoads?: Record<string, string[]>;
+  /** Loads a technique accepts when the line holds one (one arm: bells; weighted: none). */
+  techniqueLoadLimits?: Record<string, string[]>;
+  /** Equipment a technique cannot be done with (hand release on rings, kipping bench dip...). */
+  techniqueExcludedEquipment?: Record<string, string[]>;
 }

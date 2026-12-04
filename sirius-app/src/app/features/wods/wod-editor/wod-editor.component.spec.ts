@@ -232,22 +232,21 @@ describe('WodEditorComponent', () => {
       emomInterval: undefined, workSeconds: 180, restSeconds: 60});
   });
 
-  it('should fold equipment, technique and the other measures until asked', () => {
+  it('should show equipment, technique and line options without folds', () => {
     init();
     pick(0, 2);
     fixture.detectChanges();
-    const toggles = [...fixture.nativeElement.querySelectorAll('.variant-toggle')] as HTMLButtonElement[];
-    expect(toggles.map(t => t.textContent)).toEqual([expect.stringContaining('WOD.QUICK.EQUIPMENT'),
-      expect.stringContaining('WOD.QUICK.TECHNIQUE')]);
-    toggles[1].click();
-    fixture.detectChanges();
-    expect(component.isVariantsOpen(0, 'techniques')).toBe(true);
-    expect(component.isVariantsOpen(0, 'equipment')).toBe(false);
-    const chips = [...fixture.nativeElement.querySelectorAll('[aria-pressed]')] as HTMLButtonElement[];
+    const blocks = [...fixture.nativeElement.querySelectorAll('.variant-block')] as HTMLElement[];
+    expect(blocks.map(b => b.dataset['field'])).toEqual(['equipment', 'techniques']);
+    const chips = [...fixture.nativeElement.querySelectorAll('.variant-block [aria-pressed]')] as HTMLButtonElement[];
     chips.find(c => c.textContent?.includes('MOVEMENT.TECHNIQUES.KIPPING'))!.click();
     fixture.detectChanges();
     expect(component.buildRequest().movements[0].techniques).toEqual(['KIPPING']);
-    expect(component.variantLabel(0, 'techniques')).toBe('MOVEMENT.TECHNIQUES.KIPPING');
+    // No "other language": the standard opens from its chip, in the user's language
+    expect(fixture.nativeElement.textContent).not.toContain('WOD.EDITOR.OTHER_LANGUAGE');
+    (fixture.nativeElement.querySelector('[data-option="STANDARD"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.line-standard')).toBeTruthy();
 
     // A pull-up takes no load nor height: nothing to unfold (lot E, 5 ter)
     expect(component.extrasOf(0)).toEqual([]);

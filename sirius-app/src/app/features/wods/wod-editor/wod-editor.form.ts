@@ -211,14 +211,6 @@ export function lineRulesForm(line?: WodMovementResponse | null): LineRulesForm 
   });
 }
 
-/** Whether a line has an option of "More options" set (the fold says so). */
-export function hasLineOptions(group: LineRulesForm): boolean {
-  const v = group.getRawValue();
-  return v.repsFemaleOn || v.repDistance != null || v.repsIncrement != null || v.bodyweightRatio != null
-    || v.cutoffSeconds != null || v.unbroken || v.maxReps || v.workersAtOnce != null || v.performedBy != null
-    || !!v.standardFr.trim() || !!v.standardEn.trim();
-}
-
 const blank = (value: string) => value.trim() || null;
 
 /**

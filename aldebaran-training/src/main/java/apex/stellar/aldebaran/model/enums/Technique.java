@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 
 /** Defines specific variations, styles, or modifications applied to a standard movement. */
 @Getter
@@ -124,7 +125,18 @@ public enum Technique {
           EnumSet.of(STRICT, KIPPING, BUTTERFLY, JUMPING, NEGATIVES),
           EnumSet.of(RUSSIAN, AMERICAN),
           EnumSet.of(PUSH, SEATED),
-          EnumSet.of(L_SIT, KIPPING),
+          EnumSet.of(L_SIT, KIPPING, BUTTERFLY, JUMPING),
+          EnumSet.of(WEIGHTED, JUMPING),
+          // A touch and go rebounds off the floor: no hang, block start or pause
+          EnumSet.of(TOUCH_AND_GO, HANG, HIGH_HANG, LOW_HANG, FROM_BLOCKS),
+          EnumSet.of(TOUCH_AND_GO, PAUSED),
+          // A seated box jump lands on the box; a walk or a pirouette is freestanding
+          EnumSet.of(SEATED, OVER),
+          EnumSet.of(SEATED, LATERAL),
+          EnumSet.of(CHEST_TO_WALL, WALK),
+          EnumSet.of(CHEST_TO_WALL, PIROUETTE),
+          EnumSet.of(JUMPING, WALK),
+          EnumSet.of(JUMPING, CROSSOVER),
           // Reception, amplitude, rope
           EnumSet.of(MUSCLE, POWER, SQUAT, SPLIT),
           EnumSet.of(CHEST_TO_BAR, KNEE_RAISE, KNEES_TO_ELBOWS, TOES_TO_BAR, HALF),
@@ -146,6 +158,8 @@ public enum Technique {
           // Laterality
           // Arms only: a single-leg RDL holds one dumbbell (SINGLE_LEG + ONE_ARM)
           EnumSet.of(ALTERNATING, ONE_ARM, DOUBLE),
+          // A goblet is one implement held with both hands
+          EnumSet.of(GOBLET, ALTERNATING, ONE_ARM, DOUBLE),
           // Direction
           EnumSet.of(BACKWARD, LATERAL, CROSSOVER),
           EnumSet.of(FACING, LATERAL),
@@ -159,6 +173,45 @@ public enum Technique {
    * implements are held with one of these, written on the line or implied by the movement.
    */
   private static final Map<Technique, Set<Equipment>> LOADS = buildLoads();
+
+  /**
+   * Techniques a line may take without a load, but with only some loads (lot E, phase 5 quater):
+   * one arm or alternating arms with dumbbells or kettlebells, a weighted (vest, belt, ruck)
+   * bodyweight movement never with an implement. A usual name may fix another combination (Tama's
+   * single-arm barbell farmer carry).
+   */
+  private static final Map<Technique, Set<Equipment>> LOAD_LIMITS = buildLoadLimits();
+
+  private static Map<Technique, Set<Equipment>> buildLoadLimits() {
+    Map<Technique, Set<Equipment>> limits = new EnumMap<>(Technique.class);
+    Set<Equipment> bells = EnumSet.of(Equipment.DUMBBELL, Equipment.KETTLEBELL);
+    limits.put(ONE_ARM, bells);
+    limits.put(ALTERNATING, bells);
+    limits.put(WEIGHTED, EnumSet.noneOf(Equipment.class));
+    // A grip width is a bar's (dumbbells have none); a trap bar fixes grip and stance
+    Set<Equipment> bars = EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR);
+    limits.put(CLOSE_GRIP, bars);
+    limits.put(WIDE_GRIP, bars);
+    limits.put(SNATCH_GRIP, bars);
+    limits.put(SUMO, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.DUMBBELL,
+        Equipment.KETTLEBELL));
+    return Collections.unmodifiableMap(limits);
+  }
+
+  /**
+   * Equipment a technique cannot be done with (lot E, phase 5 quater): no hand release on rings, no
+   * shuttle on a treadmill, no kipping bench or box dip, no weighted line with a band.
+   */
+  private static final Map<Technique, Set<Equipment>> EXCLUDED_EQUIPMENT = buildExcludedEquipment();
+
+  private static Map<Technique, Set<Equipment>> buildExcludedEquipment() {
+    Map<Technique, Set<Equipment>> excluded = new EnumMap<>(Technique.class);
+    excluded.put(HAND_RELEASE, EnumSet.of(Equipment.RINGS));
+    excluded.put(SHUTTLE, EnumSet.of(Equipment.TREADMILL, Equipment.CURVED_TREADMILL));
+    excluded.put(KIPPING, EnumSet.of(Equipment.BENCH, Equipment.BOX));
+    excluded.put(WEIGHTED, EnumSet.of(Equipment.ELASTIC_BAND));
+    return Collections.unmodifiableMap(excluded);
+  }
 
   private static Map<Technique, Set<Equipment>> buildLoads() {
     Map<Technique, Set<Equipment>> loads = new EnumMap<>(Technique.class);
@@ -180,9 +233,9 @@ public enum Technique {
         Equipment.KEG));
     loads.put(GOBLET, EnumSet.of(Equipment.KETTLEBELL, Equipment.DUMBBELL, Equipment.PLATES,
         Equipment.MEDICINE_BALL));
-    // Barbells carried at arm's length: Thompson, Tama
+    // Barbells carried at arm's length (Thompson, Tama) are usual names of the Carry only
     loads.put(FARMERS_CARRY, EnumSet.of(Equipment.DUMBBELL, Equipment.KETTLEBELL,
-        Equipment.TRAP_BAR, Equipment.SANDBAG, Equipment.BARBELL));
+        Equipment.TRAP_BAR, Equipment.SANDBAG, Equipment.HANDLES));
     loads.put(RUSSIAN, bells);
     loads.put(AMERICAN, bells);
     loads.put(DOUBLE, bells);
@@ -197,6 +250,24 @@ public enum Technique {
    */
   public Set<Equipment> loads() {
     return LOADS.getOrDefault(this, Set.of());
+  }
+
+  /**
+   * The loads this technique accepts when the line holds one, or null when it accepts any.
+   *
+   * @return The loads accepted (empty: never with a load), or null.
+   */
+  public @Nullable Set<Equipment> loadLimit() {
+    return LOAD_LIMITS.get(this);
+  }
+
+  /**
+   * Equipment this technique cannot be done with.
+   *
+   * @return The equipment, empty when none.
+   */
+  public Set<Equipment> excludedEquipment() {
+    return EXCLUDED_EQUIPMENT.getOrDefault(this, Set.of());
   }
 
   /**

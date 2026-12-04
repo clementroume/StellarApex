@@ -223,6 +223,10 @@
             <app-movement-combobox [options]="usualNames()" [label]="'WOD.FIELDS.MOVEMENT' | translate"
                                    [value]="row.controls.movementId.value" [techniques]="lineTechniques(row.getRawValue())"
                                    [equipment]="row.controls.equipment.value" (picked)="onPicked(i, $event)"/>
+            @if (liveNameOf(i); as live) {
+              <!-- The line as the board writes it (lot E, 5 quater): Back Squat + Box reads Box Squat -->
+              <p class="live-name mt-1 text-xs text-muted-foreground">→ <span class="font-medium text-foreground">{{ live }}</span></p>
+            }
             @if (row.controls.movementId.touched && row.controls.movementId.invalid) {
               <p class="text-sm text-destructive">{{ 'WOD.MESSAGES.MOVEMENT_REQUIRED' | translate }}</p>
             }
@@ -365,12 +369,6 @@
           </div>
         }
         <div class="flex flex-wrap items-center gap-2 text-sm">
-          @for (field of variantFields; track field) {
-            @if (variantsOf(i, field).length > 0) {
-              <button type="button" hlmBtn variant="outline" size="sm" class="variant-toggle" [attr.data-field]="field"
-                      [attr.aria-expanded]="isVariantsOpen(i, field)" (click)="toggleVariants(i, field)">{{ variantLabel(i, field) }} ▾</button>
-            }
-          }
           @if (blockCount() > 0) {
             <select appNativeSelect class="block-select h-8 w-auto text-sm" [formControl]="rulesOf(i).controls.blockIndex"
                     [attr.aria-label]="'WOD.EDITOR.BLOCK' | translate">
@@ -398,17 +396,16 @@
           }
         </div>
         @for (field of variantFields; track field) {
-          @if (isVariantsOpen(i, field)) {
-            <!-- A full block under the line (lot E, 5 ter) -->
-            <div class="variant-block rounded-md border bg-muted/30 p-3" [attr.data-field]="field">
-            <p class="mb-2 text-xs font-medium text-muted-foreground">
-              {{ (field === 'equipment' ? 'WOD.QUICK.EQUIPMENT_ADDED' : 'WOD.QUICK.TECHNIQUE_ADDED') | translate }}
-            </p>
-            <app-variant-picker [allowed]="variantsOf(i, field)" [selected]="row.controls[field].value"
-                                [groups]="field === 'techniques' ? (referenceData()?.techniqueGroups ?? null) : null"
-                                [prefix]="field === 'equipment' ? 'MOVEMENT.EQUIPMENT.' : 'MOVEMENT.TECHNIQUES.'"
-                                [typePrefix]="field === 'techniques' ? 'MOVEMENT.TECHNIQUE_CATEGORIES.' : ''"
-                                (toggled)="toggleVariant(i, field, $event)"/>
+          @let offered = variantsOf(i, field);
+          @if (offered.length > 0) {
+            <!-- Always shown (lot E, 5 quater): what the line may add, the name's identity aside -->
+            <div class="variant-block flex flex-col gap-1" [attr.data-field]="field">
+              <p class="text-xs text-muted-foreground">
+                {{ (field === 'equipment' ? 'WOD.QUICK.EQUIPMENT_ADDED' : 'WOD.QUICK.TECHNIQUE_ADDED') | translate }}
+              </p>
+              <app-variant-picker [allowed]="offered" [selected]="row.controls[field].value"
+                                  [prefix]="field === 'equipment' ? 'MOVEMENT.EQUIPMENT.' : 'MOVEMENT.TECHNIQUES.'"
+                                  (toggled)="toggleVariant(i, field, $event)"/>
             </div>
           }
         }

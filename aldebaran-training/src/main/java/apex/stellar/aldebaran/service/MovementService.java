@@ -344,8 +344,20 @@ public class MovementService {
         loads.put(t.name(), t.loads().stream().map(Enum::name).toList());
       }
     }
+    Map<String, List<String>> limits = new LinkedHashMap<>();
+    for (Technique t : Technique.values()) {
+      if (t.loadLimit() != null) {
+        limits.put(t.name(), t.loadLimit().stream().map(Enum::name).toList());
+      }
+    }
+    Map<String, List<String>> excluded = new LinkedHashMap<>();
+    for (Technique t : Technique.values()) {
+      if (!t.excludedEquipment().isEmpty()) {
+        excluded.put(t.name(), t.excludedEquipment().stream().map(Enum::name).toList());
+      }
+    }
     return new MovementReferenceData(
-        categoryGroups, equipmentGroups, techniqueGroups, exclusive, slots, loads);
+        categoryGroups, equipmentGroups, techniqueGroups, exclusive, slots, loads, limits, excluded);
   }
 
   // -------------------------------------------------------------------------

@@ -41,7 +41,7 @@ export function lockedTechniques(facts: LineFacts): string[] {
 }
 
 /** Whether the name is a bodyweight one with a load-position movement (Air Squat): no implement to pick. */
-function bodyweightName(facts: LineFacts): boolean {
+export function bodyweightName(facts: LineFacts): boolean {
   const usual = facts.usual;
   if (!usual || !facts.detail.impliedRequiresPosition) return false;
   const hasLoad = (usual.equipment ?? []).some(e => isLoad(facts.reference, e));
@@ -63,11 +63,23 @@ export function implementChoices(facts: LineFacts, techniques: string[]): string
   return loads.filter(e => needs.every(l => l.includes(e)));
 }
 
-/** The implement picked with the name: the implied one when it fits, the name's, else a usual one. */
+/**
+ * Whether the line may hold no implement (lot E, 5 quater): the movement implies no load and the name fixes no
+ * technique needing one (Burpee, Walking Lunge, Box Step-up are bodyweight unless a load is picked).
+ */
+export function implementOptional(facts: LineFacts): boolean {
+  const implied = facts.detail.impliedEquipment;
+  if ((implied && isLoad(facts.reference, implied)) || facts.detail.category === 'CARRY') return false;
+  const loads = facts.reference?.techniqueLoads ?? {};
+  return !(facts.usual?.techniques ?? []).some(t => loads[t]);
+}
+
+/** The implement picked with the name: the implied one when it fits, the name's, else a usual one; none when optional. */
 export function defaultImplement(facts: LineFacts, choices: string[]): string | null {
   if (choices.length === 0) return null;
   const named = (facts.usual?.equipment ?? []).find(e => choices.includes(e));
   if (named) return named;
+  if (implementOptional(facts)) return null;
   const implied = facts.detail.impliedEquipment;
   if (implied && choices.includes(implied)) return implied;
   return PREFERRED_IMPLEMENTS.find(e => choices.includes(e)) ?? choices[0];
@@ -83,21 +95,59 @@ export function implementOfLine(facts: LineFacts, equipment: string[], technique
   return !facts.detail.impliedRequiresPosition || position ? implied : null;
 }
 
-/** Other equipment a line may add (a box, a bench, an abmat...): never a load. */
-export function gearChoices(facts: LineFacts): string[] {
-  return (facts.detail.equipment ?? []).filter(e => !isLoad(facts.reference, e)).sort();
+/** Whether a technique and an equipment go together (no hand release on rings, no shuttle on a treadmill). */
+function compatible(facts: LineFacts, technique: string, equipment: string): boolean {
+  return !(facts.reference?.techniqueExcludedEquipment?.[technique] ?? []).includes(equipment);
+}
+
+/** Other equipment a line may add (a box, a bench, an abmat...): never a load, never one a picked technique excludes. */
+export function gearChoices(facts: LineFacts, techniques: string[] = []): string[] {
+  return (facts.detail.equipment ?? [])
+    .filter(e => !isLoad(facts.reference, e))
+    .filter(e => techniques.every(t => compatible(facts, t, e)))
+    .sort();
+}
+
+/** Whether a technique fits the line's implement (lot E, 5 ter / 5 quater), the line's name aside. */
+export function fitsImplement(facts: LineFacts, technique: string, implement: string | null): boolean {
+  if ((facts.usual?.techniques ?? []).includes(technique)) return true;
+  const loads = facts.reference?.techniqueLoads?.[technique];
+  if (loads && (implement == null || !loads.includes(implement))) return false;
+  // One arm or alternating with bells only, weighted (vest, ruck) never with an implement
+  const limit = facts.reference?.techniqueLoadLimits?.[technique];
+  if (!limit) return true;
+  // One arm on a movement that takes a load needs the implement (no one-arm bodyweight lunge)
+  if (implement == null) return limit.length === 0 || !takesLoadImplement(facts);
+  return limit.includes(implement);
+}
+
+/** Whether the movement may hold a load implement (allowed or implied). */
+function takesLoadImplement(facts: LineFacts): boolean {
+  const implied = facts.detail.impliedEquipment;
+  return (!!implied && isLoad(facts.reference, implied)) || (facts.detail.equipment ?? []).some(e => isLoad(facts.reference, e));
 }
 
 /**
- * Refinements a line may add: the movement's techniques without the identity types (another name in the list)
- * and without those needing a load the line does not hold (Double with a barbell, Goblet without a bell).
+ * Refinements a line may add: the movement's techniques without the identity types its name fixes (another name
+ * in the list; a name that fixes none, such as Lunge, lets the line pick one, a bodyweight name never takes a load
+ * position) and without those the line's implement does not fit (Double with a barbell, One Arm with a sandbag).
  */
-export function techniqueChoices(facts: LineFacts, implement: string | null): string[] {
-  const loads = facts.reference?.techniqueLoads ?? {};
+export function techniqueChoices(facts: LineFacts, implement: string | null, equipment: string[] = []): string[] {
+  const fixed = new Set(lockedTechniques(facts).map(t => techniqueType(facts.reference, t)));
+  if (bodyweightName(facts)) fixed.add('LOAD_POSITION');
   return (facts.detail.techniques ?? [])
-    .filter(t => !IDENTITY_TYPES.includes(techniqueType(facts.reference, t) ?? ''))
-    .filter(t => !loads[t] || (implement != null && loads[t].includes(implement)))
+    .filter(t => !fixed.has(techniqueType(facts.reference, t)))
+    .filter(t => fitsImplement(facts, t, implement))
+    .filter(t => equipment.every(e => compatible(facts, t, e)))
     .sort();
+}
+
+/**
+ * Whether the line must keep an apparatus of this slot (Muscle-up: rings or bar): unpicking the only one would
+ * leave a line Aldebaran refuses, so picking another one replaces it.
+ */
+export function requiresEquipment(facts: LineFacts): boolean {
+  return (facts.detail.requiredRules ?? []).includes('EQUIPMENT');
 }
 
 /**

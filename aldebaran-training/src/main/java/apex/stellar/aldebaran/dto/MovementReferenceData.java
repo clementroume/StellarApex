@@ -20,4 +20,8 @@ public record MovementReferenceData(
     // --- Role of each equipment on a line (one load, one apparatus, one machine; lot E, 5 ter) ---
     Map<String, String> equipmentSlots,
     // --- Loads a technique needs (load positions, swings, two implements) ---
-    Map<String, List<String>> techniqueLoads) {}
+    Map<String, List<String>> techniqueLoads,
+    // --- Loads a technique accepts when the line holds one (one arm: bells; weighted: none; 5 quater) ---
+    Map<String, List<String>> techniqueLoadLimits,
+    // --- Equipment a technique cannot be done with (hand release on rings...; 5 quater) ---
+    Map<String, List<String>> techniqueExcludedEquipment) {}

@@ -1098,8 +1098,6 @@
       "SCALED_REMOVED": "Retirée en Scaled",
       "PREVIEW_HINT": "Tel que les athlètes le verront.",
       "LINE": {
-        "MORE": "Plus d'options",
-        "SET": "réglé",
         "REPS_FEMALE": "Reps H/F différentes",
         "REPS_WOMEN": "Reps F",
         "REP_DISTANCE": "Distance par rep (m)",
@@ -1112,7 +1110,16 @@
         "PERFORMED_BY": "Fait par",
         "EVERYONE": "Tout le monde",
         "STANDARD": "Standard",
-        "STANDARD_PLACEHOLDER": "Ex. : menton au-dessus de la barre, « row or run »…"
+        "STANDARD_PLACEHOLDER": "Ex. : menton au-dessus de la barre, « row or run »…",
+        "CHIPS": {
+          "REPS_FEMALE": "Reps F",
+          "REP_DISTANCE": "Distance par rep",
+          "INCREMENT": "Reps en plus",
+          "BODYWEIGHT": "Poids du corps",
+          "CUTOFF": "Cut-off",
+          "TEAM": "Équipe",
+          "STANDARD": "Standard"
+        }
       },
       "TEAM": {
         "TITLE": "WOD en équipe",

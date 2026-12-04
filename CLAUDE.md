@@ -262,7 +262,8 @@ Rules common to every lot session (the brief of a lot only lists what is specifi
   technique, usual names with no identity of their own, records read through what counts for them. Muscles have
   one functional group level (`parent`, same region). Never use a movement name absent from the catalog.
   A WOD line (lot E, phase 5 ter): its usual name fixes its identity (load position, reception, amplitude, rotations),
-  one equipment per slot, load techniques need a load they take, the implied equipment is never written, and the
+  one equipment per slot, load techniques need a load they take (one arm / alternating with bells, weighted never
+  with an implement, unless a usual name fixes the combination), the implied equipment is never written, and the
   movement's prescription sheet (`quantities`, `height_kind`, `advancing`, derived `loadable`) bounds what it prescribes;
   Aldebaran checks it all (400), Sirius only offers what fits.
 - WODs: `wodType` = category of format (`FOR_TIME`, `AMRAP`, `EMOM`, `TABATA`, `FOR_LOAD`, `FOR_QUALITY`)

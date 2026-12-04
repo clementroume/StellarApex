@@ -163,8 +163,12 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   `wod-editor.utils.ts`; kettlebell / dumbbell / medball weights and the three box heights are picked from the real
   sizes sent by Aldebaran (`loadPresets`, `implementSizes`), a line follows its movement (`wod-editor/movement-line.ts`,
   phase 5 ter): the usual name fixes its identity (load position, reception, amplitude, rotations: another name in the
-  list), one implement chip among the loads its techniques take (`implementChoices`, `defaultImplement`), full blocks
-  for the other equipment and refinements, measures, load, height and line options from the movement sheet
+  list; a name that fixes none, such as Lunge, lets the line pick one), one implement chip among the loads its
+  techniques take (`implementChoices`, `defaultImplement`; none by default and unpickable when the movement implies no
+  load, `implementOptional`), refinements filtered by Aldebaran's load limits and exclusions (`fitsImplement`), a required
+  apparatus never unpicked (Muscle-up), the board name shown live under the line (`liveNameOf`: Back Squat + Box reads
+  "Box Squat"), equipment and refinements always shown (no folds), line options as "+" chips (`line-options`, the
+  standard in the user's language only), measures, load, height from the movement sheet
   (`lineMeasures`, `takesLoad`, `heightKind`, `advancing`), buy-in / cash-out lines come from their own buttons (`addRow(segment)`; `BUY_OUT` in code is
   shown "Cash-out"); structure in fields, never a free scheme. `wod-form` (`/wods/new`, `/wods/:id/edit`) wraps it
   with the publication section (gym, public, competition) and saves. Lines pick movements with `app-movement-combobox`.

@@ -38,6 +38,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -65,6 +66,7 @@ public final class CatalogRules {
    * @param impliedRequiresPosition The implied equipment needs a load position.
    * @param requiredRules What a line must state.
    * @param dumbbellBases Number of dumbbells without a laterality.
+   * @param named Techniques and equipment of each usual name (only from a catalog response).
    */
   public record Spec(
       String name,
@@ -73,7 +75,28 @@ public final class CatalogRules {
       @Nullable Equipment impliedEquipment,
       boolean impliedRequiresPosition,
       Set<RequiredRule> requiredRules,
-      Set<DumbbellBase> dumbbellBases) {
+      Set<DumbbellBase> dumbbellBases,
+      List<NamedVariant> named) {
+
+    /** Spec without usual names (display, records). */
+    public Spec(
+        String name,
+        Set<Equipment> equipment,
+        Set<Technique> techniques,
+        @Nullable Equipment impliedEquipment,
+        boolean impliedRequiresPosition,
+        Set<RequiredRule> requiredRules,
+        Set<DumbbellBase> dumbbellBases) {
+      this(
+          name,
+          equipment,
+          techniques,
+          impliedEquipment,
+          impliedRequiresPosition,
+          requiredRules,
+          dumbbellBases,
+          List.of());
+    }
 
     /**
      * Spec of a catalog entity.
@@ -106,9 +129,24 @@ public final class CatalogRules {
           m.impliedEquipment(),
           m.impliedRequiresPosition(),
           m.requiredRules() == null ? Set.of() : m.requiredRules(),
-          m.dumbbellBases() == null ? Set.of() : m.dumbbellBases());
+          m.dumbbellBases() == null ? Set.of() : m.dumbbellBases(),
+          m.usualNames() == null
+              ? List.of()
+              : m.usualNames().stream()
+                  .map(u -> new NamedVariant(
+                      u.techniques() == null ? Set.of() : u.techniques(),
+                      u.equipment() == null ? Set.of() : u.equipment()))
+                  .toList());
     }
   }
+
+  /**
+   * What a usual name writes: its techniques and equipment.
+   *
+   * @param techniques The name's techniques.
+   * @param equipment The name's equipment.
+   */
+  public record NamedVariant(Set<String> techniques, Set<String> equipment) {}
 
   // -------------------------------------------------------------------------
   // WOD lines
@@ -260,14 +298,47 @@ public final class CatalogRules {
    */
   private static void checkLoads(
       Spec spec, Collection<String> equipment, Collection<String> techniques) {
-    Equipment load = loadOf(spec, equipment);
+    Equipment load = loadOf(spec, equipment, techniques);
     for (String value : techniques) {
-      Set<Equipment> needed = Technique.valueOf(value).loads();
-      if (!needed.isEmpty() && (load == null || !needed.contains(load))) {
+      Technique technique = Technique.valueOf(value);
+      Set<Equipment> needed = technique.loads();
+      Set<Equipment> limit = technique.loadLimit();
+      // One arm on a movement that takes a load needs the implement (no one-arm bodyweight lunge)
+      boolean fits =
+          (needed.isEmpty() || (load != null && needed.contains(load)))
+              && (limit == null
+                  || (load == null ? limit.isEmpty() || !takesLoad(spec) : limit.contains(load)));
+      if (!fits && !named(spec, value, load)) {
         throw new InvalidWodMovementException(
             "error.wod.movement.technique.load", value, spec.name());
       }
+      for (String e : equipment) {
+        if (technique.excludedEquipment().contains(Equipment.valueOf(e))) {
+          throw new InvalidWodMovementException(
+              "error.wod.movement.technique.equipment", value, e, spec.name());
+        }
+      }
     }
+  }
+
+  /** Whether the movement may hold a load implement (allowed or implied). */
+  private static boolean takesLoad(Spec spec) {
+    return (spec.impliedEquipment() != null && spec.impliedEquipment().getSlot() == Equipment.Slot.LOAD)
+        || spec.equipment().stream().anyMatch(e -> e.getSlot() == Equipment.Slot.LOAD);
+  }
+
+  /**
+   * Whether a usual name fixes this technique with this load, or with none (Tama's single-arm
+   * barbell farmer carry, the partner's fireman's carry).
+   */
+  private static boolean named(Spec spec, String technique, @Nullable Equipment load) {
+    return spec.named().stream()
+        .anyMatch(n -> n.techniques().contains(technique) && Objects.equals(load, namedLoad(spec, n)));
+  }
+
+  /** The load a usual name holds: its load equipment, else the implied one when it applies. */
+  private static @Nullable Equipment namedLoad(Spec spec, NamedVariant name) {
+    return loadOf(spec, name.equipment(), name.techniques());
   }
 
   // -------------------------------------------------------------------------
@@ -352,9 +423,12 @@ public final class CatalogRules {
    *
    * @param spec The movement.
    * @param equipment The line's equipment.
+   * @param techniques The line's techniques: an implied load needing a position applies only with
+   *     one (Air Squat holds none).
    * @return The load, or null for a bodyweight line.
    */
-  public static @Nullable Equipment loadOf(Spec spec, Collection<String> equipment) {
+  public static @Nullable Equipment loadOf(
+      Spec spec, Collection<String> equipment, Collection<String> techniques) {
     for (String value : equipment) {
       Equipment e = Equipment.valueOf(value);
       if (e.getSlot() == Equipment.Slot.LOAD) {
@@ -362,7 +436,13 @@ public final class CatalogRules {
       }
     }
     Equipment implied = spec.impliedEquipment();
-    return implied != null && implied.getSlot() == Equipment.Slot.LOAD ? implied : null;
+    if (implied == null || implied.getSlot() != Equipment.Slot.LOAD) {
+      return null;
+    }
+    return !spec.impliedRequiresPosition()
+            || hasCategory(techniques, TechniqueCategory.LOAD_POSITION)
+        ? implied
+        : null;
   }
 
   private static void checkRequired(

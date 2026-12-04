@@ -1098,8 +1098,6 @@
       "SCALED_REMOVED": "Removed in Scaled",
       "PREVIEW_HINT": "As athletes will see it.",
       "LINE": {
-        "MORE": "More options",
-        "SET": "set",
         "REPS_FEMALE": "Different reps for men / women",
         "REPS_WOMEN": "Women's reps",
         "REP_DISTANCE": "Distance per rep (m)",
@@ -1112,7 +1110,16 @@
         "PERFORMED_BY": "Done by",
         "EVERYONE": "Everyone",
         "STANDARD": "Standard",
-        "STANDARD_PLACEHOLDER": "E.g. chin over the bar, \"row or run\"…"
+        "STANDARD_PLACEHOLDER": "E.g. chin over the bar, \"row or run\"…",
+        "CHIPS": {
+          "REPS_FEMALE": "Women's reps",
+          "REP_DISTANCE": "Distance per rep",
+          "INCREMENT": "Added reps",
+          "BODYWEIGHT": "Bodyweight",
+          "CUTOFF": "Cut-off",
+          "TEAM": "Team",
+          "STANDARD": "Standard"
+        }
       },
       "TEAM": {
         "TITLE": "Team WOD",

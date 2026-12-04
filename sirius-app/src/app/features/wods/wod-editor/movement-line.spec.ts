@@ -4,9 +4,11 @@ import {
   gearChoices,
   implementChoices,
   implementOfLine,
+  implementOptional,
   LineFacts,
   lineMeasures,
   lockedTechniques,
+  requiresEquipment,
   techniqueChoices
 } from './movement-line';
 
@@ -26,12 +28,13 @@ const REFERENCE: MovementReferenceData = {
     FRONT_RACK: ['BARBELL', 'DUMBBELL', 'KETTLEBELL', 'SANDBAG'],
     GOBLET: ['KETTLEBELL', 'DUMBBELL'],
     DOUBLE: ['DUMBBELL', 'KETTLEBELL']
-  }
+  },
+  techniqueLoadLimits: {ONE_ARM: ['DUMBBELL', 'KETTLEBELL'], WEIGHTED: []}
 };
 
 const SQUAT = {
   id: 1, name: 'Squat', category: 'SQUAT', equipment: ['BARBELL', 'DUMBBELL', 'KETTLEBELL', 'SANDBAG', 'BOX'],
-  techniques: ['BACK_RACK', 'FRONT_RACK', 'GOBLET', 'OVERHEAD', 'PAUSED', 'TEMPO', 'BOX', 'DOUBLE'],
+  techniques: ['BACK_RACK', 'FRONT_RACK', 'GOBLET', 'OVERHEAD', 'PAUSED', 'TEMPO', 'BOX', 'DOUBLE', 'ONE_ARM', 'WEIGHTED'],
   impliedEquipment: 'BARBELL', impliedRequiresPosition: true, quantities: ['REPS', 'TIME'], loadable: true
 } as unknown as MovementResponse;
 
@@ -45,7 +48,47 @@ describe('movement-line (lot E, 5 ter)', () => {
     expect(lockedTechniques(back)).toEqual(['BACK_RACK']);
     // Front Rack and Goblet are other names, picked in the list; Double needs dumbbells
     expect(techniqueChoices(back, 'BARBELL')).toEqual(['BOX', 'PAUSED', 'TEMPO']);
-    expect(techniqueChoices(back, 'DUMBBELL')).toEqual(['BOX', 'DOUBLE', 'PAUSED', 'TEMPO']);
+    expect(techniqueChoices(back, 'DUMBBELL')).toEqual(['BOX', 'DOUBLE', 'ONE_ARM', 'PAUSED', 'TEMPO']);
+  });
+
+  it('should keep one arm for bells and weighted for bodyweight lines (lot E, 5 quater)', () => {
+    const air = facts({techniques: [], equipment: []});
+    // A bodyweight name: no load position, a vest is fine, one arm needs an implement
+    expect(techniqueChoices(air, null)).toEqual(['BOX', 'PAUSED', 'TEMPO', 'WEIGHTED']);
+    // A name fixing a combination keeps it (Tama's single-arm barbell carry)
+    const named = facts({techniques: ['BACK_RACK', 'ONE_ARM'], equipment: ['BARBELL']});
+    expect(techniqueChoices(named, 'BARBELL')).toContain('ONE_ARM');
+  });
+
+  it('should let a name without a load position pick one (Lunge), never a bodyweight name', () => {
+    const lunge = facts({techniques: [], equipment: ['DUMBBELL']}, {...SQUAT, impliedEquipment: null,
+      impliedRequiresPosition: false} as unknown as MovementResponse);
+    expect(techniqueChoices(lunge, 'DUMBBELL')).toEqual(expect.arrayContaining(['FRONT_RACK', 'GOBLET', 'OVERHEAD']));
+    expect(techniqueChoices(lunge, 'DUMBBELL')).not.toContain('BACK_RACK');
+  });
+
+  it('should leave a bodyweight movement without an implement until one is picked (Walking Lunge)', () => {
+    const lungeDetail = {...SQUAT, category: 'LUNGES', impliedEquipment: null, impliedRequiresPosition: false} as unknown as MovementResponse;
+    const walking = facts({techniques: [], equipment: []}, lungeDetail);
+    expect(implementOptional(walking)).toBe(true);
+    expect(defaultImplement(walking, ['DUMBBELL', 'KETTLEBELL'])).toBeNull();
+    // A thruster implies its barbell; a goblet name needs a bell
+    expect(implementOptional(facts({techniques: [], equipment: []}))).toBe(false);
+    expect(implementOptional(facts({techniques: ['GOBLET'], equipment: []}, lungeDetail))).toBe(false);
+  });
+
+  it('should not pair a technique with the equipment it excludes (hand release on rings)', () => {
+    const pushUp = {...SQUAT, equipment: ['RINGS', 'BOX'], techniques: ['HAND_RELEASE', 'PAUSED'], impliedEquipment: null,
+      impliedRequiresPosition: false} as unknown as MovementResponse;
+    const f = {...facts({techniques: [], equipment: []}, pushUp),
+      reference: {...REFERENCE, techniqueExcludedEquipment: {HAND_RELEASE: ['RINGS']}}};
+    expect(techniqueChoices(f, null, ['RINGS'])).toEqual(['PAUSED']);
+    expect(gearChoices(f, ['HAND_RELEASE'])).toEqual(['BOX']);
+  });
+
+  it('should keep an apparatus when the movement requires one (Muscle-up)', () => {
+    expect(requiresEquipment(facts(null, {...SQUAT, requiredRules: ['EQUIPMENT']} as unknown as MovementResponse))).toBe(true);
+    expect(requiresEquipment(facts(null))).toBe(false);
   });
 
   it('should offer one implement among those the load position takes, the implied one first', () => {

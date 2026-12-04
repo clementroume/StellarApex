@@ -52,15 +52,19 @@ import {AccessService} from '../../../core/services/access.service';
 import {allows, fitProfile, measuresOf, profileOf} from './format-profile';
 import {
   defaultImplement,
+  fitsImplement,
   gearChoices,
   implementChoices,
   implementOfLine,
+  implementOptional,
   isLoad,
   LineFacts,
   lineMeasures,
   takesLoad,
+  requiresEquipment,
   techniqueChoices
 } from './movement-line';
+import {boardName} from '../movement-board-name';
 import {MovementComboboxComponent, usualNameOf} from '../../../shared/component/movement-combobox/movement-combobox.component';
 import {toggleVariant, VariantPickerComponent} from '../../../shared/component/variant-picker/variant-picker.component';
 import {NativeSelectDirective} from '../../../shared/component/native-select/native-select.directive';
@@ -217,7 +221,6 @@ export class WodEditorComponent implements OnInit {
   /** Team WOD option unfolded (team size, mode, total / each / together per line). */
   protected readonly teamSplits: TeamSplit[] = ['TOTAL', 'EACH', 'EACH_IN_TURN', 'TOGETHER'];
   /** Open equipment / technique choices, keyed "row:field". */
-  protected readonly variantsOpen = signal<Set<string>>(new Set());
   protected readonly variantFields: VariantField[] = ['equipment', 'techniques'];
   /** Official Scaled version written with the WOD (D141, D154): a block "Scaled" under each line. */
   protected readonly withScaled = signal(false);
@@ -481,13 +484,11 @@ export class WodEditorComponent implements OnInit {
     let index = rows.length;
     if (segment === 'BUY_IN') index = segments.filter(s => s === 'BUY_IN').length;
     else if (segment === 'MAIN' && this.withSegments()) index = rows.length - segments.filter(s => s === 'BUY_OUT').length;
-    this.shiftRowState(index, 1);
     rows.insert(index, this.row({segment}));
   }
 
   removeRow(index: number): void {
     this.form.controls.rows.removeAt(index);
-    this.shiftRowState(index, -1);
   }
 
   /**
@@ -531,31 +532,20 @@ export class WodEditorComponent implements OnInit {
     });
   }
 
-  /** Picks the implement of a line (one load: barbell, dumbbells...); refinements it does not fit are dropped. */
+  /**
+   * Picks the implement of a line (one load: barbell, dumbbells...); refinements it does not fit are dropped. Picking
+   * the pressed one again leaves a bodyweight line when the movement allows one (Walking Lunge).
+   */
   pickImplement(index: number, implement: string): void {
     const facts = this.factsOf(index);
     if (!facts) return;
     const row = this.form.controls.rows.at(index);
     const r = row.getRawValue();
-    const loads = facts.reference?.techniqueLoads ?? {};
+    const picked = this.implementOf(index) === implement && implementOptional(facts) ? null : implement;
     row.patchValue({
-      equipment: [implement, ...r.equipment.filter(e => !isLoad(facts.reference, e))],
-      techniques: r.techniques.filter(t => !loads[t] || loads[t].includes(implement))
+      equipment: [...(picked ? [picked] : []), ...r.equipment.filter(e => !isLoad(facts.reference, e))],
+      techniques: r.techniques.filter(t => fitsImplement(facts, t, picked))
     });
-  }
-
-  /** Opens or folds the equipment or technique choices of a row. */
-  toggleVariants(index: number, field: VariantField): void {
-    const key = `${index}:${field}`;
-    this.variantsOpen.update(s => {
-      const next = new Set(s);
-      if (next.has(key)) next.delete(key); else next.add(key);
-      return next;
-    });
-  }
-
-  isVariantsOpen(index: number, field: VariantField): boolean {
-    return this.variantsOpen().has(`${index}:${field}`);
   }
 
   toggleVariant(index: number, field: VariantField, value: string): void {
@@ -566,6 +556,10 @@ export class WodEditorComponent implements OnInit {
       const slots = reference?.equipmentSlots ?? {};
       const slot = slots[value];
       const others = slot && slot !== 'ACCESSORY' ? control.value.filter(e => e !== value && slots[e] === slot) : [];
+      // Muscle-up: rings or bar, never none (unpicking would leave a line Aldebaran refuses)
+      const facts = this.factsOf(index);
+      if (control.value.includes(value) && others.length === 0 && facts && requiresEquipment(facts)
+        && control.value.filter(e => slots[e] === slot).length === 1) return;
       control.setValue(toggleVariant(control.value.filter(e => !others.includes(e)), value, null));
       return;
     }
@@ -605,17 +599,6 @@ export class WodEditorComponent implements OnInit {
     const segments = this.form.controls.rows.controls.map(r => r.controls.segment.value);
     if (segments.every(s => s === 'MAIN')) return null;
     return index === 0 || segments[index] !== segments[index - 1] ? segments[index] : null;
-  }
-
-  /** Keeps the unfolded measures and variants on their line when lines move from `index` on. */
-  private shiftRowState(index: number, delta: number): void {
-    const shift = (i: number) => (i >= index ? i + delta : i);
-    this.variantsOpen.update(s => new Set([...s]
-      .filter(key => delta > 0 || Number(key.split(':')[0]) !== index)
-      .map(key => {
-        const [i, field] = key.split(':');
-        return `${shift(Number(i))}:${field}`;
-      })));
   }
 
   measureOfRow(index: number): Measure {
@@ -677,7 +660,7 @@ export class WodEditorComponent implements OnInit {
     const facts = this.factsOf(index);
     if (!facts) return [];
     const choices = implementChoices(facts, this.form.controls.rows.at(index).controls.techniques.value);
-    return choices.length > 1 ? choices : [];
+    return choices.length > 1 || (choices.length === 1 && implementOptional(facts)) ? choices : [];
   }
 
   /** The implement a row holds: written, else implied. */
@@ -756,16 +739,10 @@ export class WodEditorComponent implements OnInit {
   variantsOf(index: number, field: VariantField): string[] {
     const facts = this.factsOf(index);
     if (!facts) return [];
-    return field === 'equipment' ? gearChoices(facts) : techniqueChoices(facts, this.implementOf(index));
-  }
-
-  /** "Box, Paused" for the values added, or the name of the choice ("Equipment"). */
-  variantLabel(index: number, field: VariantField): string {
-    const offered = this.variantsOf(index, field);
-    const picked = this.form.controls.rows.at(index).controls[field].value
-      .filter(v => offered.includes(v))
-      .map(v => this.translate.instant(this.variantKey(field, v)));
-    return picked.join(', ') || this.translate.instant(field === 'equipment' ? 'WOD.QUICK.EQUIPMENT' : 'WOD.QUICK.TECHNIQUE');
+    const r = this.form.controls.rows.at(index).getRawValue();
+    return field === 'equipment'
+      ? gearChoices(facts, r.techniques)
+      : techniqueChoices(facts, this.implementOf(index), r.equipment);
   }
 
   variantKey(field: VariantField, value: string): string {
@@ -802,7 +779,32 @@ export class WodEditorComponent implements OnInit {
     const row = rows.at(index);
     rows.removeAt(index, {emitEvent: false});
     rows.insert(target, row);
-    this.variantsOpen.set(new Set());
+  }
+
+  /**
+   * The line as the board writes it, when it is not the name picked (lot E, 5 quater): Back Squat + Box reads
+   * "Box Squat", Front Squat + Block "Block Front Squat"; null when the name says it all.
+   */
+  liveNameOf(index: number): string | null {
+    const r = this.form.controls.rows.at(index).getRawValue();
+    if (r.movementId == null) return null;
+    const movement = this.movements().find(m => m.id === r.movementId);
+    if (!movement) return null;
+    const techniques = this.lineTechniques(r);
+    const option = usualNameOf(this.usualNames(), r.movementId, techniques, r.equipment);
+    const implied = this.details()[r.movementId]?.impliedEquipment;
+    const name = boardName({
+      name: movement.name,
+      allowed: this.details()[r.movementId]?.equipment ?? null,
+      equipment: r.equipment,
+      techniques,
+      display: option ? {
+        usualNameEn: option.nameEn,
+        remainingEquipment: r.equipment.filter(e => !option.equipment.includes(e) && e !== implied),
+        remainingTechniques: techniques.filter(t => !option.techniques.includes(t))
+      } : null
+    });
+    return name !== (option?.nameEn ?? movement.name) ? name : null;
   }
 
   /** The movement name of a line, for the Scaled tab. */

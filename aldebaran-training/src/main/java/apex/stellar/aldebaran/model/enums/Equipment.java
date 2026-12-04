@@ -57,7 +57,7 @@ public enum Equipment {
   SLED_AND_ROPE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.APPARATUS),
   HARNESS(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.ACCESSORY),
   YOKE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
-  HANDLES(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.ACCESSORY),
+  HANDLES(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
   TIRE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
   ATLAS_STONE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
   KEG(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
