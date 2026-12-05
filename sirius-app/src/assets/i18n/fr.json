@@ -927,6 +927,8 @@
         "CALORIES": "Calories",
         "TIME": "Temps"
       },
+      "LOAD_PER_BELL": "Charge par haltère / kettlebell",
+      "SHUTTLE_LENGTH": "Longueur de la navette",
       "TIME_MMSS": "Temps (m:ss)",
       "PERCENT_RM": "% du RM",
       "PERCENT_OF": "De quel RM",

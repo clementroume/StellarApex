@@ -31,6 +31,10 @@ export class LineOptionsComponent {
   // --- STATE (SIGNALS & VARIABLES) ---
   readonly group = input.required<LineRulesForm>();
   readonly team = input(false);
+  /** The team's composition is imposed and mixed: a line may be done by the men or the women only (3.7). */
+  readonly mixed = input(false);
+  /** Athletes working at once never exceed the team. */
+  readonly teamSize = input<number | null>(null);
   /** The carried load is on some lines only: each line says whether it carries it. */
   readonly carriedSome = input(false);
   /** The format's profile: options it does not take are not offered (null while it loads: all). */

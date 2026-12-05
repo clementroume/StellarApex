@@ -149,7 +149,9 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   a % of 1RM / N RM (`rmReps`), durations typed m:ss (`setDuration`), wall ball targets (`ImplementSizes.target*`),
   WEIGHT dropped for sets of several movements, team splits by mode (`teamSplitChoices`), titles "AMRAP 20 ...", the
   whiteboard writes "3 x 0:30", rest between sets and a strength window; the 18.2a form recalls the 18.2 score and the
-  time it left (`followedReminder`).
+  time it left (`followedReminder`). Also: a shuttle's course length (technique SHUTTLE), loads per bell ("2 ×" on the
+  board from `display.implementCount`), "done by" only with a mixed imposed team, calories / distance scores only when a
+  line counts them, the Scaled format fields of the format only (`scaledFields`).
   Prescribed loads and box heights are shown from `WodMovementResponse.equivalents` (`UnitService.lineLoadPair`,
   `lineHeightPair`, `lineLoadFor`: box values, never converted here); implement sizes come from
   `WodReferenceData.implementSizes`; the editor keeps each line's unit of origin.

@@ -312,7 +312,10 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
 * Phase 8 rules: For Load sets / scheme of several movements are scored `LOAD` (sum of each line's best set) or `NONE`,
   never `WEIGHT` (V22 moved the existing ones and their scores); a line's team split agrees with the team mode (synchro:
   never `EACH` / `EACH_IN_TURN`; a team max: `TOTAL` only, `error.wod.team.split`); `ImplementSizes` also sends the wall
-  ball targets (`targetCm` / `targetIn`, 8, 9 and 10 ft).
+  ball targets (`targetCm` / `targetIn`, 8, 9 and 10 ft); a `CALORIES` / `DISTANCE` score needs a line that counts it
+  (prescribed, or a movement whose sheet measures it); the official Scaled format changes only what the format has
+  (`scaledRounds` with rounds or minutes, `scaledTimeCapSeconds` with a time cap, `scaledRepScheme` when the reps are
+  the WOD's), else 400 `error.wod.format.field.forbidden`.
 * **Format profiles** (lot E, phase 5 bis): one profile per format and sub-category (`service/FormatProfiles`, pure,
   20 profiles keyed `FOR_TIME:ROUNDS`) says which score types, structure fields (`FormatField`), line quantities
   (`LineQuantity`), loads (`LineLoad`: fixed, % RM, bodyweight), team, buy-in / cash-out, vest, blocks, cut-offs and

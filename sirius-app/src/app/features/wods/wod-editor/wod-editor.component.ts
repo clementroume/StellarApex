@@ -307,6 +307,11 @@ export class WodEditorComponent implements OnInit {
   /** Bumped on every form change: child tabs are OnPush and read the form. */
   protected readonly primaryLang = computed<'Fr' | 'En'>(() => this.lang() === 'fr' ? 'Fr' : 'En');
   protected readonly teamOn = computed(() => !!this.value().team?.enabled);
+  /** An imposed composition with men and women (lot E 3.7). */
+  protected readonly teamMixed = computed(() => {
+    const t = this.value().team;
+    return !!t?.enabled && (t.men ?? 0) > 0 && (t.women ?? 0) > 0;
+  });
   protected readonly blocksOn = computed(() => !!this.value().advanced?.blocksOn);
   protected readonly blockCount = computed(() => this.blocksOn() ? this.value().advanced?.blocks?.length ?? 0 : 0);
   protected readonly groupCount = computed(() => {
@@ -378,6 +383,15 @@ export class WodEditorComponent implements OnInit {
       groups: !!team?.enabled && !!team?.relayGroups && (team?.groups?.length ?? 0) > 0
     });
   });
+  /** Fields the official Scaled format may change in this format (lot E 5.4, Aldebaran refuses the others). */
+  protected readonly scaledFields = computed(() => {
+    const profile = this.profile();
+    return {
+      rounds: this.has('ROUNDS') || this.has('EMOM_ROUNDS'),
+      timeCap: this.timed(),
+      scheme: profile ? profile.lineReps === 'WOD' : this.usesValues()
+    };
+  });
   /** What the minutes field means (audit 4.4): an AMRAP's or a practice's duration, a strength window, else a cap. */
   protected readonly timeLabel = computed(() => {
     switch (this.category()) {
@@ -402,7 +416,15 @@ export class WodEditorComponent implements OnInit {
     const types = this.profile()?.scoreTypes ?? this.scoreTypes;
     const severalSets = this.category() === 'FOR_LOAD' && ['SETS', 'SCHEME'].includes(this.structure())
       && (this.value().rows?.length ?? 0) > 1;
-    return severalSets ? types.filter(t => t !== 'WEIGHT') : types;
+    this.details();
+    // Calories or distance only when a line counts them, once every movement is known (lot E 4.3)
+    const rows = this.form.controls.rows.controls;
+    const facts = rows.map((_, i) => this.factsOf(i));
+    const known = rows.length > 0 && facts.every(f => f != null);
+    const counts = (quantity: 'CALORIES' | 'DISTANCE') => !known || rows.some((r, i) =>
+      r.controls.measure.value === quantity || (facts[i]?.detail.quantities ?? []).includes(quantity));
+    return types.filter(t => (t !== 'WEIGHT' || !severalSets)
+      && (t !== 'CALORIES' || counts('CALORIES')) && (t !== 'DISTANCE' || counts('DISTANCE')));
   });
   /** Reps added every N rounds: only in a format that repeats rounds (AMRAP, EMOM, Tabata, For Time rounds). */
   protected readonly incrementsShown = computed(() => ['AMRAP', 'EMOM', 'TABATA'].includes(this.category())
@@ -908,6 +930,31 @@ export class WodEditorComponent implements OnInit {
     return loadPresets(sized(this.implementOf(index)), row.weightUnit === 'KG', this.sizes());
   }
 
+  /** Units of a shuttle's course. */
+  protected readonly shuttleUnits = ['METERS', 'FEET', 'YARDS'];
+
+  /** A shuttle run (technique SHUTTLE): its course length is asked (audit 2.11). */
+  isShuttle(index: number): boolean {
+    return this.form.controls.rows.at(index).controls.techniques.value.includes('SHUTTLE');
+  }
+
+  setShuttleLength(index: number, text: string): void {
+    const kept = this.form.controls.rows.at(index).controls.kept;
+    const value = text.trim() === '' ? null : Number(text);
+    const length = value != null && Number.isFinite(value) && value > 0 ? value : undefined;
+    kept.setValue({...kept.value, length, lengthUnit: length != null ? kept.value.lengthUnit ?? 'METERS' : undefined});
+  }
+
+  setShuttleUnit(index: number, unit: string): void {
+    const kept = this.form.controls.rows.at(index).controls.kept;
+    kept.setValue({...kept.value, lengthUnit: unit});
+  }
+
+  /** The row's load is per bell (dumbbells, kettlebells): its label says so (audit 2.10). */
+  perBell(index: number): boolean {
+    return ['DUMBBELL', 'KETTLEBELL'].includes(this.implementOf(index) ?? '');
+  }
+
   /** "kg" or "lb": the unit of the row's load. */
   rowMassLabel(index: number): string {
     return this.form.controls.rows.at(index).controls.weightUnit.value === 'KG' ? 'kg' : 'lb';
@@ -1206,6 +1253,11 @@ export class WodEditorComponent implements OnInit {
     const repMax = category === 'FOR_LOAD' && structure === 'MAX' ? /^\s*(\d+)\s*RM\s*$/i.exec(v.sets)?.[1] : undefined;
     const rules = wodRulesRequest(this.keptRules, this.form.controls.team, this.form.controls.scaledFormat,
       this.withScaled(), this.form.controls.advanced, this.scoreOptions());
+    // The Scaled format sends only what the format has (lot E 5.4)
+    const scaledFields = this.scaledFields();
+    if (!scaledFields.rounds) rules.scaledRounds = null;
+    if (!scaledFields.timeCap) rules.scaledTimeCapSeconds = null;
+    if (!scaledFields.scheme) rules.scaledRepScheme = null;
     rules.ladderEnd = startStep && structure !== 'DEATH_BY' ? v.ladderEnd : null;
     // Reps per round (men's and women's) are Aldebaran's, worked out from the lines (lot E 4.7); the
     // stored values travel back unchanged so a WOD counting distance or time keeps its own

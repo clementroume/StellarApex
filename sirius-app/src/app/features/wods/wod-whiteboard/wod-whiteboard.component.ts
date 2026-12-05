@@ -453,8 +453,10 @@ export class WodWhiteboardComponent {
       ? {values: [ratio, wm.rules?.bodyweightRatioFemale].filter(v => v != null).map(v => this.decimal(v as number)),
          unit: this.translate.instant('WOD.BOARD.BODYWEIGHT'), mine: null}
       : null;
+    const load = this.unitService.lineLoadPair(wm, division);
     return [
-      this.unitService.lineLoadPair(wm, division),
+      // Two dumbbells or kettlebells: "2 × 22.5/15 kg", the load being per implement (audit 2.10)
+      load && wm.display?.implementCount === 2 ? {...load, prefix: '2 ×'} : load,
       bodyweight,
       this.unitService.lineHeightPair(wm, division),
       this.unitService.distancePair(wm.length, null, wm.lengthUnit, division)

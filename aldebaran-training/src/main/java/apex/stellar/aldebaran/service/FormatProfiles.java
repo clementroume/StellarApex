@@ -200,6 +200,7 @@ public final class FormatProfiles {
         throw new InvalidWodException("error.wod.format.field.forbidden", field);
       }
     }
+    checkScaledFormat(wod, profile);
     WodRules rules = wod.getRules();
     if (wod.getTeamSize() != null && !profile.team()) {
       throw new InvalidWodException("error.wod.format.team");
@@ -247,6 +248,51 @@ public final class FormatProfiles {
     for (WodMovement line : wod.getMovements()) {
       checkLine(wod, profile, line, segmentsOk);
     }
+    checkScoreQuantity(wod);
+  }
+
+  /**
+   * The official Scaled format changes only what the format has (lot E 5.4): rounds where the WOD
+   * counts rounds or minutes, a time cap where it takes one, a rep scheme where the reps are the
+   * WOD's.
+   */
+  private static void checkScaledFormat(Wod wod, FormatProfile profile) {
+    WodRules rules = wod.getRules();
+    Set<FormatField> allowed = profile.allowedFields();
+    if (rules.getScaledRounds() != null
+        && !allowed.contains(ROUNDS)
+        && !allowed.contains(FormatField.EMOM_ROUNDS)) {
+      throw new InvalidWodException("error.wod.format.field.forbidden", "SCALED_ROUNDS");
+    }
+    if (rules.getScaledTimeCapSeconds() != null && !allowed.contains(TIME_CAP)) {
+      throw new InvalidWodException("error.wod.format.field.forbidden", "SCALED_TIME_CAP");
+    }
+    if (!isBlank(rules.getScaledRepScheme()) && profile.lineReps() != LineReps.WOD) {
+      throw new InvalidWodException("error.wod.format.field.forbidden", "SCALED_REP_SCHEME");
+    }
+  }
+
+  /**
+   * A calories or distance score needs a line that counts it (lot E 4.3): a line prescribing it, or a
+   * movement that measures it (a Tabata row scored in calories). Lines whose movement is not known
+   * yet are given the benefit of the doubt.
+   */
+  private static void checkScoreQuantity(Wod wod) {
+    LineQuantity needed =
+        wod.getScoreType() == ScoreType.CALORIES
+            ? LineQuantity.CALORIES
+            : wod.getScoreType() == ScoreType.DISTANCE ? LineQuantity.DISTANCE : null;
+    if (needed == null || wod.getMovements().isEmpty()) {
+      return;
+    }
+    for (WodMovement line : wod.getMovements()) {
+      if (line.getMovement() == null
+          || line.getMovement().getQuantities().contains(needed)
+          || quantities(line).contains(needed)) {
+        return;
+      }
+    }
+    throw new InvalidWodException("error.wod.format.score", wod.getScoreType());
   }
 
   private static void checkLine(

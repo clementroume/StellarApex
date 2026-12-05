@@ -8,6 +8,7 @@ import apex.stellar.aldebaran.dto.FormatProfile;
 import apex.stellar.aldebaran.exception.InvalidWodException;
 import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
+import apex.stellar.aldebaran.model.enums.LineQuantity;
 import apex.stellar.aldebaran.model.entities.Wod.WodStructure;
 import apex.stellar.aldebaran.model.entities.Wod.WodType;
 import apex.stellar.aldebaran.model.entities.WodBlock;
@@ -105,6 +106,34 @@ class FormatProfilesTest {
     Wod timed = wod(WodType.FOR_LOAD, WodStructure.MAX, ScoreType.TIME, line("1"));
     timed.setRepMax(1);
     assertThatThrownBy(() -> FormatProfiles.check(timed)).hasMessage("error.wod.format.score");
+  }
+
+  @Test
+  @DisplayName("The Scaled format changes only what the format has (5.4)")
+  void scaledFormatFollowsTheProfile() {
+    Wod sets = wod(WodType.FOR_LOAD, WodStructure.SETS, ScoreType.WEIGHT, line("5"));
+    sets.getRules().setScaledTimeCapSeconds(900);
+    assertThatThrownBy(() -> FormatProfiles.check(sets)).hasMessage("error.wod.format.field.forbidden");
+    Wod amrap = wod(WodType.AMRAP, WodStructure.ROUNDS, ScoreType.REPS, line("10"));
+    amrap.setTimeCapSeconds(1200);
+    amrap.getRules().setScaledTimeCapSeconds(900);
+    assertThatCode(() -> FormatProfiles.check(amrap)).doesNotThrowAnyException();
+    amrap.getRules().setScaledRepScheme("15-12-9");
+    assertThatThrownBy(() -> FormatProfiles.check(amrap)).hasMessage("error.wod.format.field.forbidden");
+  }
+
+  @Test
+  @DisplayName("A calories score needs a line that counts calories (4.3)")
+  void scoreQuantityNeedsALine() {
+    apex.stellar.aldebaran.model.entities.Movement burpee =
+        apex.stellar.aldebaran.model.entities.Movement.builder().name("Burpee").build();
+    WodMovement line = line(null);
+    line.setMovement(burpee);
+    line.setRepsScheme("max");
+    Wod intervals = wod(WodType.EMOM, WodStructure.INTERVALS, ScoreType.CALORIES, line);
+    assertThatThrownBy(() -> FormatProfiles.check(intervals)).hasMessage("error.wod.format.score");
+    burpee.setQuantities(new java.util.ArrayList<>(List.of(LineQuantity.CALORIES, LineQuantity.TIME)));
+    assertThatCode(() -> FormatProfiles.check(intervals)).doesNotThrowAnyException();
   }
 
   @Test

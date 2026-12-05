@@ -709,6 +709,38 @@ describe('WodEditorComponent', () => {
     expect((component as unknown as {teamSplitChoices: () => string[]}).teamSplitChoices()).toEqual(['TOTAL', 'TOGETHER']);
   });
 
+  it('should ask a shuttle length, a per-bell load, the men / women split only with a mixed team (2.10, 2.11, 3.7)', () => {
+    init();
+    pick(0, 6);
+    const row = component.form.controls.rows.at(0);
+    row.controls.techniques.setValue(['SHUTTLE']);
+    expect(component.isShuttle(0)).toBe(true);
+    component.setShuttleLength(0, '25');
+    component.setShuttleUnit(0, 'FEET');
+    expect(component.buildRequest().movements[0]).toMatchObject({length: 25, lengthUnit: 'FEET'});
+    component.setShuttleLength(0, '');
+    expect(component.buildRequest().movements[0].length).toBeUndefined();
+
+    pick(0, 8);
+    expect(component.perBell(0)).toBe(true);
+
+    component.form.controls.team.patchValue({enabled: true, size: 2, men: 1, women: 1});
+    expect((component as unknown as {teamMixed: () => boolean}).teamMixed()).toBe(true);
+    component.form.controls.team.patchValue({men: null, women: null});
+    expect((component as unknown as {teamMixed: () => boolean}).teamMixed()).toBe(false);
+  });
+
+  it('should show and send only the Scaled format fields of the format (5.4)', () => {
+    init();
+    (component as unknown as {profiles: {set: (p: unknown) => void}}).profiles.set(PROFILES);
+    component.setCategory('FOR_LOAD');
+    component.setStructure('SETS');
+    pick(0, 3);
+    component.toggleScaled();
+    component.form.controls.scaledFormat.patchValue({rounds: 3, timeCapMinutes: 10, repScheme: '15-12-9'});
+    expect(component.buildRequest().rules).toMatchObject({scaledRounds: null, scaledTimeCapSeconds: null, scaledRepScheme: null});
+  });
+
   it('should title a timed format first: AMRAP 20, Death by (4.5)', () => {
     init();
     component.setCategory('AMRAP');

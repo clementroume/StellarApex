@@ -91,7 +91,7 @@
       <a [routerLink]="['/movements', wm.movement.id]" [queryParams]="variantQuery(wm)"
          class="movement-name font-semibold hover:text-primary transition-colors">{{ movementName(wm, frame.wod) }}</a>
       @for (measure of measures(wm); track $index) {
-        <span class="font-semibold text-primary" data-slot="measure">{{ measure.values.join('/') }} {{ measure.unit }}</span>
+        <span class="font-semibold text-primary" data-slot="measure">@if (measure.prefix) {{{ measure.prefix }} }{{ measure.values.join('/') }} {{ measure.unit }}</span>
       }
       @for (pill of linePills(wm, frame.wod); track $index) {
         <span class="self-center rounded-full border px-2 text-xs whitespace-nowrap" data-slot="pill"

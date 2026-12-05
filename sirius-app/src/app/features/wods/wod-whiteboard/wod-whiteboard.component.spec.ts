@@ -193,6 +193,8 @@ describe('WodWhiteboardComponent', () => {
     // A shuttle run shows its length after the movement, like a height
     expect(component.measures({...thruster, weight: undefined, weightFemale: undefined, length: 25, lengthUnit: 'FEET'}))
       .toEqual([{values: ['25'], unit: 'FEET', mine: null}]);
+    // Two dumbbells: the load is per bell, "2 × 22.5/15 kg" (audit 2.10)
+    expect(component.measures({...thruster, display: {implementCount: 2} as never})[0].prefix).toBe('2 ×');
     expect(fixture.nativeElement.textContent).toContain('43 KG');
     expect(fixture.nativeElement.textContent).not.toContain('@');
   });

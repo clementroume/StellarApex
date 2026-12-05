@@ -377,7 +377,8 @@
               @switch (m) {
                 @case ('LOAD') {
                   <div class="flex flex-col gap-1">
-                    <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.LOAD' | translate }} ({{ rowMassLabel(i) }})</span>
+                    <!-- Bells are loaded one by one: the load is per dumbbell / kettlebell (audit 2.10) -->
+                    <span class="text-xs text-muted-foreground">{{ (perBell(i) ? 'WOD.QUICK.LOAD_PER_BELL' : 'WOD.QUICK.LOAD') | translate }} ({{ rowMassLabel(i) }})</span>
                     <div class="flex items-center gap-1">
                       @if (loadChoices(i); as weights) {
                         <!-- Kettlebells and dumbbells come in standard weights -->
@@ -426,6 +427,21 @@
                   </div>
                 }
               }
+            }
+            @if (isShuttle(i)) {
+              <!-- A shuttle run's course between the two lines (one rep = out and back), audit 2.11 -->
+              <div class="flex flex-col gap-1">
+                <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.SHUTTLE_LENGTH' | translate }}</span>
+                <div class="flex items-center gap-1">
+                  <input type="number" min="0" inputmode="decimal" hlmInput class="shuttle-length h-10 w-20" placeholder="25"
+                         [attr.aria-label]="'WOD.QUICK.SHUTTLE_LENGTH' | translate" [value]="row.controls.kept.value.length ?? ''"
+                         (change)="setShuttleLength(i, $any($event.target).value)"/>
+                  <select appNativeSelect class="shuttle-unit h-10 w-20" [value]="row.controls.kept.value.lengthUnit ?? 'METERS'"
+                          (change)="setShuttleUnit(i, $any($event.target).value)" [attr.aria-label]="'WOD.UNIT_TYPES.DISTANCE' | translate">
+                    @for (u of shuttleUnits; track u) { <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option> }
+                  </select>
+                </div>
+              </div>
             }
             @if (percentOf(i)) {
               <!-- Load as a percentage of each athlete's 1RM (base version of the movement), shown with their load -->
@@ -508,7 +524,7 @@
           </div>
           <!-- Line options wait for the movement: they depend on its sheet (5 quinquies) -->
           @if (row.controls.movementId.value != null) {
-          <app-line-options [group]="rulesOf(i)" [team]="teamOn()" [carriedSome]="carriedSome()" [profile]="profile()"
+          <app-line-options [group]="rulesOf(i)" [team]="teamOn()" [mixed]="teamMixed()" [teamSize]="value().team?.size ?? null" [carriedSome]="carriedSome()" [profile]="profile()"
                             [revision]="revision()" [collapse]="collapse()" [advancing]="advancingOf(i)"
                             [increments]="incrementsShown()" [unbrokenShown]="unbrokenShown(i)" [maxShown]="maxShown(i)"
                             [loadable]="loadableOf(i)"/>
@@ -546,18 +562,25 @@
       </label>
       @if (withScaled()) {
         <div class="flex flex-wrap items-end gap-3" [formGroup]="form.controls.scaledFormat" id="scaled-format">
-          <label class="flex flex-col gap-1 w-24">
-            <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.ROUNDS' | translate }}</span>
-            <input type="number" min="1" inputmode="numeric" formControlName="rounds" hlmInput class="h-10"/>
-          </label>
-          <label class="flex flex-col gap-1 w-28">
-            <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.TIME_CAP' | translate }}</span>
-            <input type="number" min="0" step="0.5" inputmode="decimal" formControlName="timeCapMinutes" hlmInput class="h-10"/>
-          </label>
-          <label class="flex flex-col gap-1 w-36">
-            <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.LADDER_VALUES' | translate }}</span>
-            <input type="text" formControlName="repScheme" maxlength="100" hlmInput class="h-10" placeholder="15-12-9"/>
-          </label>
+          <!-- Only what the format has (lot E 5.4): rounds or minutes, a time cap, a scheme of the WOD's reps -->
+          @if (scaledFields().rounds) {
+            <label class="flex flex-col gap-1 w-24">
+              <span class="text-xs text-muted-foreground">{{ roundsLabel() | translate }}</span>
+              <input type="number" min="1" inputmode="numeric" formControlName="rounds" id="scaled-rounds" hlmInput class="h-10"/>
+            </label>
+          }
+          @if (scaledFields().timeCap) {
+            <label class="flex flex-col gap-1 w-28">
+              <span class="text-xs text-muted-foreground">{{ timeLabel() | translate }}</span>
+              <input type="number" min="0" step="0.5" inputmode="decimal" formControlName="timeCapMinutes" id="scaled-time-cap" hlmInput class="h-10"/>
+            </label>
+          }
+          @if (scaledFields().scheme) {
+            <label class="flex flex-col gap-1 w-36">
+              <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.LADDER_VALUES' | translate }}</span>
+              <input type="text" formControlName="repScheme" maxlength="100" id="scaled-scheme" hlmInput class="h-10" placeholder="15-12-9"/>
+            </label>
+          }
           <span class="text-xs text-muted-foreground pb-2">{{ 'WOD.EDITOR.SCALED_FORMAT_HINT' | translate }}</span>
         </div>
         <ol class="flex flex-col gap-3">

@@ -927,6 +927,8 @@
         "CALORIES": "Calories",
         "TIME": "Time"
       },
+      "LOAD_PER_BELL": "Load per bell",
+      "SHUTTLE_LENGTH": "Shuttle length",
       "TIME_MMSS": "Time (m:ss)",
       "PERCENT_RM": "% of RM",
       "PERCENT_OF": "Of which RM",

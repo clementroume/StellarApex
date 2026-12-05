@@ -39,6 +39,8 @@ export interface MeasurePair {
   values: string[];
   unit: string;
   mine: number | null;
+  /** Written before the values: "2 ×" for a load held in each hand (two dumbbells), audit 2.10. */
+  prefix?: string;
 }
 
 /**

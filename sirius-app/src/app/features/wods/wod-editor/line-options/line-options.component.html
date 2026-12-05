@@ -61,17 +61,20 @@
     <div class="flex flex-wrap items-end gap-2">
       <label class="flex flex-col gap-1 w-28">
         <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.AT_ONCE' | translate }}</span>
-        <input type="number" min="1" inputmode="numeric" formControlName="workersAtOnce" hlmInput class="h-10"/>
+        <input type="number" min="1" [max]="teamSize()" inputmode="numeric" formControlName="workersAtOnce" hlmInput class="h-10"/>
       </label>
-      <label class="flex flex-col gap-1">
-        <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.PERFORMED_BY' | translate }}</span>
-        <select appNativeSelect formControlName="performedBy" class="h-10 w-auto">
-          <option [ngValue]="null">{{ 'WOD.EDITOR.LINE.EVERYONE' | translate }}</option>
-          @for (p of performers; track p) {
-            <option [ngValue]="p">{{ 'WOD.QUICK.' + (p === 'MEN' ? 'MEN' : 'WOMEN') | translate }}</option>
-          }
-        </select>
-      </label>
+      <!-- Done by the men or the women: only with an imposed mixed composition (audit 3.7) -->
+      @if (mixed() || g.controls.performedBy.value) {
+        <label class="flex flex-col gap-1">
+          <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.PERFORMED_BY' | translate }}</span>
+          <select appNativeSelect formControlName="performedBy" class="performed-by h-10 w-auto">
+            <option [ngValue]="null">{{ 'WOD.EDITOR.LINE.EVERYONE' | translate }}</option>
+            @for (p of performers; track p) {
+              <option [ngValue]="p">{{ 'WOD.QUICK.' + (p === 'MEN' ? 'MEN' : 'WOMEN') | translate }}</option>
+            }
+          </select>
+        </label>
+      }
     </div>
   }
   @if (shown('STANDARD')) {
