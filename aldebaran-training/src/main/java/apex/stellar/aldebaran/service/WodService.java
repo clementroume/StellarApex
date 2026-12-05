@@ -14,6 +14,7 @@ import apex.stellar.aldebaran.dto.WodScaledLineRequest;
 import apex.stellar.aldebaran.dto.WodScaledLineResponse;
 import apex.stellar.aldebaran.dto.WodMovementResponse;
 import apex.stellar.aldebaran.dto.WodReferenceData;
+import apex.stellar.aldebaran.dto.WodPreviewResponse;
 import apex.stellar.aldebaran.dto.WodRequest;
 import apex.stellar.aldebaran.dto.WodResponse;
 import apex.stellar.aldebaran.dto.WodSummaryResponse;
@@ -327,12 +328,13 @@ public class WodService {
    * place).
    *
    * @param request The WOD being written.
-   * @return The WOD as it reads, without id.
+   * @return The WOD as it reads, without id, and its points to check ({@link WodAdvisories}).
    * @throws InvalidWodException if the WOD breaks a format rule.
    */
   @Transactional(readOnly = true)
-  public WodResponse previewWod(WodRequest request) {
-    return wodMapper.toResponse(build(request, null, true, false));
+  public WodPreviewResponse previewWod(WodRequest request) {
+    Wod wod = build(request, null, true, false);
+    return new WodPreviewResponse(wodMapper.toResponse(wod), WodAdvisories.of(wod));
   }
 
   /**

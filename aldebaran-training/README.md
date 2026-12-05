@@ -304,7 +304,15 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   (edited through its session); a WOD borrowed by a session block cannot be deleted (409).
 * `GET /reference-data`: WOD formats, categories, score types and unit groups, and `formatProfiles` (below).
 * `POST /preview` (any signed-in user): builds the WOD of a `WodRequest` without saving it (the editor's preview,
-  same checks and 400 as a write, minus the catalog code, competition and team member checks).
+  same checks and 400 as a write, minus the catalog code, competition and team member checks). Answers
+  `WodPreviewResponse {wod, advisories}`: `advisories` are points to check, never blocking (`service/WodAdvisories`,
+  lot E audit § 8): a line of the rounds without quantity, a metcon implement without load, a % of RM on a movement
+  that takes no load, a Scaled line identical to the RX one, a line done by the men or the women of a team without an
+  imposed composition, unequal AMRAP rounds (`{code, line}`, lines numbered from 1).
+* Phase 8 rules: For Load sets / scheme of several movements are scored `LOAD` (sum of each line's best set) or `NONE`,
+  never `WEIGHT` (V22 moved the existing ones and their scores); a line's team split agrees with the team mode (synchro:
+  never `EACH` / `EACH_IN_TURN`; a team max: `TOTAL` only, `error.wod.team.split`); `ImplementSizes` also sends the wall
+  ball targets (`targetCm` / `targetIn`, 8, 9 and 10 ft).
 * **Format profiles** (lot E, phase 5 bis): one profile per format and sub-category (`service/FormatProfiles`, pure,
   20 profiles keyed `FOR_TIME:ROUNDS`) says which score types, structure fields (`FormatField`), line quantities
   (`LineQuantity`), loads (`LineLoad`: fixed, % RM, bodyweight), team, buy-in / cash-out, vest, blocks, cut-offs and

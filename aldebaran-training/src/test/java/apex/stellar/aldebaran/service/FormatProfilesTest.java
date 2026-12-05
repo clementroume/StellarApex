@@ -108,6 +108,19 @@ class FormatProfilesTest {
   }
 
   @Test
+  @DisplayName("Sets of several movements are scored as a total or not at all, never by the best set (4.2)")
+  void setsOfSeveralMovements() {
+    Wod one = wod(WodType.FOR_LOAD, WodStructure.SETS, ScoreType.WEIGHT, line("5"));
+    assertThatCode(() -> FormatProfiles.check(one)).doesNotThrowAnyException();
+    Wod two = wod(WodType.FOR_LOAD, WodStructure.SETS, ScoreType.WEIGHT, line("5"), line("10"));
+    assertThatThrownBy(() -> FormatProfiles.check(two)).hasMessage("error.wod.format.score");
+    two.setScoreType(ScoreType.LOAD);
+    assertThatCode(() -> FormatProfiles.check(two)).doesNotThrowAnyException();
+    two.setScoreType(ScoreType.NONE);
+    assertThatCode(() -> FormatProfiles.check(two)).doesNotThrowAnyException();
+  }
+
+  @Test
   @DisplayName("Fields of another sub-category, team, vest and buy-in are refused where they make no sense")
   void forbiddenCombinations() {
     Wod amrapRounds = wod(WodType.AMRAP, WodStructure.ROUNDS, ScoreType.REPS, line("5"));

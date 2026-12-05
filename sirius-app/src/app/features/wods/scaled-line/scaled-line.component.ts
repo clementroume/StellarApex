@@ -128,7 +128,7 @@ export interface ScaledMeasures {
           }
           @if (measures().distance) {
             <label class="flex flex-col gap-1">
-              <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.DISTANCE' | translate }} (m)</span>
+              <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.DISTANCE' | translate }} ({{ distanceLabel() }})</span>
               <input type="number" min="0" inputmode="numeric" formControlName="distance" hlmInput class="h-10 w-24"/>
             </label>
           }
@@ -172,6 +172,8 @@ export class ScaledLineComponent {
   readonly group = input.required<ScaledLineForm>();
   readonly options = input.required<UsualNameOption[]>();
   /** The RX line: its movement and variant, prefilled when the line is changed. */
+  /** Unit of the distance: the RX line's (audit 5.5). */
+  readonly distanceLabel = input('m');
   readonly rxMovementId = input<number | null>(null);
   readonly rxEquipment = input<string[]>([]);
   readonly rxTechniques = input<string[]>([]);

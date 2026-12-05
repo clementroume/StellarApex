@@ -80,7 +80,7 @@ describe('WodEditorComponent', () => {
         {provide: WodService, useValue: {getReferenceData: () => of({implementSizes: {
           kettlebellKg: [4, 6, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48], kettlebellLb: [9, 13, 18, 26, 35, 44, 53, 62, 70, 80, 88, 106],
           dumbbellKg: [2.5, 5, 7.5, 10], dumbbellLb: [5, 10, 15], medballKg: [3, 4, 6, 9], medballLb: [6, 10, 14, 20],
-          boxCm: [51, 61, 76], boxIn: [20, 24, 30]}, categories: ['GIRLS', 'HERO']}), getWod: () => of({title: '18.2'}), previewWod}},
+          boxCm: [51, 61, 76], boxIn: [20, 24, 30], targetCm: [244, 274, 305], targetIn: [96, 108, 120]}, categories: ['GIRLS', 'HERO']}), getWod: () => of({title: '18.2'}), previewWod}},
         {provide: BalanceService, useValue: {readableTexts}},
         {provide: UnitService, useValue: {unitSystem: signal('METRIC'), massUnit: signal('KG')}}]
     }).compileComponents();
@@ -641,13 +641,15 @@ describe('WodEditorComponent', () => {
     try {
       init();
       pick(0, 2);
-      previewWod.mockReturnValueOnce(of({title: 'Served', movements: [{id: 1, orderIndex: 1, movement: {id: 2, name: 'Pull-up'},
-        display: {usualNameEn: 'Back Squat'}}]}));
+      previewWod.mockReturnValueOnce(of({wod: {title: 'Served', movements: [{id: 1, orderIndex: 1, movement: {id: 2, name: 'Pull-up'},
+        display: {usualNameEn: 'Back Squat'}}]}, advisories: [{code: 'SCALED_SAME_AS_RX', line: 1}]}));
       component.tab.set('preview');
       fixture.detectChanges();
       vi.advanceTimersByTime(400);
       expect(previewWod).toHaveBeenCalledTimes(1);
       expect(component.preview().title).toBe('Served');
+      // Aldebaran's points to check join the editor's, on the tab where they are fixed (audit § 8)
+      expect(component.warnings()).toContainEqual({tab: 'scaled', key: 'WOD.EDITOR.WARNINGS.ADVISORIES.SCALED_SAME_AS_RX', params: {line: 1}});
 
       previewWod.mockReturnValueOnce(throwError(() => new HttpErrorResponse({status: 400, error: {detail: 'Une seule ligne'}})));
       component.form.patchValue({title: 'Other'});
@@ -656,9 +658,68 @@ describe('WodEditorComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('#editor-refusal')?.textContent).toContain('Une seule ligne');
       expect(component.preview().title).toBe('Other');
+      expect(component.warnings().some(w => w.key.includes('ADVISORIES'))).toBe(false);
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('should score sets of several movements as a total, never by their best set (4.2)', () => {
+    init();
+    (component as unknown as {profiles: {set: (p: unknown) => void}}).profiles.set(PROFILES);
+    component.setCategory('FOR_LOAD');
+    component.setStructure('SETS');
+    pick(0, 3);
+    fixture.detectChanges();
+    expect(component.buildRequest().scoreType).toBe('WEIGHT');
+    component.addRow();
+    pick(1, 1);
+    fixture.detectChanges();
+    expect(component.buildRequest().scoreType).toBe('LOAD');
+  });
+
+  it('should write a line distance in its unit, a duration as m:ss and a % of an N RM (2.5-2.7)', () => {
+    init();
+    pick(0, 6);
+    const row = component.form.controls.rows.at(0);
+    row.patchValue({measure: 'DISTANCE', distance: 1, distanceUnit: 'MILES'});
+    expect(component.buildRequest().movements[0]).toMatchObject({distance: 1, distanceUnit: 'MILES'});
+
+    row.patchValue({measure: 'TIME'});
+    component.setDuration(0, '2:30');
+    expect(row.controls.durationSeconds.value).toBe(150);
+    expect(component.clock(150)).toBe('2:30');
+    component.setDuration(0, '45');
+    expect(row.controls.durationSeconds.value).toBe(45);
+    component.setDuration(0, 'abc');
+    expect(row.controls.durationSeconds.value).toBeNull();
+
+    row.patchValue({measure: 'REPS', reps: '5', percentOfRm: 80, rmReps: 3});
+    expect(component.buildRequest().movements[0]).toMatchObject({percentOfRm: 80, rmReps: 3});
+  });
+
+  it('should offer the wall ball targets and keep line splits that fit the team mode (2.9, 6.3)', () => {
+    init();
+    pick(0, 5);
+    expect(component.heightChoices(0)).toEqual([244, 274, 305]);
+    component.form.controls.team.patchValue({enabled: true, size: 2, mode: 'SYNCHRO'});
+    component.form.controls.rows.at(0).controls.teamSplit.setValue('EACH');
+    fixture.detectChanges();
+    expect(component.form.controls.rows.at(0).controls.teamSplit.value).toBe('TOTAL');
+    expect((component as unknown as {teamSplitChoices: () => string[]}).teamSplitChoices()).toEqual(['TOTAL', 'TOGETHER']);
+  });
+
+  it('should title a timed format first: AMRAP 20, Death by (4.5)', () => {
+    init();
+    component.setCategory('AMRAP');
+    component.setStructure('ROUNDS');
+    pick(0, 7);
+    component.form.patchValue({minutes: 20});
+    expect(component.buildRequest().title).toBe('AMRAP 20 Burpee');
+    component.setCategory('EMOM');
+    component.setStructure('DEATH_BY');
+    expect(component.buildRequest().title).toContain('Burpee');
+    expect(component.buildRequest().title).not.toMatch(/^EMOM/);
   });
 
   it('should offer only what the format takes (profiles of Aldebaran): an N RM line has no measure nor load', () => {

@@ -2,10 +2,18 @@
 @let options = available();
 <div [formGroup]="g" class="line-options flex flex-col gap-3" [attr.data-revision]="revision()">
   @if (shown('REP_DISTANCE')) {
-    <label class="rep-distance flex flex-col gap-1 w-32">
+    <!-- In the unit the WOD gives (17.2: 5 ft of lunges), audit 2.6 -->
+    <div class="rep-distance flex flex-col gap-1">
       <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.REP_DISTANCE' | translate }}</span>
-      <input type="number" min="0" inputmode="decimal" formControlName="repDistance" hlmInput class="h-10"/>
-    </label>
+      <div class="flex items-center gap-1">
+        <input type="number" min="0" inputmode="decimal" formControlName="repDistance" hlmInput class="h-10 w-24"
+               [attr.aria-label]="'WOD.EDITOR.LINE.REP_DISTANCE' | translate"/>
+        <select appNativeSelect class="rep-distance-unit h-10 w-20" [value]="repDistanceUnit()"
+                (change)="setRepDistanceUnit($any($event.target).value)" [attr.aria-label]="'WOD.UNIT_TYPES.DISTANCE' | translate">
+          @for (u of repDistanceUnits; track u) { <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option> }
+        </select>
+      </div>
+    </div>
   }
   @if (shown('INCREMENT')) {
     <div class="line-increments flex flex-wrap items-end gap-2">

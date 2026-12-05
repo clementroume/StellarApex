@@ -144,6 +144,12 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   not fit an imposed composition (`GymAthlete.division`). The WOD editor offers only the score options the WOD takes
   (`format-profile.ts` `scoreOptions`, sent through `wodRulesRequest`); the whiteboard writes how a WOD is ranked when it
   is not the usual way (`scoreRules`).
+  Phase 8 (rest of the audit): Aldebaran's preview advisories join the editor's points to check (`advisoryWarning`), a
+  line's distance keeps its unit (selector, also the distance per rep; the Scaled line and the vest show the real unit),
+  a % of 1RM / N RM (`rmReps`), durations typed m:ss (`setDuration`), wall ball targets (`ImplementSizes.target*`),
+  WEIGHT dropped for sets of several movements, team splits by mode (`teamSplitChoices`), titles "AMRAP 20 ...", the
+  whiteboard writes "3 x 0:30", rest between sets and a strength window; the 18.2a form recalls the 18.2 score and the
+  time it left (`followedReminder`).
   Prescribed loads and box heights are shown from `WodMovementResponse.equivalents` (`UnitService.lineLoadPair`,
   `lineHeightPair`, `lineLoadFor`: box values, never converted here); implement sizes come from
   `WodReferenceData.implementSizes`; the editor keeps each line's unit of origin.

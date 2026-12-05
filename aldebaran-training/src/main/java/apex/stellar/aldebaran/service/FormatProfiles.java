@@ -230,6 +230,13 @@ public final class FormatProfiles {
     if (wod.getWodType() == WodType.FOR_LOAD && wod.getStructure() == WodStructure.MAX) {
       checkMaxes(wod, lines);
     }
+    // Sets of several movements: the best set would mix them, a total (LOAD) or no score (lot E, 4.2)
+    if (wod.getWodType() == WodType.FOR_LOAD
+        && (wod.getStructure() == WodStructure.SETS || wod.getStructure() == WodStructure.SCHEME)
+        && lines > 1
+        && wod.getScoreType() == ScoreType.WEIGHT) {
+      throw new InvalidWodException("error.wod.format.score", wod.getScoreType());
+    }
     if (lines < profile.minLines()) {
       throw new InvalidWodException("error.wod.format.lines.min", profile.minLines());
     }

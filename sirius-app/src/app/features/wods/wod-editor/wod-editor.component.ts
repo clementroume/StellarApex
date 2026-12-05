@@ -1,5 +1,5 @@
 import {NgTemplateOutlet} from '@angular/common';
-import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, OnInit, output, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, OnInit, output, signal, untracked} from '@angular/core';
 import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
 import {HttpContext, HttpErrorResponse} from '@angular/common/http';
 import {catchError, combineLatest, debounceTime, distinctUntilChanged, filter, map, of, switchMap, tap} from 'rxjs';
@@ -18,6 +18,7 @@ import {EditorAdvancedComponent} from './editor-advanced/editor-advanced.compone
 import {LineOptionsComponent} from './line-options/line-options.component';
 import {
   advancedForm,
+  advisoryWarning,
   blocksRequest,
   EDITOR_TABS,
   EditorTab,
@@ -45,7 +46,8 @@ import {
   FormatField,
   WodSegment,
   ComponentTechnique,
-  ImplementSizes
+  ImplementSizes,
+  WodAdvisory
 } from '../../../api/aldebaran/models/wod.model';
 import {ScaledLineComponent, ScaledLineForm, scaledLineGroup, scaledLineRequest} from '../scaled-line/scaled-line.component';
 import {UnitService} from '../../../core/services/unit.service';
@@ -241,12 +243,24 @@ export class WodEditorComponent implements OnInit {
   private kept: Partial<WodResponse> = {};
   /** Team WOD option unfolded (team size, mode, total / each / together per line). */
   protected readonly teamSplits: TeamSplit[] = ['TOTAL', 'EACH', 'EACH_IN_TURN', 'TOGETHER'];
+  /**
+   * Splits a line may take with the team mode (lot E 6.3, Aldebaran refuses the others): in synchro everyone works at
+   * once (never each in turn or on their own); a team max is each member's own max (no split).
+   */
+  protected readonly teamSplitChoices = computed<TeamSplit[]>(() => {
+    if (this.format() === 'FOR_LOAD:MAX') return ['TOTAL'];
+    return this.value().team?.mode === 'SYNCHRO' ? ['TOTAL', 'TOGETHER'] : this.teamSplits;
+  });
   /** Open equipment / technique choices, keyed "row:field". */
   protected readonly variantFields: VariantField[] = ['equipment', 'techniques'];
   /** Official Scaled version written with the WOD (D141, D154): a block "Scaled" under each line. */
   protected readonly withScaled = signal(false);
   /** Real sizes of kettlebells, dumbbells, medballs and plyo boxes, from Aldebaran (D155). */
   protected readonly sizes = signal<ImplementSizes | null>(null);
+  /** Units a line's distance may be written in (1 mile Run, 50 ft Handstand Walk), audit 2.6. */
+  protected readonly lineDistanceUnits = ['METERS', 'KILOMETERS', 'MILES', 'FEET', 'YARDS'];
+  /** A percentage of the 1RM, or of an N RM (audit 2.5). */
+  protected readonly rmChoices = [1, 2, 3, 5, 10];
   /** Unit of the carried load: the WOD's own when edited, the user's for a new WOD. */
   private readonly vestUnit = signal<string | null>(null);
 
@@ -318,13 +332,15 @@ export class WodEditorComponent implements OnInit {
       advanced: this.form.controls.advanced,
       carriedLoad: this.form.controls.carriedLoad.value,
       carriedLoadFemale: this.form.controls.carriedLoadFemale.value
-    });
+    }).concat(this.advisories().map(advisoryWarning));
   });
   protected readonly warnedTabs = computed(() => new Set(this.warnings().map(w => w.tab)));
   /** The WOD as Aldebaran reads it (catalogue names, normalized lines), fetched while the preview tab is shown. */
   protected readonly served = signal<WodResponse | null>(null);
   /** Why Aldebaran refuses the WOD as written (format rule), shown in the preview; the save would fail the same way. */
   protected readonly refusal = signal<string | null>(null);
+  /** Aldebaran's points to check of the WOD as written (lot E, audit § 8), from the last preview. */
+  private readonly advisories = signal<WodAdvisory[]>([]);
   private readonly previewTrigger = combineLatest([toObservable(this.tab), toObservable(this.revision)]);
   /** The WOD as written, for the preview whiteboard: Aldebaran's reading, else the local one while it loads. */
   readonly preview = computed<WodResponse>(() => {
@@ -338,6 +354,8 @@ export class WodEditorComponent implements OnInit {
   private readonly lang = computed(() => this.translate.currentLang() ?? this.translate.fallbackLang() ?? 'en');
   private readonly metric = computed(() => this.unitService.unitSystem() === 'METRIC');
   protected readonly massLabel = computed(() => this.metric() ? 'kg' : 'lb');
+  /** Unit of the carried load as written: the WOD's own (Murph 20 lb stays 20 lb), audit 2.6. */
+  protected readonly vestLabel = computed(() => (this.vestUnit() ?? this.unitService.massUnit()) === 'KG' ? 'kg' : 'lb');
   protected readonly heightLabel = computed(() => this.metric() ? 'cm' : 'in');
   protected readonly category = computed<WodCategory>(() => this.value().category ?? 'FOR_TIME');
   protected readonly structure = computed<string>(() => this.value().structure ?? 'ROUNDS');
@@ -360,12 +378,32 @@ export class WodEditorComponent implements OnInit {
       groups: !!team?.enabled && !!team?.relayGroups && (team?.groups?.length ?? 0) > 0
     });
   });
+  /** What the minutes field means (audit 4.4): an AMRAP's or a practice's duration, a strength window, else a cap. */
+  protected readonly timeLabel = computed(() => {
+    switch (this.category()) {
+      case 'AMRAP':
+      case 'FOR_QUALITY':
+        return 'WOD.QUICK.DURATION';
+      case 'FOR_LOAD':
+        return 'WOD.QUICK.WINDOW';
+      default:
+        return 'WOD.QUICK.TIME_CAP';
+    }
+  });
   protected readonly timed = computed(() => {
     const profile = this.profile();
     return profile ? allows(profile, 'TIME_CAP') : timed(this.category(), this.structure());
   });
-  /** Score types of the format, its default first. */
-  protected readonly scoreChoices = computed(() => this.profile()?.scoreTypes ?? this.scoreTypes);
+  /**
+   * Score types of the format, its default first; sets of several movements are a total or no score, never their best
+   * set (it would mix movements, lot E 4.2).
+   */
+  protected readonly scoreChoices = computed(() => {
+    const types = this.profile()?.scoreTypes ?? this.scoreTypes;
+    const severalSets = this.category() === 'FOR_LOAD' && ['SETS', 'SCHEME'].includes(this.structure())
+      && (this.value().rows?.length ?? 0) > 1;
+    return severalSets ? types.filter(t => t !== 'WEIGHT') : types;
+  });
   /** Reps added every N rounds: only in a format that repeats rounds (AMRAP, EMOM, Tabata, For Time rounds). */
   protected readonly incrementsShown = computed(() => ['AMRAP', 'EMOM', 'TABATA'].includes(this.category())
     || this.has('ROUNDS'));
@@ -442,9 +480,21 @@ export class WodEditorComponent implements OnInit {
     effect(() => {
       const profile = this.profile();
       if (!profile) return;
-      const score = this.form.controls.scoreType;
-      if (!profile.scoreTypes.includes(score.value)) score.setValue(profile.scoreTypes[0]);
       this.fitRowMeasures();
+    });
+    // A line's split stays one the team mode takes (synchro: no "each"), lot E 6.3
+    effect(() => {
+      const choices = this.teamSplitChoices();
+      untracked(() => this.form.controls.rows.controls.forEach(r => {
+        if (!choices.includes(r.controls.teamSplit.value)) r.controls.teamSplit.setValue('TOTAL');
+      }));
+    });
+    // The score type stays one the format and its lines take (a second line of sets: a total)
+    effect(() => {
+      if (!this.profile()) return;
+      const choices = this.scoreChoices();
+      const score = this.form.controls.scoreType;
+      if (!choices.includes(score.value)) untracked(() => score.setValue(choices[0]));
     });
     // A saved title that is the generated one stays generated: it follows the format and movements again
     effect(() => {
@@ -892,13 +942,31 @@ export class WodEditorComponent implements OnInit {
     if (!on) this.form.controls.rows.controls.forEach(r => r.controls.scaled.controls.changed.setValue(false));
   }
 
-  /** The three box heights (20/24/30 in, 51/61/76 cm) for a movement on a box, or null for a free height. */
+  /**
+   * Usual heights from Aldebaran: the three plyo boxes (20/24/30 in, 51/61/76 cm) for a movement on a box, the wall ball
+   * targets (8/9/10 ft) for a target (audit 2.9); null for a free height (a deficit, a platform).
+   */
   heightChoices(index: number): number[] | null {
     const row = this.form.controls.rows.at(index).getRawValue();
-    if (this.factsOf(index)?.detail.heightKind !== 'BOX') return null;
+    const kind = this.factsOf(index)?.detail.heightKind;
     const sizes = this.sizes();
-    if (!sizes) return null;
-    return withCurrent(row.heightUnit === 'INCHES' ? sizes.boxIn : sizes.boxCm, row.height, row.heightFemale);
+    if (!sizes || (kind !== 'BOX' && kind !== 'TARGET')) return null;
+    const inches = row.heightUnit === 'INCHES';
+    const presets = kind === 'BOX' ? (inches ? sizes.boxIn : sizes.boxCm) : (inches ? sizes.targetIn : sizes.targetCm);
+    return presets ? withCurrent(presets, row.height, row.heightFemale) : null;
+  }
+
+  /** A duration as m:ss (90 → 1:30), empty when none. */
+  clock(seconds: number | null): string {
+    if (seconds == null) return '';
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
+  /** A line's duration typed as m:ss, or as seconds when a plain number (audit 2.7); unreadable: cleared. */
+  setDuration(index: number, text: string): void {
+    const control = this.form.controls.rows.at(index).controls.durationSeconds;
+    const m = /^\s*(?:(\d+)\s*:\s*([0-5]?\d)|(\d+))\s*$/.exec(text);
+    control.setValue(!m ? null : m[3] != null ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2]));
   }
 
   /** Equipment or techniques the row's movement allows, once loaded. */
@@ -1000,16 +1068,18 @@ export class WodEditorComponent implements OnInit {
       distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
       debounceTime(300),
       switchMap(request => !request.movements.length || request.movements.some(m => m.movementId == null)
-        ? of({wod: null, refusal: null})
+        ? of({wod: null, advisories: [] as WodAdvisory[], refusal: null})
         : this.wodService.previewWod(request, new HttpContext().set(BYPASS_LOADER, true)).pipe(
-        map(wod => ({wod, refusal: null as string | null})),
+        map(preview => ({wod: preview.wod, advisories: preview.advisories ?? [], refusal: null as string | null})),
         catchError((error: HttpErrorResponse) => of({
           wod: null,
+          advisories: [] as WodAdvisory[],
           refusal: error.status === 400 ? (error.error?.detail ?? error.message) : null
         })))),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(({wod, refusal}) => {
+    ).subscribe(({wod, advisories, refusal}) => {
       this.served.set(wod);
+      this.advisories.set(advisories);
       this.refusal.set(refusal);
     });
   }
@@ -1117,7 +1187,7 @@ export class WodEditorComponent implements OnInit {
         techniques: r.techniques,
         componentTechniques: r.componentTechniques,
         segment: segments ? r.segment : 'MAIN',
-        teamSplit: team ? r.teamSplit : 'TOTAL',
+        teamSplit: team && this.teamSplitChoices().includes(r.teamSplit) ? r.teamSplit : 'TOTAL',
         complexGroup: complex ? r.kept.complexGroup ?? 1 : null,
         percentOfRm: r.percentOfRm ?? null,
         rmReps: r.percentOfRm != null ? r.rmReps ?? 1 : null,
@@ -1207,11 +1277,21 @@ export class WodEditorComponent implements OnInit {
     if (withSets(v.category) && v.structure === 'COMPLEX') {
       return v.sets.trim() ? this.translate.instant('WOD.QUICK.N_SETS', {count: v.sets.trim()}) : '';
     }
+    // A total of maxes (CrossFit Total) when several lines are tested (audit 4.5)
+    if (v.category === 'FOR_LOAD' && v.structure === 'MAX' && v.rows.length > 1 && v.sets.trim()) {
+      return this.translate.instant('WOD.QUICK.TOTAL_OF', {rm: v.sets.trim()});
+    }
     if (withSets(v.category)) return v.sets.trim();
     if ((v.structure === 'ROUNDS' && v.category === 'FOR_TIME') || v.structure === 'MAX_REPS') {
       return v.rounds ? this.translate.instant('WOD.QUICK.N_ROUNDS', {count: v.rounds}) : '';
     }
-    if (v.category === 'EMOM' && v.structure !== 'DEATH_BY') return v.rounds ? `EMOM ${v.rounds}` : '';
+    // AMRAP 20, Death by, 5 × 1:00 (audit 4.5)
+    if (v.category === 'AMRAP' && v.structure === 'ROUNDS') return v.minutes ? `AMRAP ${v.minutes}` : '';
+    if (v.structure === 'DEATH_BY') return this.translate.instant('WOD.STRUCTURES.EMOM.DEATH_BY');
+    if (v.structure === 'INTERVALS') {
+      return v.rounds && v.workSeconds ? `${v.rounds} × ${this.clock(v.workSeconds)}` : '';
+    }
+    if (v.category === 'EMOM') return v.rounds ? `EMOM ${v.rounds}` : '';
     return '';
   }
 
@@ -1223,7 +1303,9 @@ export class WodEditorComponent implements OnInit {
       .filter((n): n is string => !!n);
     const formatName = this.translate.instant('WOD.WOD_TYPES.' + v.category);
     const structure = this.structureLabel();
-    if (names.length === 1 && structure) return `${names[0]} ${structure}`.slice(0, 100);
+    // "Back Squat 5x5", "Burpee 3-6-9…"; a timed format first ("AMRAP 20 Burpee", "Death by Burpee", "EMOM 10 Burpee")
+    const formatFirst = (v.category === 'AMRAP' && v.structure === 'ROUNDS') || v.category === 'EMOM';
+    if (names.length === 1 && structure && !formatFirst) return `${names[0]} ${structure}`.slice(0, 100);
     const parts = [structure || formatName, names.join(' / ')].filter(Boolean);
     return parts.join(' ').slice(0, 100) || formatName;
   }
@@ -1362,7 +1444,7 @@ export class WodEditorComponent implements OnInit {
       segment: new FormControl<WodSegment>(v.segment ?? 'MAIN', {nonNullable: true}),
       teamSplit: new FormControl<TeamSplit>(v.teamSplit ?? 'TOTAL', {nonNullable: true}),
       percentOfRm: new FormControl<number | null>(v.percentOfRm ?? null, [Validators.min(1), Validators.max(150)]),
-      rmReps: new FormControl<number | null>(v.rmReps ?? null),
+      rmReps: new FormControl<number | null>(v.rmReps ?? 1),
       weightUnit: new FormControl<string>(v.weightUnit ?? this.unitService.massUnit(), {nonNullable: true}),
       heightUnit: new FormControl<string>(v.heightUnit ?? (this.metric() ? 'CENTIMETERS' : 'INCHES'), {nonNullable: true}),
       scaled: scaledLineGroup(scaled),

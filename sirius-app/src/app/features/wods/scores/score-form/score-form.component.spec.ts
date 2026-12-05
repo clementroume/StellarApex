@@ -13,6 +13,7 @@ import {GymService} from '../../../../api/antares/services/gym.service';
 import {AuthService} from '../../../../api/antares/services/auth.service';
 import {MovementService} from '../../../../api/aldebaran/services/movement.service';
 import {ScoreService} from '../../../../api/aldebaran/services/score.service';
+import {WodService} from '../../../../api/aldebaran/services/wod.service';
 import {of} from 'rxjs';
 import {provideRouter} from '@angular/router';
 
@@ -57,7 +58,11 @@ describe('ScoreFormComponent', () => {
         {provide: MovementService, useValue: {getUsualNames: vi.fn().mockName('MovementService.getUsualNames').mockReturnValue(of([
           {movementId: 50, movementName: 'Rowing', category: 'CARDIO', nameEn: 'Row', techniques: [], equipment: []},
           {movementId: 60, movementName: 'Ring Row', category: 'PULLING', nameEn: 'Ring Row', techniques: [], equipment: []}]))}},
+        {provide: WodService, useValue: {getWod: vi.fn().mockName('WodService.getWod')
+          .mockReturnValue(of({id: 3, title: '18.2', scoreType: 'TIME', timeCapSeconds: 720}))}},
         {provide: ScoreService, useValue: {
+          getMyScores: vi.fn().mockName('ScoreService.getMyScores')
+            .mockReturnValue(of({content: [{id: 1, timeSeconds: 425, timeCapped: false}], hasNext: false})),
           previewLevel: vi.fn().mockName('ScoreService.previewLevel').mockReturnValue(of({asPrescribed: false, rxPlus: true, official: false})),
           getReferenceData: vi.fn().mockName('ScoreService.getReferenceData').mockReturnValue(of({
           scalingLevels: ['RX', 'SCALED'],
@@ -274,6 +279,13 @@ describe('ScoreFormComponent', () => {
     component.form.patchValue({minutes: 8, seconds: 0});
     component.onSubmit();
     expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it('should recall the score of the WOD followed and the time it left (18.2a)', () => {
+    init('WEIGHT', 'new', {rules: {followsWodId: 3}, capabilities: {canModify: false, locked: false, canJudge: false, followedScored: true}});
+    fixture.detectChanges();
+    expect(component.followedReminder()).toEqual({title: '18.2', score: '7:05', left: '4:55'});
+    expect(fixture.nativeElement.querySelector('#followed-reminder')).not.toBeNull();
   });
 
   it('should warn when the team chosen does not fit the imposed composition', () => {

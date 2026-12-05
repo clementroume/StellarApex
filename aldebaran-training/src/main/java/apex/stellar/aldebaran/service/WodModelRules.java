@@ -198,7 +198,25 @@ final class WodModelRules {
           throw new InvalidWodException("error.wod.team.performed.by");
         }
       }
+      if (!splitFits(wod, line.getTeamSplit())) {
+        throw new InvalidWodException("error.wod.team.split", line.getTeamSplit());
+      }
     }
+  }
+
+  /**
+   * A line's team split agrees with the team mode (lot E 6.3): in synchro every athlete works at once,
+   * never one after the other nor each on their own; a team max is each member's own max, no split.
+   */
+  static boolean splitFits(Wod wod, WodMovement.TeamSplit split) {
+    if (split == null || split == WodMovement.TeamSplit.TOTAL) {
+      return true;
+    }
+    if (wod.getWodType() == WodType.FOR_LOAD && wod.getStructure() == WodStructure.MAX) {
+      return false;
+    }
+    return wod.getTeamMode() != Wod.TeamMode.SYNCHRO
+        || (split != WodMovement.TeamSplit.EACH && split != WodMovement.TeamSplit.EACH_IN_TURN);
   }
 
   /**

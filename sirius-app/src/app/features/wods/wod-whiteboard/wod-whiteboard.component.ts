@@ -326,10 +326,14 @@ export class WodWhiteboardComponent {
     return '';
   }
 
-  /** Rest between rounds ("Rest 2:00 between rounds"), not for intervals whose rest is on the format line. */
+  /**
+   * Rest between rounds ("Rest 2:00 between rounds"), between sets for strength and max reps (audit 10.2); not for
+   * intervals whose rest is on the format line.
+   */
   restLabel(wod: WodResponse): string {
     if (!wod.restSeconds || wod.workSeconds) return '';
-    return this.translate.instant('WOD.BOARD.REST', {rest: this.seconds(wod.restSeconds)});
+    const sets = wod.wodType === 'FOR_LOAD' || wod.structure === 'MAX_REPS';
+    return this.translate.instant(sets ? 'WOD.BOARD.REST_SETS' : 'WOD.BOARD.REST', {rest: this.seconds(wod.restSeconds)});
   }
 
   /** Carried load (vest, backpack), men's / women's in the user's units. */
@@ -344,7 +348,11 @@ export class WodWhiteboardComponent {
    */
   timePill(wod: WodResponse): string {
     if (!wod.timeCapSeconds) return '';
-    if (wod.wodType === 'AMRAP') return this.minutes(wod.timeCapSeconds);
+    // A duration for an AMRAP or a practice, a window for strength (audit 4.4)
+    if (wod.wodType === 'AMRAP' || wod.wodType === 'FOR_QUALITY') return this.minutes(wod.timeCapSeconds);
+    if (wod.wodType === 'FOR_LOAD') {
+      return this.translate.instant('WOD.BOARD.WINDOW_PILL', {time: formatTimeCapShort(wod.timeCapSeconds)});
+    }
     const female = wod.rules?.timeCapSecondsFemale;
     const caps = [wod.timeCapSeconds, female && female !== wod.timeCapSeconds ? female : null]
       .map(formatTimeCapShort).filter(Boolean);
@@ -367,12 +375,14 @@ export class WodWhiteboardComponent {
     const scheme = wm.repsScheme && female && female !== wm.repsScheme ? `${wm.repsScheme}/${female}` : wm.repsScheme;
     const reps = scheme && wm.repsScheme !== omitScheme ? scheme.replace(/^max\b/, 'Max') : this.positionReps(wm);
     const calories = [wm.calories, wm.caloriesFemale].filter(v => v != null).join('/');
+    // A hold or a work time in sets: "3 x 30 s" (audit 10.1)
+    const duration = !reps && wm.durationSeconds ? formatDuration(wm.durationSeconds) : '';
     const parts = [
-      wm.sets ? (reps ? `${wm.sets} x ${reps}` : `${wm.sets} x`) : reps,
+      wm.sets ? (reps ? `${wm.sets} x ${reps}` : duration ? `${wm.sets} x ${duration}` : `${wm.sets} x`) : reps,
       calories ? `${calories} cal` : '',
       this.distanceQuantity(wm)
     ].filter(Boolean);
-    if (parts.length === 0 && wm.durationSeconds) parts.push(formatDuration(wm.durationSeconds));
+    if (parts.length === 0 && duration) parts.push(duration);
     return parts.join(' ');
   }
 

@@ -895,6 +895,7 @@
       "TITLE": "Title (optional)",
       "NOTES": "Notes / scaling",
       "NOTES_PLACEHOLDER": "Instructions, scaling options…",
+      "TOTAL_OF": "Total {{rm}}",
       "N_ROUNDS": "{{count}} rounds",
       "SETS_BY_REPS": "Sets × reps",
       "REPS_PER_SET": "Reps of each set",
@@ -926,6 +927,10 @@
         "CALORIES": "Calories",
         "TIME": "Time"
       },
+      "TIME_MMSS": "Time (m:ss)",
+      "PERCENT_RM": "% of RM",
+      "PERCENT_OF": "Of which RM",
+      "OF_RM": "of {{n}}RM",
       "TIME_S": "Time (s)",
       "VEST": "Weight vest M/W",
       "EQUIPMENT": "Equipment",
@@ -953,6 +958,8 @@
     },
     "BOARD": {
       "DEATH_BY": "{{start}} rep(s) the 1st minute, +{{step}} each minute",
+      "REST_SETS": "Rest {{rest}} between sets",
+      "WINDOW_PILL": "Window {{time}}",
       "REST": "Rest {{rest}} between rounds",
       "SPLITS": {
         "PARTNER": "Partner"
@@ -1122,7 +1129,7 @@
       "LINE": {
         "REPS_FEMALE": "Different M/W reps",
         "REPS_MW": "Reps M/W",
-        "REP_DISTANCE": "Distance per rep (m)",
+        "REP_DISTANCE": "Distance per rep",
         "INCREMENT": "+ reps",
         "INCREMENT_ROUNDS": "every N rounds",
         "BODYWEIGHT": "Bodyweight multiple M/W",
@@ -1236,7 +1243,15 @@
         "COMPOSITION": "The men / women composition does not make {{size}} athletes.",
         "EMPTY_BLOCK": "Block {{index}} has no line.",
         "NO_LINKED_WOD": "Pick the linked WOD.",
-        "NO_CARRIED_LOAD": "Give the carried load."
+        "NO_CARRIED_LOAD": "Give the carried load.",
+        "ADVISORIES": {
+          "LINE_NO_QUANTITY": "Line {{line}}: no reps, distance, calories or time.",
+          "LINE_NO_LOAD": "Line {{line}}: an implement without its load.",
+          "PERCENT_NO_RECORD": "Line {{line}}: a % of RM on a movement without load, so without a record.",
+          "SCALED_SAME_AS_RX": "Line {{line}}: the Scaled version is the same as the RX one.",
+          "PERFORMED_BY_NO_COMPOSITION": "Line {{line}}: done by the men or the women, but the team's composition is not imposed.",
+          "ROUNDS_IRREGULAR": "Rounds are not equal: the score is entered in total reps, not rounds + reps."
+        }
       }
     }
   },
@@ -1346,6 +1361,8 @@
       "OFFICIAL_MISMATCH": "Your lines no longer follow the official Scaled version: your score will not be ranked.",
       "CARRIED_OPTIONAL": "The WOD makes it optional: the score stays at its level.",
       "CARRIED_SCALED": "Without it, the score counts as Scaled.",
+      "FOLLOWED_SCORE": "Your {{title}}: {{score}}",
+      "FOLLOWED_LEFT": "time left: {{left}}",
       "FOLLOWED_MISSING": "This WOD follows another one: log the score of the first WOD before this one.",
       "FOLLOWED_OPEN": "Open the first WOD",
       "COMPOSITION": "The WOD imposes {{men}} men and {{women}} women; the team chosen has {{teamMen}} men and {{teamWomen}} women.",

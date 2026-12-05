@@ -173,6 +173,23 @@ class WodModelRulesTest {
   }
 
   @Test
+  @DisplayName("Line splits agree with the team mode: no 'each' in synchro, no split on a team max (6.3)")
+  void teamSplit_FitsMode() {
+    Wod synchro = wod(ScoreType.TIME, 2, 1);
+    synchro.setTeamMode(Wod.TeamMode.SYNCHRO);
+    synchro.getMovements().getFirst().setTeamSplit(WodMovement.TeamSplit.TOGETHER);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(synchro)).doesNotThrowAnyException();
+    synchro.getMovements().getFirst().setTeamSplit(WodMovement.TeamSplit.EACH);
+    assertRefused(synchro, "error.wod.team.split");
+
+    Wod max = wod(ScoreType.WEIGHT, 2, 1);
+    max.setWodType(Wod.WodType.FOR_LOAD);
+    max.setStructure(Wod.WodStructure.MAX);
+    max.getMovements().getFirst().setTeamSplit(WodMovement.TeamSplit.EACH);
+    assertRefused(max, "error.wod.team.split");
+  }
+
+  @Test
   @DisplayName("Without team, the team rules are cleared")
   void noTeam_ClearsTeamRules() {
     Wod w = wod(ScoreType.TIME, null, 1);

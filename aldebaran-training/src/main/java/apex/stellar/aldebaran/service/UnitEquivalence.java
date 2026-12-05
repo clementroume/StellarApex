@@ -79,6 +79,9 @@ public final class UnitEquivalence {
   /** Plyo boxes: three sizes only, 20", 24" and 30" (51, 61 and 76 cm). */
   static final List<Double> BOX_IN = List.of(20.0, 24.0, 30.0);
   static final List<Double> BOX_CM = List.of(51.0, 61.0, 76.0);
+  // Wall ball targets: 8, 9 and 10 ft (CrossFit writes 10/9 ft), audit 2.9
+  static final List<Double> TARGET_IN = List.of(96.0, 108.0, 120.0);
+  static final List<Double> TARGET_CM = List.of(244.0, 274.0, 305.0);
 
   /**
    * Whether a WOD keeps the exact conversion: an official competition or a box competition.
@@ -234,7 +237,8 @@ public final class UnitEquivalence {
    */
   public static ImplementSizes sizes() {
     return new ImplementSizes(
-        KETTLEBELL_KG, KETTLEBELL_LB, DUMBBELL_KG, DUMBBELL_LB, MEDBALL_KG, MEDBALL_LB, BOX_CM, BOX_IN);
+        KETTLEBELL_KG, KETTLEBELL_LB, DUMBBELL_KG, DUMBBELL_LB, MEDBALL_KG, MEDBALL_LB, BOX_CM, BOX_IN,
+        TARGET_CM, TARGET_IN);
   }
 
   private static List<Double> steps(double from, double to, double step) {

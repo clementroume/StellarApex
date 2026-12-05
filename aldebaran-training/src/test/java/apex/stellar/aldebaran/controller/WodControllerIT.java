@@ -492,9 +492,10 @@ class WodControllerIT extends BaseIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.id").doesNotExist())
-        .andExpect(jsonPath("$.title").value("Preview"))
-        .andExpect(jsonPath("$.movements[0].movement.name").value("Pull-up"));
+        .andExpect(jsonPath("$.wod.id").doesNotExist())
+        .andExpect(jsonPath("$.wod.title").value("Preview"))
+        .andExpect(jsonPath("$.wod.movements[0].movement.name").value("Pull-up"))
+        .andExpect(jsonPath("$.advisories").isArray());
     org.assertj.core.api.Assertions.assertThat(wodRepository.count()).isEqualTo(before);
 
     mockMvc

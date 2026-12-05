@@ -291,7 +291,8 @@ class DemoProgramScores {
     boolean female = actor.principal(athleteId).getDivision() == Division.WOMEN;
     boolean scaled = hasScaled(wod) && rnd.nextDouble() < p.scales();
     Performance perf = performance(p, wod, block, week, female, scaled, rnd);
-    if (wod.getScoreType() == ScoreType.WEIGHT && perf.maxWeight == null) {
+    boolean load = wod.getScoreType() == ScoreType.LOAD;
+    if ((wod.getScoreType() == ScoreType.WEIGHT || load) && perf.maxWeight == null) {
       return null; // bodyweight work: the journal's checked block says it was done
     }
     String comment = rnd.nextDouble() < 0.06 ? COMMENTS.get(rnd.nextInt(COMMENTS.size())) : null;
@@ -304,8 +305,8 @@ class DemoProgramScores {
             perf.seconds,
             perf.rounds,
             perf.reps,
-            perf.maxWeight,
-            null,
+            load ? null : perf.maxWeight,
+            load ? perf.maxWeight : null,
             Unit.KG,
             null,
             null,
@@ -416,7 +417,7 @@ class DemoProgramScores {
         int max = wod.getEmomRounds() != null ? wod.getEmomRounds() : 10;
         perf.rounds = Math.min(max, (int) Math.round(max * engine * noise));
       }
-      case WEIGHT -> weight(perf, p, wod, week, female, rnd);
+      case WEIGHT, LOAD -> weight(perf, p, wod, week, female, rnd);
       default -> perf.reps = (int) Math.round(planned * 10 * engine);
     }
     return perf;

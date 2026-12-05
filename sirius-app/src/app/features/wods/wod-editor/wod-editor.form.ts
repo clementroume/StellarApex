@@ -10,6 +10,7 @@ import {
   WodBlock,
   WodMovementResponse,
   WodResponse,
+  WodAdvisory,
   WodRules,
   WodTeamGroup
 } from '../../../api/aldebaran/models/wod.model';
@@ -351,4 +352,10 @@ export function editorWarnings(input: {
     warnings.push({tab: 'advanced', key: 'WOD.EDITOR.WARNINGS.NO_CARRIED_LOAD'});
   }
   return warnings;
+}
+
+/** An advisory of Aldebaran's preview as a point to check, on the tab where it is fixed. */
+export function advisoryWarning(advisory: WodAdvisory): EditorWarning {
+  const tab: EditorTab = advisory.code === 'SCALED_SAME_AS_RX' ? 'scaled' : 'movements';
+  return {tab, key: `WOD.EDITOR.WARNINGS.ADVISORIES.${advisory.code}`, params: {line: advisory.line}};
 }

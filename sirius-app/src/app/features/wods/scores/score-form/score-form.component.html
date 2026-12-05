@@ -26,6 +26,16 @@
       </details>
     }
 
+    @if (followedReminder(); as followed) {
+      <!-- 18.2a: the score of the WOD followed and the time it left -->
+      <p id="followed-reminder" class="rounded-xl border p-3 text-sm">
+        {{ 'SCORE.MESSAGES.FOLLOWED_SCORE' | translate: {title: followed.title, score: followed.score} }}
+        @if (followed.left; as left) {
+          · {{ 'SCORE.MESSAGES.FOLLOWED_LEFT' | translate: {left} }}
+        }
+      </p>
+    }
+
     @if (followedMissing()) {
       <!-- 18.2a: the score of the WOD followed comes first (Aldebaran refuses it otherwise) -->
       <div id="followed-missing" class="flex flex-col gap-2 rounded-xl border border-warning p-3 text-sm" role="alert">

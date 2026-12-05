@@ -1,6 +1,6 @@
 import {ChangeDetectionStrategy, Component, computed, DestroyRef, DOCUMENT, effect, inject, signal, untracked} from '@angular/core';
 import {takeUntilDestroyed, toObservable, toSignal} from '@angular/core/rxjs-interop';
-import {catchError, debounceTime, distinctUntilChanged, of, switchMap} from 'rxjs';
+import {catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap} from 'rxjs';
 import {FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {NgIconComponent, provideIcons} from '@ng-icons/core';
@@ -20,11 +20,12 @@ import {AuthService} from '../../../../api/antares/services/auth.service';
 import {GymService} from '../../../../api/antares/services/gym.service';
 import {MovementService} from '../../../../api/aldebaran/services/movement.service';
 import {ScoreService} from '../../../../api/aldebaran/services/score.service';
+import {WodService} from '../../../../api/aldebaran/services/wod.service';
 import {DisplayName, GymAthlete} from '../../../../api/antares/models/user.model';
 import {RouterLink} from '@angular/router';
 import {WodWhiteboardComponent} from '../../wod-whiteboard/wod-whiteboard.component';
 import {WodScoresStore} from '../wod-scores.store';
-import {splitRounds} from '../score.utils';
+import {formatScore, splitRounds} from '../score.utils';
 import {formatDuration, formatTimeCapShort, localizedText} from '../../wod.utils';
 import {boardName} from '../../movement-board-name';
 import {cardioQuantity, countedLines, hasOfficialScaled, setLines, sortedLines} from './score-lines.utils';
@@ -122,6 +123,7 @@ export class ScoreFormComponent {
   private readonly gymService = inject(GymService);
   private readonly movementService = inject(MovementService);
   private readonly scoreService = inject(ScoreService);
+  private readonly wodService = inject(WodService);
 
   // --- STATE (SIGNALS & VARIABLES) ---
   readonly maxDate = today();
@@ -263,6 +265,31 @@ export class ScoreFormComponent {
   readonly followedMissing = computed(() =>
     !this.isEdit() && this.formValue().athleteId == null && this.store.wod()?.capabilities?.followedScored === false);
   readonly followedWodId = computed(() => this.store.wod()?.rules?.followsWodId ?? null);
+  /**
+   * The athlete's score of the WOD followed and the time left under its cap (18.2a: 1RM clean in the time 18.2 left),
+   * recalled at the top of the form (mockup saisie-score-v2); only for one's own new score.
+   */
+  readonly followedReminder = toSignal(toObservable(computed(() => !this.isEdit() && this.formValue().athleteId == null
+    && this.store.wod()?.capabilities?.followedScored === true ? this.followedWodId() : null)).pipe(
+    distinctUntilChanged(),
+    switchMap(id => id == null ? of(null) : forkJoin({
+      wod: this.wodService.getWod(id),
+      scores: this.scoreService.getMyScores(id, 0, 1)
+    }).pipe(
+      map(({wod, scores}) => {
+        const score = scores.content[0];
+        if (!score) return null;
+        const cap = wod.timeCapSeconds;
+        const left = wod.scoreType === 'TIME' && cap && !score.timeCapped && score.timeSeconds != null
+          ? cap - score.timeSeconds : null;
+        return {
+          title: wod.title,
+          score: formatScore(score, wod, this.unitService, (k, p) => this.translate.instant(k, p)),
+          left: left != null && left > 0 ? formatDuration(left) : null
+        };
+      }),
+      catchError(() => of(null))))
+  ), {initialValue: null});
   /** The athlete's division: the women's loads apply to women (a judge's score: the men's, the athlete corrects). */
   private readonly division = computed(() =>
     this.formValue().athleteId == null ? this.authService.currentUser()?.division ?? null : null);

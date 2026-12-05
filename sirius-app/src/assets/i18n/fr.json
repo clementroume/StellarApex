@@ -895,6 +895,7 @@
       "TITLE": "Titre (facultatif)",
       "NOTES": "Notes / scaling",
       "NOTES_PLACEHOLDER": "Consignes, options de scaling…",
+      "TOTAL_OF": "Total {{rm}}",
       "N_ROUNDS": "{{count}} rounds",
       "SETS_BY_REPS": "Séries × reps",
       "REPS_PER_SET": "Reps de chaque série",
@@ -926,6 +927,10 @@
         "CALORIES": "Calories",
         "TIME": "Temps"
       },
+      "TIME_MMSS": "Temps (m:ss)",
+      "PERCENT_RM": "% du RM",
+      "PERCENT_OF": "De quel RM",
+      "OF_RM": "du {{n}}RM",
       "TIME_S": "Temps (s)",
       "VEST": "Gilet lesté H/F",
       "EQUIPMENT": "Équipement",
@@ -953,6 +958,8 @@
     },
     "BOARD": {
       "DEATH_BY": "{{start}} rep(s) la 1re minute, +{{step}} chaque minute",
+      "REST_SETS": "Repos {{rest}} entre les séries",
+      "WINDOW_PILL": "Fenêtre {{time}}",
       "REST": "Repos {{rest}} entre les rounds",
       "SPLITS": {
         "PARTNER": "Partner"
@@ -1122,7 +1129,7 @@
       "LINE": {
         "REPS_FEMALE": "Reps H/F différentes",
         "REPS_MW": "Reps H/F",
-        "REP_DISTANCE": "Distance par rep (m)",
+        "REP_DISTANCE": "Distance par rep",
         "INCREMENT": "+ reps",
         "INCREMENT_ROUNDS": "tous les N rounds",
         "BODYWEIGHT": "Multiple du poids du corps H/F",
@@ -1236,7 +1243,15 @@
         "COMPOSITION": "La composition H/F ne fait pas {{size}} athlètes.",
         "EMPTY_BLOCK": "Le bloc {{index}} n'a pas de ligne.",
         "NO_LINKED_WOD": "Choisissez le WOD lié.",
-        "NO_CARRIED_LOAD": "Indiquez la charge portée."
+        "NO_CARRIED_LOAD": "Indiquez la charge portée.",
+        "ADVISORIES": {
+          "LINE_NO_QUANTITY": "Ligne {{line}} : ni reps, ni distance, ni calories, ni temps.",
+          "LINE_NO_LOAD": "Ligne {{line}} : un implément sans sa charge.",
+          "PERCENT_NO_RECORD": "Ligne {{line}} : un % du RM sur un mouvement sans charge, donc sans record.",
+          "SCALED_SAME_AS_RX": "Ligne {{line}} : la version Scaled est identique au RX.",
+          "PERFORMED_BY_NO_COMPOSITION": "Ligne {{line}} : faite par les hommes ou les femmes, mais la composition de l'équipe n'est pas imposée.",
+          "ROUNDS_IRREGULAR": "Les tours ne sont pas égaux : le score se saisit en reps totales, pas en tours + reps."
+        }
       }
     }
   },
@@ -1346,6 +1361,8 @@
       "OFFICIAL_MISMATCH": "Tes lignes ne suivent plus la version Scaled officielle : ton score ne sera pas classé.",
       "CARRIED_OPTIONAL": "Le WOD la rend facultative : le score garde son niveau.",
       "CARRIED_SCALED": "Sans elle, le score compte en Scaled.",
+      "FOLLOWED_SCORE": "Votre {{title}} : {{score}}",
+      "FOLLOWED_LEFT": "temps restant : {{left}}",
       "FOLLOWED_MISSING": "Ce WOD suit un autre WOD : enregistrez d'abord le score du premier.",
       "FOLLOWED_OPEN": "Ouvrir le premier WOD",
       "COMPOSITION": "Le WOD impose {{men}} hommes et {{women}} femmes ; l'équipe choisie compte {{teamMen}} hommes et {{teamWomen}} femmes.",

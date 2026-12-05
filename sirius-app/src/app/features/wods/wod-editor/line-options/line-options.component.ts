@@ -55,6 +55,19 @@ export class LineOptionsComponent {
   /** Options opened by their chip on this line. */
   readonly opened = signal<ReadonlySet<LineOption>>(new Set());
   protected readonly performers: PerformedBy[] = ['MEN', 'WOMEN'];
+  /** Units of a distance per rep (a 5-ft section of lunges, 1 m of a broad jump). */
+  protected readonly repDistanceUnits = ['METERS', 'FEET', 'YARDS'];
+
+  /** The unit of the distance per rep: the line's own, metres for a new one. */
+  repDistanceUnit(): string {
+    this.revision();
+    return this.group().controls.kept.value.repDistanceUnit ?? 'METERS';
+  }
+
+  setRepDistanceUnit(unit: string): void {
+    const kept = this.group().controls.kept;
+    kept.setValue({...kept.value, repDistanceUnit: unit});
+  }
 
   // --- COMPUTED STATE ---
   /** The standard is written in the user's language. */

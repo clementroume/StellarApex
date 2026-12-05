@@ -393,6 +393,19 @@ export interface LineEquivalents {
   heightFemaleIn?: number | null;
 }
 
+/** A point to check in a WOD being written, never blocking (lot E, audit § 8); the line is numbered from 1. */
+export interface WodAdvisory {
+  code: 'LINE_NO_QUANTITY' | 'LINE_NO_LOAD' | 'PERCENT_NO_RECORD' | 'SCALED_SAME_AS_RX' | 'PERFORMED_BY_NO_COMPOSITION'
+    | 'ROUNDS_IRREGULAR';
+  line: number | null;
+}
+
+/** The editor's preview: the WOD as Aldebaran reads it and its points to check. */
+export interface WodPreviewResponse {
+  wod: WodResponse;
+  advisories: WodAdvisory[];
+}
+
 /** Real sizes of the weighted implements and plyo boxes in both systems (D155). */
 export interface ImplementSizes {
   kettlebellKg: number[];
@@ -403,6 +416,9 @@ export interface ImplementSizes {
   medballLb: number[];
   boxCm: number[];
   boxIn: number[];
+  /** Wall ball targets (8, 9 and 10 ft), audit 2.9. */
+  targetCm: number[];
+  targetIn: number[];
 }
 
 /** A technique of one component of a chained line (Power Clean and Split Jerk: 1 POWER, 2 SPLIT). */

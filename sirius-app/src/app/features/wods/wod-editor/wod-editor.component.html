@@ -154,7 +154,7 @@
     @if (timed()) {
       <label class="flex flex-col gap-1.5 w-28">
         <span class="text-sm font-medium">
-          {{ (category() === 'AMRAP' ? 'WOD.QUICK.DURATION' : category() === 'FOR_LOAD' ? 'WOD.QUICK.WINDOW' : 'WOD.QUICK.TIME_CAP') | translate }}
+          {{ timeLabel() | translate }}
         </span>
         <input type="number" min="0" step="0.5" inputmode="decimal" id="quick-minutes" formControlName="minutes" hlmInput class="h-11 md:h-10"/>
       </label>
@@ -339,10 +339,18 @@
                 }
               }
               @case ('DISTANCE') {
-                <label class="flex flex-col gap-1">
-                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.DISTANCE' | translate }} (m)</span>
-                  <input type="number" min="0" inputmode="numeric" formControlName="distance" hlmInput class="h-10 w-24" placeholder="400"/>
-                </label>
+                <!-- The distance keeps its unit (1 mile Run, 50 ft Handstand Walk), audit 2.6 -->
+                <div class="flex flex-col gap-1">
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.DISTANCE' | translate }}</span>
+                  <div class="flex items-center gap-1">
+                    <input type="number" min="0" inputmode="decimal" formControlName="distance" hlmInput class="h-10 w-24" placeholder="400"
+                           [attr.aria-label]="'WOD.QUICK.DISTANCE' | translate"/>
+                    <select appNativeSelect formControlName="distanceUnit" class="distance-unit h-10 w-20"
+                            [attr.aria-label]="'WOD.UNIT_TYPES.DISTANCE' | translate">
+                      @for (u of lineDistanceUnits; track u) { <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option> }
+                    </select>
+                  </div>
+                </div>
               }
               @case ('CALORIES') {
                 <div class="flex flex-col gap-1">
@@ -357,9 +365,11 @@
                 </div>
               }
               @case ('TIME') {
+                <!-- Minutes and seconds (a 2-min hold, a 20-min row), audit 2.7; a plain number is seconds -->
                 <label class="flex flex-col gap-1">
-                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.TIME_S' | translate }}</span>
-                  <input type="number" min="0" inputmode="numeric" formControlName="durationSeconds" hlmInput class="h-10 w-24" placeholder="60"/>
+                  <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.TIME_MMSS' | translate }}</span>
+                  <input type="text" inputmode="numeric" maxlength="6" hlmInput class="duration-input h-10 w-24" placeholder="1:00"
+                         [value]="clock(row.controls.durationSeconds.value)" (change)="setDuration(i, $any($event.target).value)"/>
                 </label>
               }
             }
@@ -420,9 +430,15 @@
             @if (percentOf(i)) {
               <!-- Load as a percentage of each athlete's 1RM (base version of the movement), shown with their load -->
               <label class="flex flex-col gap-1">
-                <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.PERCENT' | translate }}</span>
-                <input type="number" min="1" max="150" step="0.5" inputmode="decimal" formControlName="percentOfRm" hlmInput
-                       class="percent-input h-10 w-20" placeholder="80"/>
+                <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.PERCENT_RM' | translate }}</span>
+                <div class="flex items-center gap-1">
+                  <input type="number" min="1" max="150" step="0.5" inputmode="decimal" formControlName="percentOfRm" hlmInput
+                         class="percent-input h-10 w-20" placeholder="80" [attr.aria-label]="'WOD.QUICK.PERCENT' | translate"/>
+                  <!-- Of the 1RM, or of the 3RM / 5RM (audit 2.5) -->
+                  <select appNativeSelect formControlName="rmReps" class="rm-reps h-10 w-24" [attr.aria-label]="'WOD.QUICK.PERCENT_OF' | translate">
+                    @for (n of rmChoices; track n) { <option [ngValue]="n">{{ 'WOD.QUICK.OF_RM' | translate: {n} }}</option> }
+                  </select>
+                </div>
               </label>
             }
           </div>
@@ -481,10 +497,10 @@
                 }
               </select>
             }
-            @if (teamOn()) {
+            @if (teamOn() && teamSplitChoices().length > 1) {
               <select appNativeSelect formControlName="teamSplit" class="team-split-select h-8 w-auto text-sm"
                       [attr.aria-label]="'WOD.TEAM.SPLIT' | translate">
-                @for (split of teamSplits; track split) {
+                @for (split of teamSplitChoices(); track split) {
                   <option [value]="split">{{ 'WOD.TEAM.SPLITS.' + split | translate }}</option>
                 }
               </select>
@@ -562,7 +578,8 @@
                 <app-scaled-line [group]="scaledOf(i)" [options]="usualNames()" [rxMovementId]="row.controls.movementId.value"
                                  [rxEquipment]="row.controls.equipment.value" [rxTechniques]="row.controls.techniques.value"
                                  [rxReps]="row.controls.reps.value" [measures]="scaledMeasures(i)" [massLabel]="rowMassLabel(i)"
-                                 [heightLabel]="rowHeightLabel(i)" [loadChoices]="scaledLoadChoices(i)"/>
+                                 [heightLabel]="rowHeightLabel(i)" [loadChoices]="scaledLoadChoices(i)"
+                                 [distanceLabel]="'WOD.UNITS.' + row.controls.distanceUnit.value | translate"/>
               }
             </li>
           }
@@ -571,7 +588,7 @@
     </div>
 
     <div [hlmTabsContent]="'advanced'">
-      <app-editor-advanced [group]="form.controls.advanced" [mainForm]="form" [massLabel]="massLabel()" [profile]="profile()"
+      <app-editor-advanced [group]="form.controls.advanced" [mainForm]="form" [massLabel]="vestLabel()" [profile]="profile()"
                            [options]="scoreOptions()"
                            [revision]="revision()"/>
     </div>

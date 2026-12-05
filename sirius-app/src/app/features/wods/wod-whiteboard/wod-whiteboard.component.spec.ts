@@ -123,6 +123,16 @@ describe('WodWhiteboardComponent', () => {
 
     expect(component.quantity({...wod.movements[0], repsScheme: '5', sets: 5}, wod)).toBe('5 x 5');
     expect(component.quantity({...wod.movements[0], repsScheme: undefined, sets: 3}, wod)).toBe('3 x');
+    // A hold in sets keeps its duration (audit 10.1)
+    expect(component.quantity({...wod.movements[0], repsScheme: undefined, sets: 3, durationSeconds: 30}, wod)).toBe('3 x 0:30');
+  });
+
+  it('should write a strength window, a practice duration and the rest between sets (4.4, 10.2)', () => {
+    init();
+    expect(component.timePill(buildWod({wodType: 'FOR_LOAD', timeCapSeconds: 900}))).toBe('WOD.BOARD.WINDOW_PILL');
+    expect(component.timePill(buildWod({wodType: 'FOR_QUALITY', timeCapSeconds: 600}))).toBe('WOD.FIELDS.DURATION_MINUTES');
+    expect(component.restLabel(buildWod({wodType: 'FOR_LOAD', restSeconds: 120}))).toBe('WOD.BOARD.REST_SETS');
+    expect(component.restLabel(buildWod({restSeconds: 60}))).toBe('WOD.BOARD.REST');
   });
 
   it('should write the format, and the duration or the time cap in the time pastille', () => {
