@@ -169,7 +169,11 @@ public interface WodRepository extends JpaRepository<Wod, Long> {
          OR (:scope = 'GYM'
              AND (w.gymId IN :memberGymIds OR (:isAdmin = true AND w.gymId IS NOT NULL))
              AND (:gymId IS NULL OR w.gymId = :gymId))
-         OR (:scope = 'PUBLIC' AND w.isPublic = true))
+         OR (:scope = 'PUBLIC' AND w.isPublic = true)
+         OR (:scope = 'LINKABLE'
+             AND (w.isPublic = true
+                OR (:gymId IS NOT NULL AND w.gymId = :gymId)
+                OR (:gymId IS NULL AND w.authorId = :userId AND w.gymId IS NULL))))
       AND (:authorId IS NULL OR (w.authorId = :authorId AND w.gymId IS NULL))
       """;
 

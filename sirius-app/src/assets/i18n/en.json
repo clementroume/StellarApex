@@ -877,6 +877,7 @@
       "REPS_PER_ROUND": "For an AMRAP with a fixed round: scores are total reps, also shown as rounds + reps. Leave empty for ladders or chippers."
     },
     "QUICK": {
+      "ROTATING": "In rotation (one line per interval)",
       "ROUNDS": "Rounds",
       "EVERY": "Every (min)",
       "DURATION": "Duration (min)",
@@ -1012,6 +1013,10 @@
         "GROUP": "Group {{index}}",
         "SCALED_ONLY": "Scaled only"
       },
+      "STANDARD": "Standard:",
+      "ROTATION": "In rotation",
+      "ROTATION_MINUTE": "Min {{n}}",
+      "ROTATION_INTERVAL": "Int. {{n}}",
       "SCORE_RULES": {
         "LABEL": "Score:",
         "SUM_OF_ROUND_TIMES": "sum of the round times",
@@ -1126,12 +1131,17 @@
       "GROUP": "Group of the line",
       "WHOLE_TEAM": "Whole team",
       "SCALED_FORMAT_HINT": "Only when the Scaled format differs (empty = as RX).",
+      "WOD_STANDARD": "WOD standard",
+      "SCALED_STANDARD": "Scaled standard",
+      "SCALED_STANDARD_PLACEHOLDER": "E.g. ring rows instead of pull-ups…",
       "SCALED_REMOVED": "Removed in Scaled",
       "PREVIEW_HINT": "As athletes will see it.",
       "LINE": {
         "REPS_FEMALE": "Different M/W reps",
         "REPS_MW": "Reps M/W",
         "REP_DISTANCE": "Distance per rep",
+        "DISTANCE_SCHEME": "Distances per round",
+        "DISTANCE_SCHEME_PLACEHOLDER": "200-400-600",
         "INCREMENT": "+ reps",
         "INCREMENT_ROUNDS": "every N rounds",
         "BODYWEIGHT": "Bodyweight multiple M/W",
@@ -1143,6 +1153,7 @@
         "STANDARD": "Standard",
         "STANDARD_PLACEHOLDER": "E.g. chin over the bar, \"row or run\"…",
         "CHIPS": {
+          "DISTANCE_SCHEME": "Distances per round",
           "REP_DISTANCE": "Distance per rep",
           "INCREMENT": "Added reps",
           "BODYWEIGHT": "Bodyweight",

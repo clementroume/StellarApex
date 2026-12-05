@@ -182,7 +182,7 @@ final class MetconVolume {
             sets.put(l.line(), uncounted.isEmpty() ? 0 : l.sets(rest / uncounted.size()));
           }
         } else {
-          sets.put(l.line(), l.sets(prescribed(wod, l, rounds)));
+          sets.put(l.line(), l.sets(prescribed(wod, l, rounds) * rotationShare(wod, l, lines)));
         }
       }
       if (scoreReps == null && wod.getWodType() == WodType.AMRAP) {
@@ -197,9 +197,23 @@ final class MetconVolume {
       return sets;
     }
     for (Line l : lines) {
-      sets.put(l.line(), l.sets(prescribed(wod, l, rounds)));
+      sets.put(l.line(), l.sets(prescribed(wod, l, rounds) * rotationShare(wod, l, lines)));
     }
     return sets;
+  }
+
+  /**
+   * An EMOM in rotation does one station per interval in turn (audit 10.4): each main line is done
+   * in 1/N of the intervals; buy-in and cash-out lines once.
+   */
+  private static double rotationShare(Wod wod, Line l, List<Line> lines) {
+    if (wod.getWodType() != WodType.EMOM
+        || !wod.getRules().isRotating()
+        || l.line().getSegment() != Segment.MAIN) {
+      return 1;
+    }
+    long stations = lines.stream().filter(x -> x.line().getSegment() == Segment.MAIN).count();
+    return stations > 1 ? 1.0 / stations : 1;
   }
 
   /**
@@ -397,7 +411,11 @@ final class MetconVolume {
   static int workSeconds(Wod wod, @Nullable Score score, int rounds) {
     return switch (wod.getWodType()) {
       case AMRAP -> wod.getTimeCapSeconds() != null ? wod.getTimeCapSeconds() : 0;
-      case EMOM -> rounds * (wod.getEmomInterval() != null ? wod.getEmomInterval() : 60);
+      case EMOM ->
+          wod.getStructure() == WodStructure.INTERVALS && wod.getWorkSeconds() != null
+              ? rounds
+                  * (wod.getWorkSeconds() + (wod.getRestSeconds() != null ? wod.getRestSeconds() : 0))
+              : rounds * (wod.getEmomInterval() != null ? wod.getEmomInterval() : 60);
       case TABATA ->
           tabataRounds(wod)
               * ((wod.getWorkSeconds() != null ? wod.getWorkSeconds() : TABATA_WORK)
@@ -412,7 +430,11 @@ final class MetconVolume {
     };
   }
 
+  /** Rounds of a Tabata: stored in {@code emomRounds} (profile EMOM_ROUNDS), else 8. */
   static int tabataRounds(Wod wod) {
+    if (wod.getEmomRounds() != null && wod.getEmomRounds() > 0) {
+      return wod.getEmomRounds();
+    }
     return wod.getRounds() != null && wod.getRounds() > 0 ? wod.getRounds() : TABATA_ROUNDS;
   }
 
@@ -424,6 +446,13 @@ final class MetconVolume {
    * @return The rounds, at least 1.
    */
   static int rounds(Wod wod, @Nullable Score score) {
+    // EMOM intervals keep their rounds in emomRounds (profile EMOM_ROUNDS), like Tabata
+    if (wod.getWodType() == WodType.EMOM
+        && wod.getStructure() == WodStructure.INTERVALS
+        && wod.getEmomRounds() != null
+        && wod.getEmomRounds() > 0) {
+      return wod.getEmomRounds();
+    }
     if (wod.getWodType() == WodType.EMOM && wod.getStructure() != WodStructure.INTERVALS) {
       if (score != null && wod.getScoreType() == ScoreType.ROUNDS && score.getRounds() != null) {
         return Math.max(0, score.getRounds());

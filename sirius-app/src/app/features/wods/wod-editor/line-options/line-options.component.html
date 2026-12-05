@@ -15,6 +15,14 @@
       </div>
     </div>
   }
+  @if (shown('DISTANCE_SCHEME')) {
+    <!-- One distance per round, in the line's unit (Run 200-400-600 m), D198 -->
+    <label class="distance-scheme flex flex-col gap-1">
+      <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.DISTANCE_SCHEME' | translate }} ({{ distanceUnitLabel() }})</span>
+      <input type="text" formControlName="distanceScheme" maxlength="100" hlmInput class="h-10 w-48" inputmode="decimal"
+             [placeholder]="'WOD.EDITOR.LINE.DISTANCE_SCHEME_PLACEHOLDER' | translate"/>
+    </label>
+  }
   @if (shown('INCREMENT')) {
     <div class="line-increments flex flex-wrap items-end gap-2">
       <label class="flex flex-col gap-1 w-20">

@@ -39,6 +39,10 @@
       {{ scoreRules().join(' · ') }}</p>
   }
 
+  @if (wodStandard(); as standard) {
+    <p id="wod-standard" class="text-sm whitespace-pre-line"><span class="font-semibold">{{ 'WOD.BOARD.STANDARD' | translate }}</span>
+      {{ standard }}</p>
+  }
   @if (sortedMovements().length > 0) {
     @for (frame of frames(); track frame.key) {
       <div class="rounded-xl border border-primary/40 px-3 py-2" data-slot="frame"
@@ -85,6 +89,9 @@
 <ng-template #line let-wm="wm" let-frame="frame">
   <li class="py-2 flex flex-col gap-1">
     <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base md:text-lg">
+      @if (rotationSlot(wm, frame.wod); as slot) {
+        <span class="rotation-slot rounded-md bg-muted px-1.5 text-sm font-bold text-muted-foreground whitespace-nowrap">{{ slot }}</span>
+      }
       @if (quantity(wm, frame.wod, frame.omitScheme); as qty) {
         <span class="font-bold">{{ qty }}</span>
       }
@@ -119,6 +126,10 @@
     }
     @if (movementNotes(wm); as n) {
       <p class="text-sm text-muted-foreground whitespace-pre-line">{{ n }}</p>
+    }
+    @if (lineStandard(wm); as standard) {
+      <p class="line-standard text-sm text-muted-foreground whitespace-pre-line">
+        <span class="font-semibold">{{ 'WOD.BOARD.STANDARD' | translate }}</span> {{ standard }}</p>
     }
   </li>
 </ng-template>

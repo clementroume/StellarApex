@@ -200,6 +200,70 @@ class BalanceCalculatorTest {
   }
 
   @Test
+  @DisplayName("Tabata and EMOM intervals read their rounds in emomRounds")
+  void intervalRounds() {
+    Wod tabata = wod(WodType.TABATA, ScoreType.REPS);
+    tabata.setStructure(WodStructure.CUSTOM);
+    tabata.setWorkSeconds(40);
+    tabata.setRestSeconds(20);
+    tabata.setEmomRounds(10);
+    line(tabata, PULL_UP, "max");
+    assertThat(totals(tabata, Score.builder().date(DAY).reps(100).build()).seconds())
+        .containsEntry(TimeDomain.INTERVALS, 600);
+
+    Wod intervals = wod(WodType.EMOM, ScoreType.NONE);
+    intervals.setStructure(WodStructure.INTERVALS);
+    intervals.setWorkSeconds(300);
+    intervals.setRestSeconds(60);
+    intervals.setEmomRounds(5);
+    line(intervals, BURPEE, "10");
+    assertThat(totals(intervals, Score.builder().date(DAY).build()).seconds())
+        .containsEntry(TimeDomain.INTERVALS, 1800);
+  }
+
+  @Test
+  @DisplayName("Distances per round: each round runs its own distance (200-400-600 m over 3 rounds)")
+  void distanceScheme() {
+    Wod run = wod(WodType.FOR_TIME, ScoreType.TIME);
+    run.setRounds(3);
+    WodMovement line = line(run, RUNNING, "");
+    line.setDistance(200.0);
+    line.setDistanceUnit(Unit.METERS);
+    line.getRules().setDistanceScheme("200-400-600");
+
+    WeekTotals totals = totals(run, timed(600));
+
+    assertThat(totals.modalities().get(Modality.MONOSTRUCTURAL)).isCloseTo(1200 / 800.0, within(1e-9));
+  }
+
+  @Test
+  @DisplayName("EMOM in rotation: each station in 1/N of the minutes (Pausanias, 10.4)")
+  void rotation() {
+    Wod emom = wod(WodType.EMOM, ScoreType.NONE);
+    emom.setStructure(WodStructure.EVERY_MINUTE);
+    emom.setEmomInterval(60);
+    emom.setEmomRounds(30);
+    emom.getRules().setRotating(true);
+    line(emom, PULL_UP, "10");
+    line(emom, PUSH_UP, "10");
+    line(emom, SQUAT, "10");
+
+    WeekTotals totals = totals(emom, Score.builder().date(DAY).build());
+
+    // 10 minutes of 10 pull-ups each, not 30
+    assertThat(moving(totals, LATS)).isCloseTo(totalsWithout(emom), within(1e-9));
+    assertThat(totals.seconds()).containsEntry(TimeDomain.INTERVALS, 1800);
+  }
+
+  /** A third of the same EMOM's lats volume without rotation. */
+  private double totalsWithout(Wod emom) {
+    emom.getRules().setRotating(false);
+    double all = moving(totals(emom, Score.builder().date(DAY).build()), LATS);
+    emom.getRules().setRotating(true);
+    return all / 3;
+  }
+
+  @Test
   @DisplayName("Murph: miles converted to metres, a run set is 800 m; buy-in and cash-out counted once")
   void murph() {
     Wod murph = wod(WodType.FOR_TIME, ScoreType.TIME);

@@ -23,5 +23,7 @@ public enum FormatField {
   // N of an "N RM" test
   REP_MAX,
   // Attempts per lift (competition max)
-  ATTEMPTS
+  ATTEMPTS,
+  // EMOM in rotation: one line per interval in turn (audit 10.4)
+  ROTATION
 }

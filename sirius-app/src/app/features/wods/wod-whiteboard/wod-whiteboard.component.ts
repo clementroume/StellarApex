@@ -122,6 +122,7 @@ export class WodWhiteboardComponent {
       if (split) badges.push({id: 'split-badge', text: this.translate.instant('WOD.BOARD.PILLS.' + this.splitKey(split, false))});
     }
     if (r.partitioned) badges.push({id: 'partition-badge', text: this.translate.instant('WOD.BOARD.PARTITIONED')});
+    if (r.rotating && w.wodType === 'EMOM') badges.push({id: 'rotation-badge', text: this.translate.instant('WOD.BOARD.ROTATION')});
     const load = this.carriedLoad(w);
     if (load) {
       const type = this.translate.instant('WOD.BOARD.CARRIED.' + (r.carriedLoadType ?? 'VEST'));
@@ -465,6 +466,32 @@ export class WodWhiteboardComponent {
 
   movementNotes(wm: WodMovementResponse): string {
     return localizedText(this.activeLang(), wm.notesEn, wm.notesFr);
+  }
+
+  /**
+   * The interval of a station of an EMOM in rotation (audit 10.4): "Min 2" every minute, "Int. 2" every X; empty
+   * otherwise, and for a buy-in or cash-out line.
+   */
+  rotationSlot(wm: WodMovementResponse, wod: WodResponse): string {
+    if (!wod.rules?.rotating || wod.wodType !== 'EMOM' || (wm.segment ?? 'MAIN') !== 'MAIN') return '';
+    const stations = this.sortedMovements().filter(m => (m.segment ?? 'MAIN') === 'MAIN');
+    const n = stations.findIndex(m => m.id === wm.id) + 1;
+    if (n === 0) return '';
+    const everyMinute = (wod.emomInterval ?? 60) === 60 && wod.structure !== 'INTERVALS';
+    return this.translate.instant(everyMinute ? 'WOD.BOARD.ROTATION_MINUTE' : 'WOD.BOARD.ROTATION_INTERVAL', {n});
+  }
+
+  /** The line's standard (D198), its Scaled standard on the Scaled board when it has one. */
+  lineStandard(wm: WodMovementResponse): string {
+    const r = wm.rules ?? {};
+    const scaled = this.version() === 'SCALED' ? localizedText(this.activeLang(), r.scaledStandardEn, r.scaledStandardFr) : '';
+    return scaled || localizedText(this.activeLang(), r.standardEn, r.standardFr);
+  }
+
+  /** The WOD's standard (D198): rules too rare for a field, written once for the whole WOD. */
+  wodStandard(): string {
+    const r = this.wod().rules ?? {};
+    return localizedText(this.activeLang(), r.standardEn, r.standardFr);
   }
 
   /** The frames of the rounds: one per block, else one per relay group, else a single frame. */

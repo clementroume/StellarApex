@@ -98,6 +98,7 @@ export function fitProfile(request: WodRequest, profile: FormatProfile | null): 
   }
   if (!has('REP_MAX')) fitted.repMax = null;
   if (!has('ATTEMPTS')) rules.attemptsPerLift = null;
+  if (!has('ROTATION')) rules.rotating = false;
   if (!profile.team) {
     fitted.teamSize = null;
     fitted.teamMode = null;

@@ -10,7 +10,7 @@
   @if (isLoading()) {
     <div class="flex justify-center py-16"><hlm-spinner class="text-3xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
   } @else {
-    <app-wod-editor [initial]="originalWod()" submitLabel="GLOBAL.SAVE" [busy]="isSaving()"
+    <app-wod-editor [initial]="originalWod()" submitLabel="GLOBAL.SAVE" [busy]="isSaving()" [gymId]="linkGymId()"
                     (submitted)="save($event)" (cancelled)="cancel()">
       <!-- Who the WOD belongs to, in the editor's WOD tab -->
       <section publication [formGroup]="publication" class="flex flex-col gap-3 rounded-xl border p-3" id="wod-publication">

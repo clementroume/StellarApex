@@ -17,6 +17,7 @@ import {WodRequest, WodResponse} from '../../../api/aldebaran/models/wod.model';
 @Component({selector: 'app-wod-editor', standalone: true, template: '<ng-content select="[publication]"/>'})
 class FakeWodEditorComponent {
   readonly initial = input<WodResponse | null>(null);
+  readonly gymId = input<number | null | undefined>(undefined);
   readonly submitLabel = input('');
   readonly busy = input(false);
   readonly submitted = output<WodRequest>();

@@ -78,6 +78,13 @@
         </label>
       }
     }
+    @if (has('ROTATION')) {
+      <!-- One station per interval in turn (Pausanias: minute 1, 2, 3...), audit 10.4 -->
+      <label class="flex items-center gap-2 self-end h-11 md:h-10 cursor-pointer text-sm">
+        <input type="checkbox" formControlName="rotating" id="emom-rotating" class="size-4 accent-(--color-primary)"/>
+        {{ 'WOD.QUICK.ROTATING' | translate }}
+      </label>
+    }
     @if (format() === 'FOR_TIME:LADDER') {
       <div class="flex rounded-md border p-0.5" role="group" [attr.aria-label]="'WOD.QUICK.LADDER_DIRECTION' | translate">
         <button type="button" id="ladder-values-mode" class="rounded px-3 h-10 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
@@ -232,6 +239,13 @@
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-medium">{{ 'WOD.FIELDS.DESCRIPTION' | translate }}</span>
             <textarea [formControlName]="'description' + primaryLang()" id="editor-description" rows="3" maxlength="4000" hlmTextarea></textarea>
+          </label>
+        }
+        @if (textShown('standard')) {
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">{{ 'WOD.EDITOR.WOD_STANDARD' | translate }}</span>
+            <textarea [formControlName]="'standard' + primaryLang()" id="editor-standard" rows="2" maxlength="4000" hlmTextarea
+                      [placeholder]="'WOD.EDITOR.LINE.STANDARD_PLACEHOLDER' | translate"></textarea>
           </label>
         }
         @if (textShown('tiebreak')) {
@@ -527,7 +541,8 @@
           <app-line-options [group]="rulesOf(i)" [team]="teamOn()" [mixed]="teamMixed()" [teamSize]="value().team?.size ?? null" [carriedSome]="carriedSome()" [profile]="profile()"
                             [revision]="revision()" [collapse]="collapse()" [advancing]="advancingOf(i)"
                             [increments]="incrementsShown()" [unbrokenShown]="unbrokenShown(i)" [maxShown]="maxShown(i)"
-                            [loadable]="loadableOf(i)"/>
+                            [loadable]="loadableOf(i)" [distanceRounds]="distanceRoundsOf(i)"
+                            [distanceUnitLabel]="'WOD.UNITS.' + row.controls.distanceUnit.value | translate"/>
           }
         </section>
         }
@@ -604,6 +619,12 @@
                                  [heightLabel]="rowHeightLabel(i)" [loadChoices]="scaledLoadChoices(i)"
                                  [distanceLabel]="'WOD.UNITS.' + row.controls.distanceUnit.value | translate"/>
               }
+              <!-- The line's Scaled standard (D198), in the user's language like the line's standard -->
+              <label class="flex flex-col gap-1">
+                <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.SCALED_STANDARD' | translate }}</span>
+                <textarea [formControlName]="'scaledStandard' + primaryLang()" rows="2" maxlength="1000" hlmTextarea
+                          class="scaled-standard" [placeholder]="'WOD.EDITOR.SCALED_STANDARD_PLACEHOLDER' | translate"></textarea>
+              </label>
             </li>
           }
         </ol>
@@ -612,7 +633,7 @@
 
     <div [hlmTabsContent]="'advanced'">
       <app-editor-advanced [group]="form.controls.advanced" [mainForm]="form" [massLabel]="vestLabel()" [profile]="profile()"
-                           [options]="scoreOptions()"
+                           [options]="scoreOptions()" [linkGymId]="linkGymId()"
                            [revision]="revision()"/>
     </div>
 

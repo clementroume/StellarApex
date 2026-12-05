@@ -76,6 +76,10 @@ public class WodRules {
   @Column(name = "ladder_end")
   private Integer ladderEnd;
 
+  /** EMOM in rotation: one line per interval in turn (minute 1 = line 1, minute 2 = line 2...), audit 10.4. */
+  @Column(name = "rotating", nullable = false)
+  private boolean rotating;
+
   /** Lines of the WOD done in any order and split freely (Murph); buy-in and buy-out kept. */
   @Column(name = "partitioned", nullable = false)
   private boolean partitioned;

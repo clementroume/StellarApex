@@ -284,8 +284,9 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
 
 * `GET /`: paginated `Slice` of WOD summaries the user can read. Optional filters, all combinable:
   `search` (title), `type` (format), `category`, `movementId`, `scope` (`ALL` default, `MINE`,
-  `GYM`, `PUBLIC`),
-  `gymId` (with `GYM`) and `authorId` (that author's personal WODs). Summaries include `authorId`,
+  `GYM`, `PUBLIC`, `LINKABLE` = the WODs another WOD may follow: public ones, the box `gymId`, else one's personal
+  ones, audit 7.7),
+  `gymId` (with `GYM` / `LINKABLE`) and `authorId` (that author's personal WODs). Summaries include `authorId`,
   `gymId` and `isPublic`.
 * `GET /` (list) also takes `structure` (sub-category) and returns, per summary, `structure` and
   `movementNames` (movement names in order, one extra query per page); `GET /count` counts the
@@ -316,6 +317,11 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   (prescribed, or a movement whose sheet measures it); the official Scaled format changes only what the format has
   (`scaledRounds` with rounds or minutes, `scaledTimeCapSeconds` with a time cap, `scaledRepScheme` when the reps are
   the WOD's), else 400 `error.wod.format.field.forbidden`.
+* Decisions of 2026-12-05: `LineRules.distanceScheme` = one distance per round ("200-400-600", at least two numbers in
+  the line's distance unit, the first one becomes the line's distance; `error.wod.line.distance.scheme`), read by the
+  weekly balance round by round; `rules.rotating` (V24, field `ROTATION` of the EMOM profiles except Death by, two main
+  lines at least, `error.wod.rotation.lines`) = an EMOM in rotation, one station per interval in turn, each station
+  counted on 1/N of the intervals by the balance; the WOD standard and the line's Scaled standard are written by coaches.
 * **Format profiles** (lot E, phase 5 bis): one profile per format and sub-category (`service/FormatProfiles`, pure,
   20 profiles keyed `FOR_TIME:ROUNDS`) says which score types, structure fields (`FormatField`), line quantities
   (`LineQuantity`), loads (`LineLoad`: fixed, % RM, bodyweight), team, buy-in / cash-out, vest, blocks, cut-offs and
@@ -408,7 +414,9 @@ missing or older-rules weeks it needs (`WeeklyBalanceService`, advisory lock per
   a line for the other sex nothing; a line carrying the WOD's load (`LineRules.carriesLoad`, every line when the load
   is on all of them) is weightlifting, unless the score left the load aside; a single dumbbell held in one hand (the
   movement's dumbbell base) triggers the `ONE_ARM` adjustments (D199); one kettlebell keeps `ONE_ARM` as a real
-  variant (held in one hand, Suitcase Deadlift), normalization no longer removes it;
+  variant (held in one hand, Suitcase Deadlift), normalization no longer removes it; `RULES_VERSION` 5: Tabata and
+  EMOM › Intervals read their rounds in `emomRounds`, an interval lasts its work + rest; distances per round
+  (`distanceScheme`) count round by round, and an EMOM in rotation counts each station on 1/N of the intervals;
 * strength (For Load, scored by load, or any score with sets, D122): completed sets, warm-ups under half the best set
   left out, a set of 1 to 5 reps worth half; one movement or one complex reads the athlete's sets, several lines
   the prescription.

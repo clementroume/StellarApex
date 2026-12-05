@@ -15,10 +15,12 @@ import apex.stellar.aldebaran.model.enums.PerformedBy;
 import apex.stellar.aldebaran.model.enums.RelayHandover;
 import apex.stellar.aldebaran.model.enums.ScoreMode;
 import apex.stellar.aldebaran.model.enums.TeamScoreMode;
+import apex.stellar.aldebaran.model.enums.Unit;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Consistency of the WOD model of lot E (D198): blocks, relay groups, team composition, score
@@ -51,6 +53,11 @@ final class WodModelRules {
     if (rules.isHigherIsBetter() && wod.getScoreType() != ScoreType.TIME) {
       throw new InvalidWodException("error.wod.higher.is.better.time");
     }
+    // A rotation needs stations to rotate through (audit 10.4)
+    if (rules.isRotating()
+        && wod.getMovements().stream().filter(m -> m.getSegment() == Segment.MAIN).count() < 2) {
+      throw new InvalidWodException("error.wod.rotation.lines");
+    }
     checkBlocks(wod);
     checkGroups(wod);
     for (WodMovement line : wod.getMovements()) {
@@ -66,8 +73,37 @@ final class WodModelRules {
       if (lr.getRepsIncrement() == null) {
         lr.setRepsIncrementEveryRounds(null);
       }
+      normalizeDistanceScheme(line);
     }
     computeRoundReps(wod, rules);
+  }
+
+  /**
+   * A distance per round ("400-800-1200", D198): at least two positive numbers in the line's distance
+   * unit, written "a-b-c"; the line's distance is the first round's when it has none, so that the
+   * line counts a distance. Blank: none.
+   */
+  private static void normalizeDistanceScheme(WodMovement line) {
+    LineRules lr = line.getRules();
+    String scheme = lr.getDistanceScheme();
+    if (scheme == null || scheme.isBlank()) {
+      lr.setDistanceScheme(null);
+      return;
+    }
+    List<Double> values = LinePrescription.distances(scheme);
+    if (values == null) {
+      throw new InvalidWodException("error.wod.line.distance.scheme");
+    }
+    lr.setDistanceScheme(
+        values.stream()
+            .map(v -> v % 1 == 0 ? String.valueOf(v.longValue()) : String.valueOf(v))
+            .collect(Collectors.joining("-")));
+    if (line.getDistance() == null) {
+      line.setDistance(values.getFirst());
+    }
+    if (line.getDistanceUnit() == null) {
+      line.setDistanceUnit(Unit.METERS);
+    }
   }
 
   /**

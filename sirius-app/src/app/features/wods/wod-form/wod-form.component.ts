@@ -75,6 +75,11 @@ export class WodFormComponent implements OnInit {
   });
   /** A box WOD flagged as competition: the public switch is then hidden (never public). */
   readonly isCompetition = computed(() => this.canBeCompetition() && !!this.publicationValue().competition);
+  /** The box the WOD is written for (null: personal), for the WODs it may follow. */
+  readonly linkGymId = computed(() => {
+    const v = {...this.publication.getRawValue(), ...this.publicationValue()};
+    return v.visibility === 'GYM' ? this.originalWod()?.gymId ?? v.gymId ?? null : null;
+  });
   readonly visibility = computed(() => this.publicationValue().visibility ?? this.publication.controls.visibility.value);
 
   // --- LIFECYCLE ---

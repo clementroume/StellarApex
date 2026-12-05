@@ -182,7 +182,11 @@ export type LineRulesForm = FormGroup<{
   scaledOnly: FormControl<boolean>;
   standardFr: FormControl<string>;
   standardEn: FormControl<string>;
-  // Rules the editor does not show, kept as they were (partner hold, distance scheme, Scaled standards...)
+  /** Distance of each round ("200-400-600"), in the line's distance unit (D198). */
+  distanceScheme: FormControl<string>;
+  scaledStandardFr: FormControl<string>;
+  scaledStandardEn: FormControl<string>;
+  // Rules the editor does not show, kept as they were (partner hold...)
   kept: FormControl<LineRules>;
 }>;
 
@@ -209,6 +213,9 @@ export function lineRulesForm(line?: WodMovementResponse | null): LineRulesForm 
     scaledOnly: flag(r.scaledOnly),
     standardFr: text(r.standardFr, 1000),
     standardEn: text(r.standardEn, 1000),
+    distanceScheme: text(r.distanceScheme, 100),
+    scaledStandardFr: text(r.scaledStandardFr, 1000),
+    scaledStandardEn: text(r.scaledStandardEn, 1000),
     kept: new FormControl<LineRules>({...r}, {nonNullable: true})
   });
 }
@@ -219,7 +226,8 @@ const blank = (value: string) => value.trim() || null;
  * The rules of a line as Aldebaran reads them: the kept rules, then what the editor shows. The block and the
  * group only when the WOD has blocks / relay groups; the carried load only when it is not on every line.
  */
-export function lineRulesRequest(group: LineRulesForm, context: {blocks: boolean; groups: boolean; carriedSome: boolean}):
+export function lineRulesRequest(group: LineRulesForm,
+                                 context: {blocks: boolean; groups: boolean; carriedSome: boolean; distanceRounds?: boolean}):
   LineRules {
   const v = group.getRawValue();
   return {
@@ -243,7 +251,11 @@ export function lineRulesRequest(group: LineRulesForm, context: {blocks: boolean
     scaledRemoved: v.scaledRemoved,
     scaledOnly: v.scaledOnly,
     standardFr: blank(v.standardFr),
-    standardEn: blank(v.standardEn)
+    standardEn: blank(v.standardEn),
+    // A distance per round only on a distance line of a format that repeats rounds (D198)
+    distanceScheme: context.distanceRounds ? blank(v.distanceScheme) : null,
+    scaledStandardFr: blank(v.scaledStandardFr),
+    scaledStandardEn: blank(v.scaledStandardEn)
   };
 }
 

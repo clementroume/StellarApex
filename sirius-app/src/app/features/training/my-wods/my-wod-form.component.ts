@@ -22,7 +22,7 @@ import {WodEditorComponent} from '../../wods/wod-editor/wod-editor.component';
       @if (isLoading()) {
         <div class="flex justify-center py-16"><hlm-spinner class="text-3xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
       } @else {
-        <app-wod-editor [initial]="wod()" (submitted)="save($event)" (cancelled)="cancel()"/>
+        <app-wod-editor [initial]="wod()" [gymId]="null" (submitted)="save($event)" (cancelled)="cancel()"/>
       }
     </app-page>
   `

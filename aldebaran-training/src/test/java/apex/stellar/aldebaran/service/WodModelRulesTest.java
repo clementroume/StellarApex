@@ -14,6 +14,7 @@ import apex.stellar.aldebaran.model.enums.PerformedBy;
 import apex.stellar.aldebaran.model.enums.RelayHandover;
 import apex.stellar.aldebaran.model.enums.ScoreMode;
 import apex.stellar.aldebaran.model.enums.TeamScoreMode;
+import apex.stellar.aldebaran.model.enums.Unit;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -289,5 +290,37 @@ class WodModelRulesTest {
     chipper.setRounds(4);
     chipper.getRules().setTimeGainEveryRounds(2);
     assertThatCode(() -> WodModelRules.normalizeAndCheck(chipper)).doesNotThrowAnyException();
+  }
+
+  @Test
+  @DisplayName("Distances per round: written a-b-c, the first one is the line's distance; anything else refused")
+  void distanceScheme() {
+    Wod run = wod(ScoreType.TIME, null, 1);
+    WodMovement line = run.getMovements().getFirst();
+    line.getRules().setDistanceScheme(" 200 - 400-0.5 ");
+    WodModelRules.normalizeAndCheck(run);
+    assertThat(line.getRules().getDistanceScheme()).isEqualTo("200-400-0.5");
+    assertThat(line.getDistance()).isEqualTo(200.0);
+    assertThat(line.getDistanceUnit()).isEqualTo(Unit.METERS);
+
+    line.getRules().setDistanceScheme("  ");
+    WodModelRules.normalizeAndCheck(run);
+    assertThat(line.getRules().getDistanceScheme()).isNull();
+
+    line.getRules().setDistanceScheme("400");
+    assertRefused(run, "error.wod.line.distance.scheme");
+    line.getRules().setDistanceScheme("400 m then 800");
+    assertRefused(run, "error.wod.line.distance.scheme");
+  }
+
+  @Test
+  @DisplayName("An EMOM in rotation needs two stations at least (10.4)")
+  void rotationNeedsStations() {
+    Wod one = wod(ScoreType.NONE, null, 1);
+    one.getRules().setRotating(true);
+    assertRefused(one, "error.wod.rotation.lines");
+    Wod two = wod(ScoreType.NONE, null, 2);
+    two.getRules().setRotating(true);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(two)).doesNotThrowAnyException();
   }
 }

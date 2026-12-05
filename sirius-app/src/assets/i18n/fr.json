@@ -877,6 +877,7 @@
       "REPS_PER_ROUND": "Pour une AMRAP à tour fixe : les scores sont en total de répétitions, aussi affichés en tours + rép. Laisser vide pour les échelles ou les chippers."
     },
     "QUICK": {
+      "ROTATING": "En rotation (une ligne par intervalle)",
       "ROUNDS": "Rounds",
       "EVERY": "Toutes les (min)",
       "DURATION": "Durée (min)",
@@ -1012,6 +1013,10 @@
         "GROUP": "Group {{index}}",
         "SCALED_ONLY": "Scaled only"
       },
+      "STANDARD": "Standard :",
+      "ROTATION": "En rotation",
+      "ROTATION_MINUTE": "Min {{n}}",
+      "ROTATION_INTERVAL": "Int. {{n}}",
       "SCORE_RULES": {
         "LABEL": "Score :",
         "SUM_OF_ROUND_TIMES": "somme des temps de tour",
@@ -1126,12 +1131,17 @@
       "GROUP": "Groupe de la ligne",
       "WHOLE_TEAM": "Toute l'équipe",
       "SCALED_FORMAT_HINT": "Seulement si le format Scaled diffère (vide = comme RX).",
+      "WOD_STANDARD": "Standard du WOD",
+      "SCALED_STANDARD": "Standard Scaled",
+      "SCALED_STANDARD_PLACEHOLDER": "Ex. : ring rows à la place des tractions…",
       "SCALED_REMOVED": "Retirée en Scaled",
       "PREVIEW_HINT": "Tel que les athlètes le verront.",
       "LINE": {
         "REPS_FEMALE": "Reps H/F différentes",
         "REPS_MW": "Reps H/F",
         "REP_DISTANCE": "Distance par rep",
+        "DISTANCE_SCHEME": "Distances par tour",
+        "DISTANCE_SCHEME_PLACEHOLDER": "200-400-600",
         "INCREMENT": "+ reps",
         "INCREMENT_ROUNDS": "tous les N rounds",
         "BODYWEIGHT": "Multiple du poids du corps H/F",
@@ -1143,6 +1153,7 @@
         "STANDARD": "Standard",
         "STANDARD_PLACEHOLDER": "Ex. : menton au-dessus de la barre, « row or run »…",
         "CHIPS": {
+          "DISTANCE_SCHEME": "Distances par tour",
           "REP_DISTANCE": "Distance par rep",
           "INCREMENT": "Reps en plus",
           "BODYWEIGHT": "Poids du corps",

@@ -151,7 +151,11 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   whiteboard writes "3 x 0:30", rest between sets and a strength window; the 18.2a form recalls the 18.2 score and the
   time it left (`followedReminder`). Also: a shuttle's course length (technique SHUTTLE), loads per bell ("2 ×" on the
   board from `display.implementCount`), "done by" only with a mixed imposed team, calories / distance scores only when a
-  line counts them, the Scaled format fields of the format only (`scaledFields`).
+  line counts them, the Scaled format fields of the format only (`scaledFields`). Decisions of 2026-12-05: distances per
+  round (line option `DISTANCE_SCHEME`, distance lines of a format with rounds, `distanceRoundsOf`), the WOD standard (WOD
+  text `standard`) and the line's Scaled standard (Scaled tab), both written on the whiteboard (`wodStandard`,
+  `lineStandard`); an EMOM in rotation (`rotating`, board "Min 1 / Min 2", `rotationSlot`); the linked WOD search asks
+  scope `LINKABLE` with the WOD's box (editor input `gymId`, unset = the initial WOD's).
   Prescribed loads and box heights are shown from `WodMovementResponse.equivalents` (`UnitService.lineLoadPair`,
   `lineHeightPair`, `lineLoadFor`: box values, never converted here); implement sizes come from
   `WodReferenceData.implementSizes`; the editor keeps each line's unit of origin.

@@ -117,6 +117,33 @@ describe('WodWhiteboardComponent', () => {
     expect(component.sortedMovements().map(m => m.movement.name)).toEqual(['Thruster', 'Pull-up']);
   });
 
+  it('should write the WOD standard and each line standard, the Scaled one on the Scaled board (D198)', () => {
+    const wod = buildWod({
+      rules: {standardEn: 'Bar over the head', standardFr: 'Barre au-dessus de la tête'},
+      movements: [{id: 11, movement: movement(1, 'Thruster'), orderIndex: 1, repsScheme: '21-15-9',
+        rules: {standardEn: 'Full lockout', scaledStandardEn: 'Box squat allowed'}}]
+    });
+    init(wod);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('#wod-standard')?.textContent).toContain('Bar over the head');
+    expect(component.lineStandard(wod.movements[0])).toBe('Full lockout');
+    expect(el.querySelector('.line-standard')?.textContent).toContain('Full lockout');
+    component.version.set('SCALED');
+    expect(component.lineStandard(wod.movements[0])).toBe('Box squat allowed');
+  });
+
+  it('should number the stations of an EMOM in rotation (10.4)', () => {
+    const wod = buildWod({wodType: 'EMOM', structure: 'EVERY_MINUTE', scoreType: 'NONE', emomRounds: 15, emomInterval: 60,
+      rules: {rotating: true}});
+    init(wod);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(Array.from(el.querySelectorAll('.rotation-slot')).map(e => e.textContent?.trim()))
+      .toEqual(['WOD.BOARD.ROTATION_MINUTE', 'WOD.BOARD.ROTATION_MINUTE']);
+    expect(el.querySelector('#rotation-badge')).not.toBeNull();
+    init({...wod, rules: {rotating: false}});
+    expect((fixture.nativeElement as HTMLElement).querySelector('.rotation-slot')).toBeNull();
+  });
+
   it('should write the prescribed sets before the reps', () => {
     const wod = buildWod({wodType: 'FOR_LOAD', structure: 'SETS', repScheme: '5x5'});
     init(wod);

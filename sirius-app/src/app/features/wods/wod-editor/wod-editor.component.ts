@@ -106,7 +106,7 @@ const SETS_DEFAULTS: Record<string, string> = {SETS: '5x5', SCHEME: '5-5-3-3-1',
 
 /** How the sets of a strength or skill piece are written: sets × reps, reps per set, an N RM, or sets of a complex. */
 /** A WOD text opened by its chip. */
-export type WodText = 'notes' | 'description' | 'tiebreak';
+export type WodText = 'notes' | 'description' | 'tiebreak' | 'standard';
 
 export type SetsMode = 'SETS' | 'CELLS' | 'RM' | 'COMPLEX';
 
@@ -195,6 +195,9 @@ export class WodEditorComponent implements OnInit {
   readonly initial = input<WodResponse | null>(null);
   /** Category of a new WOD (e.g. FOR_LOAD for a Skill block). */
   readonly defaultFormat = input('FOR_TIME');
+  /** The box the WOD belongs to (null: personal), for the WODs it may follow; unset: the initial WOD's. */
+  readonly gymId = input<number | null | undefined>(undefined);
+  protected readonly linkGymId = computed(() => this.gymId() !== undefined ? this.gymId() ?? null : this.initial()?.gymId ?? null);
   /** Label of the save button ("Done" in a session, "Save" on the WOD page). */
   readonly submitLabel = input('SESSION.FORM.WOD_DONE');
   readonly busy = input(false);
@@ -222,10 +225,11 @@ export class WodEditorComponent implements OnInit {
   protected readonly revision = signal(0);
   /** Bumped when the lines are tidied (format, tab or line changed): line options opened but empty close. */
   protected readonly collapse = signal(0);
-  /** WOD texts, each opened by its "+" chip (notes, description, tie-break), closed again when left empty. */
-  protected readonly texts: WodText[] = ['notes', 'description', 'tiebreak'];
+  /** WOD texts, each opened by its "+" chip (notes, description, tie-break, standard), closed again when left empty. */
+  protected readonly texts: WodText[] = ['notes', 'description', 'tiebreak', 'standard'];
   protected readonly textLabels: Record<WodText, string> = {
-    notes: 'WOD.QUICK.NOTES', description: 'WOD.FIELDS.DESCRIPTION', tiebreak: 'WOD.FIELDS.TIEBREAK'
+    notes: 'WOD.QUICK.NOTES', description: 'WOD.FIELDS.DESCRIPTION', tiebreak: 'WOD.FIELDS.TIEBREAK',
+    standard: 'WOD.EDITOR.WOD_STANDARD'
   };
   private readonly openedTexts = signal<ReadonlySet<WodText>>(new Set());
   /** WOD families (Girls, Hero, Open...), from Aldebaran's reference data: the admin's (catalog WODs, D200). */
@@ -285,6 +289,8 @@ export class WodEditorComponent implements OnInit {
     ladderStart: new FormControl<number | null>(3, Validators.min(1)),
     ladderStep: new FormControl<number | null>(3, Validators.min(1)),
     ladderEnd: new FormControl<number | null>(null, Validators.min(1)),
+    // EMOM in rotation: one station per interval in turn (audit 10.4)
+    rotating: new FormControl<boolean>(false, {nonNullable: true}),
     // Strength / skill sets ("5x5", "5-5-3-3-1", or free text)
     sets: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(50)}),
     carriedLoad: new FormControl<number | null>(null, Validators.min(0)),
@@ -298,6 +304,9 @@ export class WodEditorComponent implements OnInit {
     descriptionEn: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(4000)}),
     tiebreakFr: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(1000)}),
     tiebreakEn: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(1000)}),
+    // The WOD's standard (D198: rare rules in a standard text, WodRules.standardFr/En)
+    standardFr: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(4000)}),
+    standardEn: new FormControl<string>('', {nonNullable: true, validators: Validators.maxLength(4000)}),
     // Lot E: team, official Scaled format, advanced functions
     team: teamForm(),
     scaledFormat: scaledFormatForm(),
@@ -822,6 +831,7 @@ export class WodEditorComponent implements OnInit {
       case 'ROUNDS': return category === 'FOR_TIME' && structure === 'ROUNDS' || structure === 'MAX_REPS';
       case 'EMOM_ROUNDS': return category === 'EMOM' && structure !== 'DEATH_BY' || category === 'TABATA';
       case 'WORK': return category === 'TABATA' || structure === 'INTERVALS';
+      case 'ROTATION': return category === 'EMOM' && structure !== 'DEATH_BY';
       case 'REST': return category === 'TABATA' || structure === 'INTERVALS' || category === 'FOR_TIME' && structure === 'ROUNDS';
       default: return true;
     }
@@ -862,6 +872,11 @@ export class WodEditorComponent implements OnInit {
       if (heightApplies(facts, row.equipment, row.techniques)) shown.add('HEIGHT');
     }
     return ALL_EXTRAS.filter(m => shown.has(m) && (m !== 'LOAD' || this.allowsLoad()));
+  }
+
+  /** A distance line of a format that repeats rounds: its distance may change each round ("200-400-600", D198). */
+  distanceRoundsOf(index: number): boolean {
+    return this.measureOfRow(index) === 'DISTANCE' && this.incrementsShown();
   }
 
   /** The row's movement covers ground (distance per rep). */
@@ -1220,6 +1235,11 @@ export class WodEditorComponent implements OnInit {
       groups: team && v.team.relayGroups && v.team.groups.length > 0,
       carriedSome: v.advanced.carriedOn && !v.advanced.carriedLoadAllLines
     };
+    // A distance scheme stands for the line's distance when none is typed: its first round
+    const schemeStart = (i: number) => {
+      const first = Number(this.form.controls.rows.at(i).controls.rules.controls.distanceScheme.value.split('-')[0]);
+      return this.distanceRoundsOf(i) && first > 0 ? first : undefined;
+    };
     // For Load › Max: "5RM" gives each line its N (a total of maxes when several lines)
     const rmN = category === 'FOR_LOAD' && structure === 'MAX' ? /^\s*(\d+)\s*RM\s*$/i.exec(v.sets)?.[1] : undefined;
     const movements: WodMovementRequest[] = v.rows.map((r, i) => {
@@ -1241,8 +1261,8 @@ export class WodEditorComponent implements OnInit {
         repsScheme,
         // The WOD's sets ("5x5"), else the line's own (an accessory "3 x 30 s" hold)
         sets: sets ? sets.sets : complexSets ?? r.kept.sets ?? undefined,
-        distance: measure === 'DISTANCE' ? r.distance ?? undefined : undefined,
-        distanceUnit: measure === 'DISTANCE' && r.distance != null ? r.distanceUnit : undefined,
+        distance: measure === 'DISTANCE' ? r.distance ?? schemeStart(i) : undefined,
+        distanceUnit: measure === 'DISTANCE' && (r.distance ?? schemeStart(i)) != null ? r.distanceUnit : undefined,
         calories: measure === 'CALORIES' ? r.calories ?? undefined : undefined,
         caloriesFemale: measure === 'CALORIES' ? r.caloriesFemale ?? undefined : undefined,
         durationSeconds: measure === 'TIME' ? r.durationSeconds ?? undefined : undefined,
@@ -1265,7 +1285,7 @@ export class WodEditorComponent implements OnInit {
           ? scaledLineRequest(this.form.controls.rows.at(i).controls.scaled,
             {weightUnit: r.weightUnit, distanceUnit: r.distanceUnit, heightUnit: r.heightUnit})
           : null,
-        rules: lineRulesRequest(this.form.controls.rows.at(i).controls.rules, context),
+        rules: lineRulesRequest(this.form.controls.rows.at(i).controls.rules, {...context, distanceRounds: this.distanceRoundsOf(i)}),
         positionValues: r.positionValues
       };
     });
@@ -1275,12 +1295,15 @@ export class WodEditorComponent implements OnInit {
     const repMax = category === 'FOR_LOAD' && structure === 'MAX' ? /^\s*(\d+)\s*RM\s*$/i.exec(v.sets)?.[1] : undefined;
     const rules = wodRulesRequest(this.keptRules, this.form.controls.team, this.form.controls.scaledFormat,
       this.withScaled(), this.form.controls.advanced, this.scoreOptions());
+    rules.standardFr = text(v.standardFr) ?? null;
+    rules.standardEn = text(v.standardEn) ?? null;
     // The Scaled format sends only what the format has (lot E 5.4)
     const scaledFields = this.scaledFields();
     if (!scaledFields.rounds) rules.scaledRounds = null;
     if (!scaledFields.timeCap) rules.scaledTimeCapSeconds = null;
     if (!scaledFields.scheme) rules.scaledRepScheme = null;
     rules.ladderEnd = startStep && structure !== 'DEATH_BY' ? v.ladderEnd : null;
+    rules.rotating = this.has('ROTATION') && v.rotating && v.rows.filter(r => r.segment === 'MAIN').length > 1;
     // Reps per round (men's and women's) are Aldebaran's, worked out from the lines (lot E 4.7); the
     // stored values travel back unchanged so a WOD counting distance or time keeps its own
     return fitProfile({
@@ -1434,6 +1457,7 @@ export class WodEditorComponent implements OnInit {
       ladderStart: wod.ladderStart ?? (structure === 'DEATH_BY' ? 1 : 3),
       ladderStep: wod.ladderStep ?? (structure === 'DEATH_BY' ? 1 : 3),
       ladderEnd: wod.rules?.ladderEnd ?? null,
+      rotating: wod.rules?.rotating ?? false,
       sets: !withSets(category) ? ''
         : structure === 'COMPLEX' ? String(wod.movements[0]?.sets ?? parseSets(wod.repScheme ?? '')?.sets ?? '')
           : wod.repScheme ?? '',
@@ -1443,7 +1467,8 @@ export class WodEditorComponent implements OnInit {
       family: wod.category ?? null,
       notesFr: wod.notesFr ?? '', notesEn: wod.notesEn ?? '',
       descriptionFr: wod.descriptionFr ?? '', descriptionEn: wod.descriptionEn ?? '',
-      tiebreakFr: wod.tiebreakFr ?? '', tiebreakEn: wod.tiebreakEn ?? ''
+      tiebreakFr: wod.tiebreakFr ?? '', tiebreakEn: wod.tiebreakEn ?? '',
+      standardFr: wod.rules?.standardFr ?? '', standardEn: wod.rules?.standardEn ?? ''
     });
     this.keptRules = {...(wod.rules ?? {})};
     this.pendingAutoTitle = wod.title ?? null;

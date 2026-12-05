@@ -47,6 +47,8 @@ export class EditorAdvancedComponent {
 
   /** The score options of the WOD (null while unknown: all offered), lot E 7.1-7.5. */
   readonly options = input<ScoreOptions | null>(null);
+  /** The WOD's box (null: personal): the search offers only the WODs it may follow (audit 7.7). */
+  readonly linkGymId = input<number | null>(null);
 
   private readonly allSwitches: AdvancedSwitch[] = ['blocksOn', 'carriedOn', 'partitioned', 'timeGainOn', 'followsOn', 'scoreOn'];
   protected readonly switches = computed(() => {
@@ -75,7 +77,8 @@ export class EditorAdvancedComponent {
       debounceTime(300),
       distinctUntilChanged(),
       switchMap(query => query.length < 2 ? of([]) : this.wodService
-        .getWods({search: query}, 0, 8, new HttpContext().set(BYPASS_LOADER, true))
+        .getWods({search: query, scope: 'LINKABLE', gymId: this.linkGymId() ?? undefined}, 0, 8,
+          new HttpContext().set(BYPASS_LOADER, true))
         .pipe(map(slice => slice.content), catchError(() => of([])))),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe(list => this.results.set(list));

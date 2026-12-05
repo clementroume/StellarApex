@@ -14,6 +14,7 @@ import {WodRequest} from '../../../api/aldebaran/models/wod.model';
 @Component({selector: 'app-wod-editor', standalone: true, template: ''})
 class FakeQuickFormComponent {
   readonly initial = input<any>(null);
+  readonly gymId = input<number | null | undefined>(undefined);
   readonly submitted = output<WodRequest>();
   readonly cancelled = output<void>();
 }

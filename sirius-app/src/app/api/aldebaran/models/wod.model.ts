@@ -54,6 +54,8 @@ export interface WodRules {
   relayHandover?: RelayHandover | null;
   // Ascending ladder: reps of the last rung (Feeks climbs to 16), or open to the time cap
   ladderEnd?: number | null;
+  /** EMOM in rotation: one line per interval in turn (minute 1 = line 1...), audit 10.4. */
+  rotating?: boolean;
 }
 
 /** A block of contiguous lines (lot E): its rounds, time window and rest after. */
@@ -108,7 +110,8 @@ export interface PositionValue {
   value: number;
 }
 
-export type WodScope = 'ALL' | 'MINE' | 'GYM' | 'PUBLIC';
+/** LINKABLE: the WODs another WOD may follow (public, the box given by gymId, else one's personal ones). */
+export type WodScope = 'ALL' | 'MINE' | 'GYM' | 'PUBLIC' | 'LINKABLE';
 
 export interface WodSummaryResponse {
   id: number;
@@ -508,7 +511,7 @@ export interface WodReferenceData {
 
 /** A structure field of a WOD, allowed or required by its format profile. */
 export type FormatField = 'ROUNDS' | 'REST' | 'WORK' | 'TIME_CAP' | 'EMOM_INTERVAL' | 'EMOM_ROUNDS' | 'LADDER'
-  | 'LADDER_END' | 'REPS_PER_ROUND' | 'REP_MAX' | 'ATTEMPTS';
+  | 'LADDER_END' | 'REPS_PER_ROUND' | 'REP_MAX' | 'ATTEMPTS' | 'ROTATION';
 /** What a line may ask to do. */
 export type LineQuantity = 'REPS' | 'MAX' | 'CALORIES' | 'DISTANCE' | 'TIME';
 /** How a line may prescribe its load: fixed, % of RM or bodyweight ratio. */

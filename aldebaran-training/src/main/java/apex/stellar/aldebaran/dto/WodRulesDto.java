@@ -52,14 +52,16 @@ public record WodRulesDto(
     TeamScoreMode teamScoreMode,
     RelayHandover relayHandover,
     // --- Ascending ladder: reps of the last rung (Feeks climbs to 16), or open to the time cap ---
-    @Min(value = 1, message = "{validation.value.positive}") Integer ladderEnd) {
+    @Min(value = 1, message = "{validation.value.positive}") Integer ladderEnd,
+    // --- EMOM in rotation: one line per interval in turn (audit 10.4) ---
+    Boolean rotating) {
 
   /** No rule set (the defaults). */
   public static final WodRulesDto NONE =
       new WodRulesDto(
           false, null, null, null, null, false, ScoreMode.NORMAL, false, null, null, false, null,
           null, false, null, false, true, null, null, null, null, null, null, null, null, null,
-          null, null, null);
+          null, null, null, false);
 
   /** Defaults: score mode NORMAL, carried load on all lines. */
   public WodRulesDto {
@@ -87,6 +89,9 @@ public record WodRulesDto(
     if (carriedLoadAllLines == null) {
       carriedLoadAllLines = true;
     }
+    if (rotating == null) {
+      rotating = false;
+    }
   }
 
   /**
@@ -103,6 +108,6 @@ public record WodRulesDto(
         barIntervalSeconds, attemptsPerLift, partitioned, carriedLoadType, carriedLoadOptional,
         carriedLoadAllLines, standardEn, standardFr, scaledStructure, scaledRounds,
         scaledRepsPerRound, scaledTimeCapSeconds, scaledRepScheme, teamMen, teamWomen,
-        teamScoreMode, relayHandover, ladderEnd);
+        teamScoreMode, relayHandover, ladderEnd, rotating);
   }
 }

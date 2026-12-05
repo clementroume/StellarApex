@@ -1,3 +1,5 @@
+import {By} from '@angular/platform-browser';
+import {EditorAdvancedComponent} from './editor-advanced/editor-advanced.component';
 import {Component, input} from '@angular/core';
 import {WodWhiteboardComponent} from '../wod-whiteboard/wod-whiteboard.component';
 import {HttpErrorResponse} from '@angular/common/http';
@@ -63,6 +65,7 @@ describe('WodEditorComponent', () => {
   };
 
   const previewWod = vi.fn();
+  const getWods = vi.fn().mockReturnValue(of({content: [], last: true}));
   const readableTexts = vi.fn().mockImplementation((check: {texts: string[]}) => of(check.texts.map(t => t !== 'abc')));
   const init = (inputs: Record<string, unknown> = {}) => {
     fixture = TestBed.createComponent(WodEditorComponent);
@@ -80,7 +83,7 @@ describe('WodEditorComponent', () => {
         {provide: WodService, useValue: {getReferenceData: () => of({implementSizes: {
           kettlebellKg: [4, 6, 8, 12, 16, 20, 24, 28, 32, 36, 40, 48], kettlebellLb: [9, 13, 18, 26, 35, 44, 53, 62, 70, 80, 88, 106],
           dumbbellKg: [2.5, 5, 7.5, 10], dumbbellLb: [5, 10, 15], medballKg: [3, 4, 6, 9], medballLb: [6, 10, 14, 20],
-          boxCm: [51, 61, 76], boxIn: [20, 24, 30], targetCm: [244, 274, 305], targetIn: [96, 108, 120]}, categories: ['GIRLS', 'HERO']}), getWod: () => of({title: '18.2'}), previewWod}},
+          boxCm: [51, 61, 76], boxIn: [20, 24, 30], targetCm: [244, 274, 305], targetIn: [96, 108, 120]}, categories: ['GIRLS', 'HERO']}), getWod: () => of({title: '18.2'}), previewWod, getWods}},
         {provide: BalanceService, useValue: {readableTexts}},
         {provide: UnitService, useValue: {unitSystem: signal('METRIC'), massUnit: signal('KG')}}]
     }).compileComponents();
@@ -676,6 +679,57 @@ describe('WodEditorComponent', () => {
     pick(1, 1);
     fixture.detectChanges();
     expect(component.buildRequest().scoreType).toBe('LOAD');
+  });
+
+  it('should write distances per round, the WOD standard and a Scaled standard (D198)', () => {
+    init();
+    component.setCategory('FOR_TIME');
+    component.form.patchValue({rounds: 3});
+    pick(0, 6);
+    fixture.detectChanges();
+    const row = component.form.controls.rows.at(0);
+    row.patchValue({measure: 'DISTANCE', distance: null});
+    expect(component.distanceRoundsOf(0)).toBe(true);
+    row.controls.rules.patchValue({distanceScheme: '200-400-600', scaledStandardEn: 'Walk allowed', scaledStandardFr: ''});
+    component.form.patchValue({standardEn: 'Run outside', standardFr: ''});
+
+    const request = component.buildRequest();
+    expect(request.movements[0]).toMatchObject({distance: 200, distanceUnit: 'METERS'});
+    expect(request.movements[0].rules).toMatchObject({distanceScheme: '200-400-600', scaledStandardEn: 'Walk allowed'});
+    expect(request.rules).toMatchObject({standardEn: 'Run outside', standardFr: null});
+
+    // A format without rounds drops the distances per round
+    component.setStructure('SINGLE');
+    expect(component.distanceRoundsOf(0)).toBe(false);
+    expect(component.buildRequest().movements[0].rules?.distanceScheme ?? null).toBeNull();
+  });
+
+  it('should send an EMOM in rotation, never with a single line or outside EMOM (10.4)', () => {
+    init();
+    component.setCategory('EMOM');
+    pick(0, 2);
+    component.addRow();
+    pick(1, 3);
+    component.form.patchValue({rotating: true});
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('#emom-rotating')).not.toBeNull();
+    expect(component.buildRequest().rules?.rotating).toBe(true);
+
+    component.setCategory('AMRAP');
+    expect(component.buildRequest().rules?.rotating).toBe(false);
+  });
+
+  it('should search only the WODs the WOD may follow: public ones and its box (7.7)', () => {
+    vi.useFakeTimers();
+    try {
+      init({gymId: 300});
+      const advanced = fixture.debugElement.query(By.directive(EditorAdvancedComponent)).componentInstance as EditorAdvancedComponent;
+      advanced.search('18.2');
+      vi.advanceTimersByTime(400);
+      expect(getWods).toHaveBeenCalledWith({search: '18.2', scope: 'LINKABLE', gymId: 300}, 0, 8, expect.anything());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('should give back a calories score once a line counts calories (review)', () => {

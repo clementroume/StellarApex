@@ -8,7 +8,7 @@ import {FormatProfile, PerformedBy} from '../../../../api/aldebaran/models/wod.m
 import {LineRulesForm} from '../wod-editor.form';
 
 /** Options opened by a "+" chip. */
-export type LineOption = 'REP_DISTANCE' | 'INCREMENT' | 'BODYWEIGHT' | 'CUTOFF' | 'TEAM' | 'STANDARD';
+export type LineOption = 'REP_DISTANCE' | 'DISTANCE_SCHEME' | 'INCREMENT' | 'BODYWEIGHT' | 'CUTOFF' | 'TEAM' | 'STANDARD';
 
 /**
  * Options of a WOD line (lot E, 5 quater), never folded: each option the format and the movement allow is a "+"
@@ -46,6 +46,10 @@ export class LineOptionsComponent {
   // What the line's movement and measure take (lot E, 5 ter); a value already set stays shown
   /** The movement covers ground: distance per rep. */
   readonly advancing = input(true);
+  /** A distance line of a format that repeats rounds: distances per round ("200-400-600"). */
+  readonly distanceRounds = input(false);
+  /** The unit of the line's distance, which the distances per round share. */
+  readonly distanceUnitLabel = input('');
   /** The format repeats rounds: reps added every N rounds. */
   readonly increments = input(true);
   /** A set to keep unbroken: not a strength set, not a distance or a time. */
@@ -102,6 +106,7 @@ export class LineOptionsComponent {
   available(): LineOption[] {
     const options: [LineOption, boolean][] = [
       ['REP_DISTANCE', this.advancing()],
+      ['DISTANCE_SCHEME', this.distanceRounds()],
       ['INCREMENT', this.increments()],
       ['BODYWEIGHT', this.allowsBodyweight()],
       ['CUTOFF', this.allowsCutoff()],
@@ -121,6 +126,7 @@ export class LineOptionsComponent {
     const c = this.group().controls;
     switch (option) {
       case 'REP_DISTANCE': return c.repDistance.value != null;
+      case 'DISTANCE_SCHEME': return !!c.distanceScheme.value.trim();
       case 'INCREMENT': return c.repsIncrement.value != null || c.repsIncrementEveryRounds.value != null;
       case 'BODYWEIGHT': return c.bodyweightRatio.value != null || c.bodyweightRatioFemale.value != null;
       case 'CUTOFF': return c.cutoffSeconds.value != null || c.cutoffSecondsFemale.value != null;

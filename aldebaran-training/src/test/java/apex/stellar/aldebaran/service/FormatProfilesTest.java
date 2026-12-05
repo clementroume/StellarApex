@@ -123,6 +123,19 @@ class FormatProfilesTest {
   }
 
   @Test
+  @DisplayName("A rotation belongs to an EMOM of intervals, never to a Death by or another format (10.4)")
+  void rotationOnEmomOnly() {
+    Wod emom = wod(WodType.EMOM, WodStructure.EVERY_MINUTE, ScoreType.NONE, line("10"), line("12"));
+    emom.setEmomRounds(15);
+    emom.getRules().setRotating(true);
+    assertThatCode(() -> FormatProfiles.check(emom)).doesNotThrowAnyException();
+    Wod amrap = wod(WodType.AMRAP, WodStructure.ROUNDS, ScoreType.REPS, line("10"), line("12"));
+    amrap.setTimeCapSeconds(600);
+    amrap.getRules().setRotating(true);
+    assertThatThrownBy(() -> FormatProfiles.check(amrap)).hasMessage("error.wod.format.field.forbidden");
+  }
+
+  @Test
   @DisplayName("A calories score needs a line that counts calories (4.3)")
   void scoreQuantityNeedsALine() {
     apex.stellar.aldebaran.model.entities.Movement burpee =

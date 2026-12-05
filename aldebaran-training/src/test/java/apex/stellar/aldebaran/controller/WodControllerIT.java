@@ -1,5 +1,6 @@
 package apex.stellar.aldebaran.controller;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -1420,6 +1421,55 @@ class WodControllerIT extends BaseIntegrationTest {
                 .header("X-Auth-Memberships", "999:ATHLETE:")
                 .header("X-Internal-Secret", "test-internal-secret"))
         .andExpect(status().isNoContent());
+  }
+
+  @Test
+  @DisplayName("GET /wods?scope=LINKABLE: public WODs and the WOD's box, or one's personal WODs (7.7)")
+  void testGetWods_ScopeLinkable() throws Exception {
+    for (Object[] w :
+        new Object[][] {
+          {"Linkable public", true, null, 88L},
+          {"Linkable box 300", false, 300L, 77L},
+          {"Linkable box 101", false, 101L, 77L},
+          {"Linkable mine", false, null, 20L}
+        }) {
+      wodRepository.save(
+          Wod.builder()
+              .title((String) w[0])
+              .wodType(WodType.AMRAP)
+              .scoreType(ScoreType.REPS)
+              .isPublic((Boolean) w[1])
+              .gymId((Long) w[2])
+              .authorId((Long) w[3])
+              .build());
+    }
+
+    mockMvc
+        .perform(
+            get("/aldebaran/wods")
+                .param("scope", "LINKABLE")
+                .param("gymId", "300")
+                .param("search", "Linkable")
+                .param("sort", "title")
+                .header("X-Auth-User-Id", "20")
+                .header("X-Auth-User-Role", "USER")
+                .header("X-Auth-Memberships", "101:COACH:WOD_WRITE,300:COACH:WOD_WRITE")
+                .header("X-Internal-Secret", "test-internal-secret"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[*].title", contains("Linkable box 300", "Linkable public")));
+
+    mockMvc
+        .perform(
+            get("/aldebaran/wods")
+                .param("scope", "LINKABLE")
+                .param("search", "Linkable")
+                .param("sort", "title")
+                .header("X-Auth-User-Id", "20")
+                .header("X-Auth-User-Role", "USER")
+                .header("X-Auth-Memberships", "101:COACH:WOD_WRITE,300:COACH:WOD_WRITE")
+                .header("X-Internal-Secret", "test-internal-secret"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[*].title", contains("Linkable mine", "Linkable public")));
   }
 
   @Test

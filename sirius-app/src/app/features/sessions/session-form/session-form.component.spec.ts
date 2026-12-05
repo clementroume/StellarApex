@@ -21,6 +21,7 @@ import {WodEditorComponent} from '../../wods/wod-editor/wod-editor.component';
 class FakeWodEditorComponent {
   readonly defaultFormat = input('FOR_TIME');
   readonly initial = input<any>(null);
+  readonly gymId = input<number | null | undefined>(undefined);
   readonly submitted = output<WodRequest>();
   readonly cancelled = output<void>();
 }

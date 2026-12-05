@@ -8,6 +8,7 @@ import static apex.stellar.aldebaran.model.enums.FormatField.LADDER_END;
 import static apex.stellar.aldebaran.model.enums.FormatField.REPS_PER_ROUND;
 import static apex.stellar.aldebaran.model.enums.FormatField.REP_MAX;
 import static apex.stellar.aldebaran.model.enums.FormatField.REST;
+import static apex.stellar.aldebaran.model.enums.FormatField.ROTATION;
 import static apex.stellar.aldebaran.model.enums.FormatField.ROUNDS;
 import static apex.stellar.aldebaran.model.enums.FormatField.TIME_CAP;
 import static apex.stellar.aldebaran.model.enums.FormatField.WORK;
@@ -89,16 +90,16 @@ public final class FormatProfiles {
 
     // --- EMOM: work on the clock; the duration is the interval times the number of intervals ---
     add(new Spec(WodStructure.EVERY_MINUTE, WodType.EMOM, List.of(ScoreType.NONE, ScoreType.ROUNDS))
-        .required(EMOM_ROUNDS).allowed(EMOM_INTERVAL)
+        .required(EMOM_ROUNDS).allowed(EMOM_INTERVAL, ROTATION)
         .lines(LineReps.LINE, METCON_QUANTITIES, ANY_LOAD)
         .team().carried());
     add(new Spec(WodStructure.EVERY_X, WodType.EMOM, List.of(ScoreType.NONE, ScoreType.ROUNDS))
-        .required(EMOM_INTERVAL, EMOM_ROUNDS)
+        .required(EMOM_INTERVAL, EMOM_ROUNDS).allowed(ROTATION)
         .lines(LineReps.LINE, METCON_QUANTITIES, ANY_LOAD)
         .team().carried());
     add(new Spec(WodStructure.INTERVALS, WodType.EMOM,
             List.of(ScoreType.REPS, ScoreType.CALORIES, ScoreType.DISTANCE, ScoreType.NONE))
-        .allowed(WORK, REST, EMOM_ROUNDS)
+        .allowed(WORK, REST, EMOM_ROUNDS, ROTATION)
         .lines(LineReps.LINE, with(METCON_QUANTITIES, LineQuantity.MAX), ANY_LOAD)
         .team().carried());
     add(new Spec(WodStructure.DEATH_BY, WodType.EMOM, List.of(ScoreType.ROUNDS, ScoreType.NONE))
@@ -386,6 +387,9 @@ public final class FormatProfiles {
     }
     if (rules.getAttemptsPerLift() != null) {
       filled.add(ATTEMPTS);
+    }
+    if (rules.isRotating()) {
+      filled.add(ROTATION);
     }
     return filled;
   }
