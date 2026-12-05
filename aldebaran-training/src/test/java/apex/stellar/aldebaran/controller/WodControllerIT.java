@@ -389,7 +389,7 @@ class WodControllerIT extends BaseIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.category").isEmpty());
 
-    // A coach cannot give a family to a new WOD
+    // A coach cannot give a family to a new WOD (nor publish it)
     mockMvc
         .perform(
             post("/aldebaran/wods")
@@ -399,7 +399,7 @@ class WodControllerIT extends BaseIntegrationTest {
                 .header("X-Auth-Memberships", "101:COACH:WOD_WRITE")
                 .header("X-Internal-Secret", "test-internal-secret")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(girls)))
+                .content(objectMapper.writeValueAsString(girls.ownedBy(101L, false, List.of(movement)))))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.category").isEmpty());
   }
@@ -418,7 +418,7 @@ class WodControllerIT extends BaseIntegrationTest {
             ScoreType.TIME,
             null,
             101L,
-            true,
+            false,
             false,
             "Desc",
             null, null, null, null, null,
@@ -540,7 +540,7 @@ class WodControllerIT extends BaseIntegrationTest {
             ScoreType.TIME,
             null,
             101L,
-            true,
+            false,
             false,
             "Desc",
             null, null, null, null, null,
@@ -584,7 +584,7 @@ class WodControllerIT extends BaseIntegrationTest {
             ScoreType.TIME,
             null,
             101L,
-            true,
+            false,
             false,
             "Hero Wod",
             null,
@@ -671,6 +671,57 @@ class WodControllerIT extends BaseIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body.replace("\"wodType\": \"FOR_TIME\"", "\"wodType\": \"AMRAP\"")))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  @DisplayName("POST/PUT /wods: only an admin makes a WOD public or private (403)")
+  void testPublication_AdminOnly() throws Exception {
+    String body =
+        """
+        {"title": "Mine", "wodType": "FOR_TIME", "structure": "ROUNDS", "scoreType": "TIME", "isPublic": false,
+         "competition": false, "authorId": 20, "rounds": 3,
+         "movements": [{"movementId": %d, "orderIndex": 1, "repsScheme": "5"}]}
+        """
+            .formatted(pullUp.getId());
+    String published = body.replace("\"isPublic\": false", "\"isPublic\": true");
+
+    sendWod(post("/aldebaran/wods"), "20", published)
+        .andExpect(status().isForbidden())
+        .andExpect(
+            jsonPath("$.detail")
+                .value("Only a platform administrator can make a WOD public or private."));
+
+    long id =
+        idOf(
+            sendWod(post("/aldebaran/wods"), "20", body)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.capabilities.canPublish").value(false)));
+    sendWod(put("/aldebaran/wods/" + id), "20", published).andExpect(status().isForbidden());
+
+    mockMvc
+        .perform(
+            put("/aldebaran/wods/" + id)
+                .with(csrf())
+                .header("X-Auth-User-Id", "1")
+                .header("X-Auth-User-Role", "ADMIN")
+                .header("X-Internal-Secret", "test-internal-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(published))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.isPublic").value(true))
+        .andExpect(jsonPath("$.capabilities.canPublish").value(true));
+
+    // The author may still edit the published WOD, but not unpublish it
+    sendWod(put("/aldebaran/wods/" + id), "20", published).andExpect(status().isOk());
+    sendWod(put("/aldebaran/wods/" + id), "20", body).andExpect(status().isForbidden());
+
+    mockMvc
+        .perform(
+            get("/aldebaran/wods/reference-data")
+                .header("X-Auth-User-Id", "20")
+                .header("X-Auth-User-Role", "USER")
+                .header("X-Internal-Secret", "test-internal-secret"))
+        .andExpect(jsonPath("$.canPublish").value(false));
   }
 
   /** Sends a WOD as user {@code userId} (personal WOD) and returns the response. */

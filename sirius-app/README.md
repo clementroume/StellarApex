@@ -118,7 +118,8 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   (women's reps, increments, cut-off, unbroken, bodyweight ratio, standard). Team: size, mode, composition, relay
   groups. Scaled: the official Scaled version and its format. Advanced: blocks, carried load (vest / backpack),
   partition, time gained, linked WOD, score mode. Preview: the whiteboard and the points to check (red dot on
-  their tab, never blocking). The WOD page adds the publication (gym, public, competition).
+  their tab, never blocking). The WOD page adds the publication (gym, public, competition; the public switch only
+  with Aldebaran's `canPublish`).
 * **PWA**: installable (manifest, icons, service worker in production builds); API calls are never
   cached; a toast offers to reload when a new version is ready.
 

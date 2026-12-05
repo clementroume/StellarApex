@@ -39,7 +39,7 @@
               }
             }
           }
-          @if (!isCompetition()) {
+          @if (canPublish() && !isCompetition()) {
             <label class="flex items-center gap-3 cursor-pointer md:ml-auto">
               <input type="checkbox" role="switch" class="switch" id="wod-public" formControlName="isPublic"/>
               <ng-icon name="heroGlobeAlt"></ng-icon>

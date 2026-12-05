@@ -97,6 +97,18 @@ public class WodSecurity {
   }
 
   /**
+   * Evaluates if the authenticated user may publish: a public WOD belongs to the verified catalog,
+   * only a platform admin changes {@code isPublic} (enforced by {@code WodService}; this flag only
+   * tells clients whether to offer it).
+   *
+   * @param principal The authenticated user context.
+   * @return {@code true} for an admin.
+   */
+  public boolean canPublish(AldebaranUserPrincipal principal) {
+    return securityService.isAdmin(principal);
+  }
+
+  /**
    * Evaluates if the authenticated user judges a competition WOD: logs scores for the members of
    * its gym and verifies scores. The per-score rules stay in {@code ScoreSecurity}; this flag only
    * tells clients which tools to offer.

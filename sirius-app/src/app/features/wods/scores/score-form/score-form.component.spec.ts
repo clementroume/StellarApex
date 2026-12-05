@@ -274,7 +274,7 @@ describe('ScoreFormComponent', () => {
   });
 
   it('should ask for the score of the WOD followed first (18.2a)', () => {
-    init('TIME', 'new', {rules: {followsWodId: 3}, capabilities: {canModify: false, locked: false, canJudge: false, followedScored: false}});
+    init('TIME', 'new', {rules: {followsWodId: 3}, capabilities: {canModify: false, locked: false, canJudge: false, followedScored: false, canPublish: false}});
     expect(fixture.nativeElement.querySelector('#followed-missing')).not.toBeNull();
     component.form.patchValue({minutes: 8, seconds: 0});
     component.onSubmit();
@@ -282,7 +282,7 @@ describe('ScoreFormComponent', () => {
   });
 
   it('should recall the score of the WOD followed and the time it left (18.2a)', () => {
-    init('WEIGHT', 'new', {rules: {followsWodId: 3}, capabilities: {canModify: false, locked: false, canJudge: false, followedScored: true}});
+    init('WEIGHT', 'new', {rules: {followsWodId: 3}, capabilities: {canModify: false, locked: false, canJudge: false, followedScored: true, canPublish: false}});
     fixture.detectChanges();
     expect(component.followedReminder()).toEqual({title: '18.2', score: '7:05', left: '4:55'});
     expect(fixture.nativeElement.querySelector('#followed-reminder')).not.toBeNull();
@@ -355,7 +355,7 @@ describe('ScoreFormComponent', () => {
   });
 
   it('should let the judge of a competition WOD log a score for a gym member', () => {
-    init('TIME', 'new', {gymId: 5, competition: true, capabilities: {canModify: false, locked: false, canJudge: true}});
+    init('TIME', 'new', {gymId: 5, competition: true, capabilities: {canModify: false, locked: false, canJudge: true, canPublish: false}});
 
     expect(gymService.getAthletes).toHaveBeenCalledWith(5);
     expect(component.athletes()).toEqual([{id: 9, displayName: 'Anne L.'}]);
@@ -367,7 +367,7 @@ describe('ScoreFormComponent', () => {
   });
 
   it('should not offer the athlete choice to a non-judge, nor when editing', () => {
-    init('TIME', 'new', {gymId: 5, competition: true, capabilities: {canModify: false, locked: false, canJudge: false}});
+    init('TIME', 'new', {gymId: 5, competition: true, capabilities: {canModify: false, locked: false, canJudge: false, canPublish: false}});
     expect(fixture.nativeElement.querySelector('#score-athlete')).toBeNull();
     expect(gymService.getAthletes).not.toHaveBeenCalled();
 
@@ -409,7 +409,7 @@ describe('ScoreFormComponent', () => {
   });
 
   it('should let an athlete submit a competition score, never on another WOD', () => {
-    init('TIME', 'new', {gymId: 5, competition: true, capabilities: {canModify: false, locked: false, canJudge: false}});
+    init('TIME', 'new', {gymId: 5, competition: true, capabilities: {canModify: false, locked: false, canJudge: false, canPublish: false}});
     const box = fixture.nativeElement.querySelector('#verification-requested input') as HTMLInputElement;
     box.click();
     component.form.patchValue({minutes: 8});

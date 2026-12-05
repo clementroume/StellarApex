@@ -93,6 +93,12 @@ of them:
 * **WOD create / update / delete**: `WOD_WRITE` on the WOD's gym; personal WODs (`gymId = null`) by
   their author only. A WOD with logged scores is locked (409). Ownership (`gymId`, `authorId`) cannot
   change on update.
+* **WOD publication**: a public WOD is the verified catalog: only a platform admin creates one
+  (`isPublic = true`) or changes `isPublic` on update, in either direction (403
+  `error.wod.publication.admin`). Copies and session WODs are always private. Unpublishing is refused
+  (409 `error.wod.publication.used`) while a session of another box or user uses the WOD, or a WOD follows
+  it from outside its owner (or is public itself). `capabilities.canPublish`
+  (and `canPublish` in `GET /reference-data`, for a new WOD) tells the client.
 * **Scores**: athletes log scores for themselves on the WODs they can read and manage their own.
   Each score records the gym where it was performed (`gymId`): the WOD's gym for a gym WOD, else one
   of the athlete's gyms chosen when logging (or none). `SCORE_VERIFY` on that gym allows correcting
@@ -297,13 +303,14 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   offers an empty chip),
   plus `gymIds` and `authorIds` of readable WODs (admin selectors).
 * `GET /{id}`: full WOD with its movements and `capabilities` (`canModify`, `locked`, `canJudge`:
-  judge of a competition WOD) computed for the current user.
+  judge of a competition WOD, `canPublish`) computed for the current user.
 * `POST /{id}/copy` `{gymId, competition}`: copy a readable WOD into a physical gym (`WOD_WRITE` there;
   400 for a virtual programming) or as a personal WOD (`gymId` null), e.g. a public Open WOD copied as a gym competition WOD. The copy is
   private, owned by the caller, keeps `sourceWodId` and has its own scores and leaderboard.
 * `POST /`, `PUT /{id}`, `DELETE /{id}`: manage a WOD (rules above). A session WOD answers 400
   (edited through its session); a WOD borrowed by a session block cannot be deleted (409).
-* `GET /reference-data`: WOD formats, categories, score types and unit groups, and `formatProfiles` (below).
+* `GET /reference-data`: WOD formats, categories, score types and unit groups, `formatProfiles` (below) and
+  `canPublish` (the caller may make a new WOD public).
 * `POST /preview` (any signed-in user): builds the WOD of a `WodRequest` without saving it (the editor's preview,
   same checks and 400 as a write, minus the catalog code, competition and team member checks). Answers
   `WodPreviewResponse {wod, advisories}`: `advisories` are points to check, never blocking (`service/WodAdvisories`,

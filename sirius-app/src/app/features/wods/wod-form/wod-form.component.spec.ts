@@ -33,6 +33,7 @@ describe('WodFormComponent', () => {
     getWod: vi.fn().mockName('WodService.getWod'),
     createWod: vi.fn().mockName('WodService.createWod'),
     updateWod: vi.fn().mockName('WodService.updateWod'),
+    getReferenceData: vi.fn().mockName('WodService.getReferenceData'),
     notifyRefresh: vi.fn().mockName('WodService.notifyRefresh')
   };
   const notifications = {showSuccess: vi.fn().mockName('showSuccess'), showError: vi.fn().mockName('showError')};
@@ -40,7 +41,7 @@ describe('WodFormComponent', () => {
   const existingWod: WodResponse = {
     id: 8, title: 'Gym Fran', wodType: 'FOR_TIME', scoreType: 'TIME', authorId: 3, gymId: 5, isPublic: false,
     competition: false, modalities: [], movements: [], createdAt: '', updatedAt: '',
-    capabilities: {canModify: true, locked: false, canJudge: false}
+    capabilities: {canModify: true, locked: false, canJudge: false, canPublish: false}
   };
   const request: WodRequest = {title: 'Cindy', wodType: 'AMRAP', scoreType: 'REPS', isPublic: false, competition: false, movements: []};
 
@@ -79,6 +80,7 @@ describe('WodFormComponent', () => {
     wodService.createWod.mockReturnValue(of({...existingWod, id: 42}));
     wodService.updateWod.mockReturnValue(of(existingWod));
     wodService.getWod.mockReturnValue(of(existingWod));
+    wodService.getReferenceData.mockReturnValue(of({canPublish: false}));
   });
 
   describe('create mode', () => {
@@ -91,8 +93,13 @@ describe('WodFormComponent', () => {
       expect(wodService.notifyRefresh).toHaveBeenCalled();
     });
 
-    it('should let anyone make a WOD public', async () => {
+    it('should offer the public switch only when Aldebaran allows publishing', async () => {
       await setup(null);
+      expect(fixture.nativeElement.querySelector('#wod-public')).toBeNull();
+      TestBed.resetTestingModule();
+      wodService.getReferenceData.mockReturnValue(of({canPublish: true}));
+      await setup(null);
+      expect(fixture.nativeElement.querySelector('#wod-public')).not.toBeNull();
       component.publication.controls.isPublic.setValue(true);
       expect(component.withPublication(request).isPublic).toBe(true);
     });
@@ -138,6 +145,20 @@ describe('WodFormComponent', () => {
       expect(wodService.updateWod).toHaveBeenCalledWith(8, expect.objectContaining({gymId: 5, authorId: undefined}));
     });
 
+    it('should hide the public switch but keep a public WOD public without the right', async () => {
+      wodService.getWod.mockReturnValue(of({...existingWod, isPublic: true}));
+      await setup('8');
+      expect(fixture.nativeElement.querySelector('#wod-public')).toBeNull();
+      expect(component.withPublication(request).isPublic).toBe(true);
+    });
+
+    it('should not offer competition on a public WOD the user cannot unpublish', async () => {
+      wodService.getWod.mockReturnValue(of({...existingWod, isPublic: true}));
+      await setup('8');
+      expect(component.canBeCompetition()).toBe(false);
+      expect(component.withPublication(request)).toMatchObject({isPublic: true, competition: false});
+    });
+
     it('should explain that a WOD with scores is locked (409)', async () => {
       await setup('8');
       wodService.updateWod.mockReturnValue(throwError(() => ({status: 409, error: {detail: 'Locked'}})));
@@ -146,7 +167,7 @@ describe('WodFormComponent', () => {
     });
 
     it('should leave the page when Aldebaran refuses modification or the WOD is locked', async () => {
-      wodService.getWod.mockReturnValue(of({...existingWod, capabilities: {canModify: true, locked: true, canJudge: false}}));
+      wodService.getWod.mockReturnValue(of({...existingWod, capabilities: {canModify: true, locked: true, canJudge: false, canPublish: false}}));
       await setup('8');
       expect(notifications.showError).toHaveBeenCalledWith('WOD.MESSAGES.LOCKED');
       expect(router.navigate).toHaveBeenCalledWith(['/wods', 8]);

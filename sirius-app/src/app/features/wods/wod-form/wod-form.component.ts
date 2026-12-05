@@ -49,6 +49,8 @@ export class WodFormComponent implements OnInit {
   readonly isSaving = signal(false);
   /** The edited WOD (ownership kept: an edition never moves it to another box or author). */
   readonly originalWod = signal<WodResponse | null>(null);
+  /** Aldebaran's right to change `isPublic`: from the edited WOD, else from the reference data. */
+  readonly canPublish = signal(false);
   readonly publication = new FormGroup({
     visibility: new FormControl<WodFormVisibility>('PRIVATE', {nonNullable: true}),
     gymId: new FormControl<number | null>(null),
@@ -65,8 +67,12 @@ export class WodFormComponent implements OnInit {
     const gymId = this.originalWod()?.gymId;
     return this.accessService.memberships().find(m => m.gymId === gymId)?.gymName ?? null;
   });
-  /** Competitions exist in physical boxes only: never in a personal WOD nor a program. */
+  /**
+   * Competitions exist in physical boxes only: never in a personal WOD nor a program. A public WOD cannot become one
+   * without the right to unpublish it.
+   */
   readonly canBeCompetition = computed(() => {
+    if (this.originalWod()?.isPublic && !this.canPublish()) return false;
     const v = {...this.publication.getRawValue(), ...this.publicationValue()};
     if (v.visibility !== 'GYM') return false;
     const gymId = this.originalWod()?.gymId ?? v.gymId;
@@ -90,6 +96,10 @@ export class WodFormComponent implements OnInit {
       this.loadWod(Number(idParam));
     } else {
       this.applyCreationPreset();
+      this.wodService.getReferenceData().subscribe({
+        next: reference => this.canPublish.set(reference.canPublish),
+        error: () => {}
+      });
     }
   }
 
@@ -105,6 +115,7 @@ export class WodFormComponent implements OnInit {
           return;
         }
         this.originalWod.set(wod);
+        this.canPublish.set(!!wod.capabilities?.canPublish);
         this.publication.patchValue({
           visibility: wod.gymId == null ? 'PRIVATE' : 'GYM', gymId: wod.gymId ?? null,
           isPublic: wod.isPublic, competition: wod.competition
@@ -183,7 +194,7 @@ export class WodFormComponent implements OnInit {
   private handleError(err: HttpErrorResponse): void {
     const problem: ProblemDetail = err.error;
     if (err.status === 403) {
-      this.notificationService.showError(this.translate.instant('WOD.MESSAGES.FORBIDDEN'));
+      this.notificationService.showError(problem?.detail || this.translate.instant('WOD.MESSAGES.FORBIDDEN'));
       return;
     }
     if (err.status === 409) {

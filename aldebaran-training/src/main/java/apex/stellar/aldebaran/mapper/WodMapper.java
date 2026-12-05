@@ -108,6 +108,7 @@ public interface WodMapper {
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "movements", ignore = true) // Handled by Service
   @Mapping(target = "modalities", ignore = true) // Re-computed by Service
+  @Mapping(target = "public", source = "isPublic") // Admin only (WodService)
   @Mapping(target = "gymId", ignore = true)
   @Mapping(target = "authorId", ignore = true)
   @Mapping(target = "createdAt", ignore = true)

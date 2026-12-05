@@ -23,6 +23,15 @@ public interface SessionBlockRepository extends JpaRepository<SessionBlock, Long
   boolean existsByWodId(Long wodId);
 
   /**
+   * The sessions with a block on the WOD (owned or borrowed).
+   *
+   * @param wodId The WOD ID.
+   * @return The sessions, empty when no block points at it.
+   */
+  @Query("SELECT b.session FROM SessionBlock b WHERE b.wod.id = :wodId")
+  List<Session> findSessionsUsingWod(@Param("wodId") Long wodId);
+
+  /**
    * Retrieves the session owning a session WOD ({@code standalone = false}).
    *
    * @param wodId The WOD ID.

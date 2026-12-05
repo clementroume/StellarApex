@@ -164,6 +164,8 @@ export interface WodCapabilities {
   followedScored?: boolean | null;
   // A WOD the user can read that follows this one (18.2a for 18.2), offered after saving
   followingWodId?: number | null;
+  // Make the WOD public or private again (platform admin)
+  canPublish: boolean;
 }
 
 export interface WodRequest {
@@ -507,6 +509,8 @@ export interface WodReferenceData {
   implementSizes?: ImplementSizes;
   // --- What makes sense in each format, keyed "FOR_TIME:ROUNDS" (lot E, phase 5 bis) ---
   formatProfiles?: Record<string, FormatProfile>;
+  // Whether the user may make a new WOD public
+  canPublish: boolean;
 }
 
 /** A structure field of a WOD, allowed or required by its format profile. */

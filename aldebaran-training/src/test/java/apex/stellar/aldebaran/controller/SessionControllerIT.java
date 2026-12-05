@@ -204,6 +204,33 @@ class SessionControllerIT extends BaseIntegrationTest {
   // -------------------------------------------------------------------------
 
   @Test
+  @DisplayName("Publication: a public WOD borrowed by a box session cannot be made private (409)")
+  void unpublishBorrowedWod_Refused() throws Exception {
+    mockMvc
+        .perform(
+            as(post("/aldebaran/sessions"), OWNER, OWNER_MEMBERSHIPS)
+                .content(json(wodSession(BOX, null, null, List.of(skill(), borrowed(fran.getId(), false))))))
+        .andExpect(status().isCreated());
+    String unpublished =
+        """
+        {"title": "Fran", "wodType": "FOR_TIME", "scoreType": "TIME", "isPublic": false, "competition": false,
+         "movements": [{"movementId": %d, "orderIndex": 1, "repsScheme": "5"}]}
+        """
+            .formatted(backSquat.getId());
+
+    mockMvc
+        .perform(
+            put("/aldebaran/wods/" + fran.getId())
+                .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf())
+                .header("X-Auth-User-Id", "99")
+                .header("X-Auth-User-Role", "ADMIN")
+                .header("X-Internal-Secret", "test-internal-secret")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(unpublished))
+        .andExpect(status().isConflict());
+  }
+
+  @Test
   @DisplayName("Create: blocks in order, inline WOD hidden from lists, borrowed WOD, stimulus")
   void createAndRead() throws Exception {
     JsonNode session = createBoxSession(VisibilityPolicy.AFTER_PARTICIPANTS);
