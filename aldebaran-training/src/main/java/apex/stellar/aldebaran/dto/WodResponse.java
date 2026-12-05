@@ -52,9 +52,9 @@ public record WodResponse(
     Integer workSeconds,
     Integer ladderStart,
     Integer ladderStep,
-    Double vestWeight,
-    Double vestWeightFemale,
-    Unit vestWeightUnit,
+    Double carriedLoad,
+    Double carriedLoadFemale,
+    Unit carriedLoadUnit,
     WodStructure structure,
     Integer teamSize,
     TeamMode teamMode,
@@ -68,7 +68,11 @@ public record WodResponse(
     LocalDateTime updatedAt,
 
     // --- Per-user rights (computed per request, never cached) ---
-    WodCapabilities capabilities) {
+    WodCapabilities capabilities,
+    // --- Rules added by lot E (D198), blocks and relay groups ---
+    WodRulesDto rules,
+    List<WodBlockDto> blocks,
+    List<WodTeamGroupDto> teamGroups) {
 
   /**
    * Returns a copy of this response carrying the given capabilities.
@@ -105,9 +109,9 @@ public record WodResponse(
         workSeconds,
         ladderStart,
         ladderStep,
-        vestWeight,
-        vestWeightFemale,
-        vestWeightUnit,
+        carriedLoad,
+        carriedLoadFemale,
+        carriedLoadUnit,
         structure,
         teamSize,
         teamMode,
@@ -116,6 +120,9 @@ public record WodResponse(
         movements,
         createdAt,
         updatedAt,
-        capabilities);
+        capabilities,
+        rules,
+        blocks,
+        teamGroups);
   }
 }

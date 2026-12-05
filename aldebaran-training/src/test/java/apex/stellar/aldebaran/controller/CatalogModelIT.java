@@ -371,6 +371,8 @@ class CatalogModelIT extends BaseIntegrationTest {
   @Test
   @DisplayName("A line missing a required value, or with two exclusive values, is refused")
   void lineRules() throws Exception {
+    // The implied equipment states the equipment (5 ter): a movement with none must have it written
+    clean.setImpliedEquipment(null);
     clean.getRequiredRules().add(RequiredRule.EQUIPMENT);
     clean = movementRepository.save(clean);
 

@@ -405,7 +405,10 @@
       "REQUIRED_RULES": "À préciser sur une ligne",
       "DUMBBELL_BASES": "Haltères de la version de base",
       "TRIGGER": "Déclencheur",
-      "COUNTS_FOR_RECORDS": "Compte pour les records"
+      "COUNTS_FOR_RECORDS": "Compte pour les records",
+      "QUANTITIES": "Quantités (REPS CALORIES DISTANCE TIME, l’usuelle d’abord)",
+      "HEIGHT_KIND": "Hauteur",
+      "ADVANCING": "Se déplace (distance par répétition)"
     },
     "PLACEHOLDERS": {
       "NAME": "Ex: Back Squat",
@@ -474,7 +477,6 @@
       "D_BALL": "D-Ball",
       "SANDBAG": "Sandbag",
       "SLAM_BALL": "Slam Ball",
-      "WEIGHT": "Lest / Poids additionnel",
       "BENCH": "Banc",
       "PULL_UP_BAR": "Barre de traction",
       "RINGS": "Anneaux",
@@ -484,6 +486,7 @@
       "ROPE": "Corde",
       "PEGBOARD": "Pegboard",
       "ABMAT": "Abmat",
+      "AB_WHEEL": "Roue abdominale",
       "BOX": "Box",
       "ELASTIC_BAND": "Bande élastique",
       "ROWER": "Rameur",
@@ -499,13 +502,13 @@
       "SLED_AND_ROPE": "Sled & Corde",
       "HARNESS": "Harnais",
       "YOKE": "Yoke",
-      "BATTLE_ROPE": "Battle Rope",
       "HANDLES": "Poignées de transport",
       "TIRE": "Pneu",
       "ATLAS_STONE": "Atlas Stone",
       "KEG": "Fût (Keg)",
       "LOG": "Log",
-      "HEAVY_ROPE": "Corde lestée",
+      "HEAVY_ROPE": "Corde à sauter lestée",
+      "BATTLE_ROPE": "Battle rope",
       "MACHINE": "Machine"
     },
     "TECHNIQUE_CATEGORIES": {
@@ -528,7 +531,6 @@
       "TEMPO": "Tempo",
       "PAUSED": "Pause",
       "NEGATIVES": "Négatives",
-      "DEAD_STOP": "Dead Stop",
       "HAND_RELEASE": "Hand Release",
       "TOUCH_AND_GO": "Touch and Go",
       "JUMPING": "Sauté",
@@ -547,13 +549,10 @@
       "FEET_ELEVATED": "Pieds surélevés",
       "CHEST_TO_WALL": "Face au mur",
       "FREESTANDING": "Sans mur (freestanding)",
-      "BOX": "Sur box",
       "FRONT_RACK": "Front Rack",
       "OVERHEAD": "Overhead",
       "BEHIND_THE_NECK": "Derrière la nuque",
       "BACK_RACK": "Back Rack",
-      "HIGH_BAR": "Barre haute",
-      "LOW_BAR": "Barre basse",
       "BEAR_HUG": "Bear Hug",
       "ZERCHER": "Zercher",
       "ON_SHOULDER": "Sur l'épaule",
@@ -568,6 +567,7 @@
       "PIKE": "Pique",
       "KNEES": "Sur les genoux",
       "ROCK": "Bascule (Rocking)",
+      "SHOULDERS_ELEVATED": "Épaules sur banc",
       "ALTERNATING": "Alterné",
       "ONE_ARM": "Un bras",
       "SINGLE_LEG": "Jambe seule",
@@ -598,6 +598,7 @@
       "KNEES_TO_ELBOWS": "Knees-to-Elbows",
       "TOES_TO_BAR": "Toes-to-Bar",
       "HALF": "Demi",
+      "LEG_RAISE": "Jambes tendues",
       "SINGLE_UNDER": "Single-under",
       "DOUBLE_UNDER": "Double-under",
       "TRIPLE_UNDER": "Triple-under",
@@ -684,6 +685,12 @@
       "ROTATIONS": "Rotations",
       "SWING_STYLE": "Russian ou American",
       "EQUIPMENT": "Équipement"
+    },
+    "HEIGHT_KINDS": {
+      "BOX": "Box",
+      "TARGET": "Cible",
+      "DEFICIT": "Déficit",
+      "PLATFORM": "Plateforme"
     }
   },
   "WOD": {
@@ -782,7 +789,8 @@
       "REP_MAX_HINT": "Un seul mouvement : le score devient le record N RM de l’athlète (vide sinon).",
       "LENGTH": "Longueur de la navette",
       "LENGTH_UNIT": "Unité de la longueur",
-      "LENGTH_HINT": "Distance entre les deux lignes : une rép = un aller et un retour."
+      "LENGTH_HINT": "Distance entre les deux lignes : une rép = un aller et un retour.",
+      "DESCRIPTION": "Description"
     },
     "PLACEHOLDERS": {
       "TITLE": "Ex : Fran",
@@ -869,6 +877,7 @@
       "REPS_PER_ROUND": "Pour une AMRAP à tour fixe : les scores sont en total de répétitions, aussi affichés en tours + rép. Laisser vide pour les échelles ou les chippers."
     },
     "QUICK": {
+      "ROTATING": "En rotation (une ligne par intervalle)",
       "ROUNDS": "Rounds",
       "EVERY": "Toutes les (min)",
       "DURATION": "Durée (min)",
@@ -887,7 +896,18 @@
       "TITLE": "Titre (facultatif)",
       "NOTES": "Notes / scaling",
       "NOTES_PLACEHOLDER": "Consignes, options de scaling…",
+      "TOTAL_OF": "Total {{rm}}",
       "N_ROUNDS": "{{count}} rounds",
+      "SETS_BY_REPS": "Séries × reps",
+      "REPS_PER_SET": "Reps de chaque série",
+      "MAX_ON": "Charge max sur",
+      "COMPLEX_SETS": "Séries du complexe",
+      "COMPLEX_HINT": "reps sur chaque ligne",
+      "MODELS": "Modèles",
+      "CELL": "Série",
+      "ADD_CELL": "Ajouter une série",
+      "REMOVE_CELL": "Retirer la dernière série",
+      "N_SETS": "{{count}} séries",
       "REST_BETWEEN": "Repos entre rounds (s)",
       "WORK": "Travail (s)",
       "REST": "Repos (s)",
@@ -908,8 +928,13 @@
         "CALORIES": "Calories",
         "TIME": "Temps"
       },
+      "LOAD_PER_BELL": "Charge par haltère / kettlebell",
+      "SHUTTLE_LENGTH": "Longueur de la navette",
+      "TIME_MMSS": "Temps (m:ss)",
+      "PERCENT_RM": "% du RM",
+      "PERCENT_OF": "De quel RM",
+      "OF_RM": "du {{n}}RM",
       "TIME_S": "Temps (s)",
-      "LOAD_HEIGHT": "charge / hauteur",
       "VEST": "Gilet lesté H/F",
       "EQUIPMENT": "Équipement",
       "TECHNIQUE": "Technique",
@@ -920,7 +945,13 @@
       "ADD_BUY_IN": "Ajouter un buy-in",
       "ADD_CASH_OUT": "Ajouter un cash-out",
       "SEGMENT": "Partie du WOD",
-      "PERCENT": "% du 1RM"
+      "PERCENT": "% du 1RM",
+      "LADDER_END": "Dernier palier",
+      "LADDER_END_OPEN": "ouvert",
+      "DEATH_MAX": "Dernière minute (facultatif)",
+      "REST_BETWEEN_SETS": "Repos entre séries (s)",
+      "IMPLEMENT": "Engin",
+      "EQUIPMENT_ADDED": "Équipement ajouté au mouvement"
     },
     "CATALOGUE_SUBTITLE": "Les WODs de référence : Girls, Hero, benchmarks, Open… Programme-les dans une séance de ta box.",
     "SEGMENTS": {
@@ -929,15 +960,71 @@
       "BUY_OUT": "Cash-out"
     },
     "BOARD": {
-      "ROUNDS_FOR_TIME": "{{count}} rounds for time",
       "DEATH_BY": "{{start}} rep(s) la 1re minute, +{{step}} chaque minute",
+      "REST_SETS": "Repos {{rest}} entre les séries",
+      "WINDOW_PILL": "Fenêtre {{time}}",
       "REST": "Repos {{rest}} entre les rounds",
-      "VEST": "Gilet",
       "SPLITS": {
-        "EACH": "each",
-        "TOGETHER": "synchro",
-        "PARTNER": "Partner",
-        "ALONGSIDE": "together"
+        "PARTNER": "Partner"
+      },
+      "ROUNDS": "{{count}} rounds",
+      "BLOCK": "Bloc {{index}}",
+      "THEN": "Puis",
+      "TIME_GAIN": "Fini à temps → +{{gain}}",
+      "TIME_GAIN_ROUNDS": "Tous les {{count}} rounds → +{{gain}}",
+      "REPEAT_BLOCKS": "Répéter les blocs jusqu'à la fin",
+      "REST_AFTER": "Repos {{rest}}",
+      "RELAY": "Relayeur {{index}}",
+      "GROUP": "Groupe {{index}}",
+      "FOLLOWS_SHARED": "Puis dans le temps restant",
+      "FOLLOWS_UNKNOWN": "Suite d'un WOD lié",
+      "COMPOSITION": "{{men}} H + {{women}} F",
+      "SEX": {
+        "MEN": "H",
+        "WOMEN": "F"
+      },
+      "PARTITIONED": "Fractionnement libre",
+      "CARRIED": {
+        "VEST": "Gilet",
+        "BACKPACK": "Sac à dos",
+        "OPTIONAL": "facultatif"
+      },
+      "HANDOVER": {
+        "EVERY_SET": "Relais à chaque série",
+        "EVERY_ROUND": "Relais à chaque round"
+      },
+      "BODYWEIGHT": "× poids du corps",
+      "PILLS": {
+        "EACH": "Each",
+        "EACH_IN_TURN": "Each, in turn",
+        "TOGETHER": "Synchro",
+        "ALONGSIDE": "Together",
+        "UNBROKEN": "Unbroken",
+        "MAX": "Max",
+        "CUTOFF": "Cut-off {{time}}",
+        "INCREMENT": "+{{count}} / round",
+        "INCREMENT_ROUNDS": "+{{count}} / {{rounds}} rounds",
+        "REP_DISTANCE": "1 rep = {{distance}}",
+        "AT_ONCE": "{{count}} at once",
+        "MEN": "Men",
+        "WOMEN": "Women",
+        "WITH_VEST": "With vest",
+        "WITH_BACKPACK": "With backpack",
+        "GROUP": "Group {{index}}",
+        "SCALED_ONLY": "Scaled only"
+      },
+      "STANDARD": "Standard :",
+      "ROTATION": "En rotation",
+      "ROTATION_MINUTE": "Min {{n}}",
+      "ROTATION_INTERVAL": "Int. {{n}}",
+      "SCORE_RULES": {
+        "LABEL": "Score :",
+        "SUM_OF_ROUND_TIMES": "somme des temps de tour",
+        "LONGER_WINS": "le temps le plus long gagne",
+        "ATTEMPTS": "{{n}} tentatives par mouvement",
+        "SUM_OF_MEMBER_BESTS": "somme des meilleurs de chaque équipier",
+        "TOTAL_LOAD_LIFTED": "charge totale soulevée par l'équipe",
+        "SUM_OF_GROUP_TIMES": "somme des temps des groupes"
       }
     },
     "STRUCTURES": {
@@ -970,7 +1057,8 @@
         "COMPLEX": "Complexe"
       },
       "FOR_QUALITY": {
-        "PRACTICE": "Technique"
+        "PRACTICE": "Technique",
+        "MAX": "Effort max"
       }
     },
     "CATALOGUE": {
@@ -989,12 +1077,15 @@
       "MODES": {
         "YOU_GO_I_GO": "You go I go",
         "SPLIT": "Partage libre",
-        "SYNCHRO": "Synchro"
+        "SYNCHRO": "Synchro",
+        "PARALLEL": "En parallèle",
+        "STAGGERED": "Décalé"
       },
       "SPLITS": {
         "TOTAL": "Au total",
         "EACH": "Chacun",
-        "TOGETHER": "Ensemble"
+        "TOGETHER": "Ensemble",
+        "EACH_IN_TURN": "Chacun à son tour"
       }
     },
     "REPS_UNREADABLE": "Non compté dans le bilan : écris par exemple 21, 21-15-9, 5 x 5, max ou 1 min.",
@@ -1004,6 +1095,177 @@
       "AS_RX": "Comme RX",
       "CHANGE": "Changer",
       "BOARD_RX": "RX : {{line}}"
+    },
+    "EDITOR": {
+      "TABS_LABEL": "Parties du WOD",
+      "TABS": {
+        "wod": {
+          "SHORT": "WOD",
+          "FULL": "Essentiel"
+        },
+        "movements": {
+          "SHORT": "Mvts",
+          "FULL": "Mouvements"
+        },
+        "team": {
+          "SHORT": "Équipe",
+          "FULL": "Équipe"
+        },
+        "scaled": {
+          "SHORT": "Scaled",
+          "FULL": "Scaled"
+        },
+        "advanced": {
+          "SHORT": "Avancé",
+          "FULL": "Avancé"
+        },
+        "preview": {
+          "SHORT": "Aperçu",
+          "FULL": "Aperçu"
+        }
+      },
+      "OTHER_LANGUAGE": "Autre langue",
+      "MOVE_UP": "Monter la ligne {{n}}",
+      "MOVE_DOWN": "Descendre la ligne {{n}}",
+      "BLOCK": "Bloc de la ligne",
+      "GROUP": "Groupe de la ligne",
+      "WHOLE_TEAM": "Toute l'équipe",
+      "SCALED_FORMAT_HINT": "Seulement si le format Scaled diffère (vide = comme RX).",
+      "WOD_STANDARD": "Standard du WOD",
+      "SCALED_STANDARD": "Standard Scaled",
+      "SCALED_STANDARD_PLACEHOLDER": "Ex. : ring rows à la place des tractions…",
+      "SCALED_REMOVED": "Retirée en Scaled",
+      "PREVIEW_HINT": "Tel que les athlètes le verront.",
+      "LINE": {
+        "REPS_FEMALE": "Reps H/F différentes",
+        "REPS_MW": "Reps H/F",
+        "REP_DISTANCE": "Distance par rep",
+        "DISTANCE_SCHEME": "Distances par tour",
+        "DISTANCE_SCHEME_PLACEHOLDER": "200-400-600",
+        "INCREMENT": "+ reps",
+        "INCREMENT_ROUNDS": "tous les N rounds",
+        "BODYWEIGHT": "Multiple du poids du corps H/F",
+        "CUTOFF": "Cut-off (s) H/F",
+        "CARRIES_LOAD": "Avec la charge portée",
+        "AT_ONCE": "Athlètes en même temps",
+        "PERFORMED_BY": "Fait par",
+        "EVERYONE": "Tout le monde",
+        "STANDARD": "Standard",
+        "STANDARD_PLACEHOLDER": "Ex. : menton au-dessus de la barre, « row or run »…",
+        "CHIPS": {
+          "DISTANCE_SCHEME": "Distances par tour",
+          "REP_DISTANCE": "Distance par rep",
+          "INCREMENT": "Reps en plus",
+          "BODYWEIGHT": "Poids du corps",
+          "CUTOFF": "Cut-off",
+          "TEAM": "Équipe",
+          "STANDARD": "Standard"
+        },
+        "ZONES": {
+          "PRESCRIPTION": "Prescription",
+          "GEAR": "Matériel et variante",
+          "OPTIONS": "Options"
+        }
+      },
+      "TEAM": {
+        "TITLE": "WOD en équipe",
+        "HINT": "Taille, mode et partage des lignes.",
+        "SCORE": "Score de l'équipe",
+        "SCORE_MODES": {
+          "TEAM": "Score de l'équipe",
+          "SUM_OF_MEMBER_BESTS": "Somme des meilleurs",
+          "TOTAL_LOAD_LIFTED": "Charge totale soulevée",
+          "SUM_OF_GROUP_TIMES": "Somme des temps des groupes"
+        },
+        "COMPOSITION": "Imposer une composition H/F",
+        "COMPOSITION_HINT": "À la saisie : simple avertissement.",
+        "COMPOSITION_FREE": "Composition libre (cas le plus courant).",
+        "RELAY": "Groupes de relais",
+        "RELAY_HINT": "Chaque groupe fait ses lignes, l'un après l'autre.",
+        "HANDOVER": "Passage du relais",
+        "HANDOVERS": {
+          "WHOLE_WOD": "Après sa partie",
+          "EVERY_SET": "À chaque série",
+          "EVERY_ROUND": "À chaque round"
+        },
+        "GROUP_SIZE": "Athlètes",
+        "ADD_GROUP": "Ajouter un groupe",
+        "REMOVE_GROUP": "Retirer le groupe {{index}}",
+        "GROUP_LINES": "Dans l'onglet Mouvements, chaque ligne choisit son groupe."
+      },
+      "ADVANCED": {
+        "blocksOn": {
+          "TITLE": "Blocs",
+          "HINT": "Parties du WOD avec leurs rounds, leur fenêtre de temps ou leur repos (16.2, The Chief)."
+        },
+        "carriedOn": {
+          "TITLE": "Charge portée",
+          "HINT": "Gilet ou sac à dos, sur tout le WOD ou certaines lignes."
+        },
+        "partitioned": {
+          "TITLE": "Fractionnable",
+          "HINT": "Les lignes se font dans n'importe quel ordre, découpées librement."
+        },
+        "timeGainOn": {
+          "TITLE": "Temps gagné",
+          "HINT": "Fini à temps (ou tous les N rounds) : du temps en plus."
+        },
+        "followsOn": {
+          "TITLE": "WOD lié",
+          "HINT": "Ce WOD suit un autre WOD (18.2a après 18.2)."
+        },
+        "scoreOn": {
+          "TITLE": "Score particulier",
+          "HINT": "Somme des temps de tour, tentatives, plus long = meilleur."
+        },
+        "BLOCK_MINUTES": "Fenêtre (min)",
+        "REST_AFTER": "Repos après (s)",
+        "ADD_BLOCK": "Ajouter un bloc",
+        "DUPLICATE_BLOCK": "Dupliquer le dernier bloc",
+        "REMOVE_BLOCK": "Retirer le bloc {{index}}",
+        "BLOCKS_REPEAT": "Répéter les blocs jusqu'à la fin",
+        "BLOCKS_LINES": "Dans l'onglet Mouvements, chaque ligne choisit son bloc.",
+        "LOAD_TYPE": "Type",
+        "ALL_LINES": "Toutes les lignes",
+        "OPTIONAL": "Facultatif",
+        "SOME_LINES": "Dans « Plus d'options » de chaque ligne, cochez celles qui se font avec la charge.",
+        "PARTITION_DETAIL": "Sans cette option, chaque ligne est finie avant la suivante (découpée en séries libres, sauf « Unbroken »). Buy-in et cash-out restent à leur place.",
+        "GAIN_MINUTES": "+ min",
+        "GAIN_ROUNDS": "Tous les N rounds",
+        "GAIN_DETAIL": "Sans N rounds : le temps s'ajoute quand un bloc est fini à temps.",
+        "FOLLOWS": "Suit le WOD",
+        "FOLLOWS_PLACEHOLDER": "Rechercher un WOD par son titre",
+        "START_OFFSET": "Départ (s)",
+        "SHARED_CAP": "Cap commun",
+        "SCORE_MODE": "Mode de score",
+        "SCORE_MODES": {
+          "NORMAL": "Normal",
+          "SUM_OF_ROUND_TIMES": "Somme des temps de tour"
+        },
+        "ATTEMPTS": "Tentatives",
+        "HIGHER_IS_BETTER": "Plus long = meilleur (score en temps)"
+      },
+      "WARNINGS": {
+        "TITLE": "{{count}} point(s) à vérifier",
+        "DOT": "Point à vérifier",
+        "NO_MOVEMENT": "{{count}} ligne(s) sans mouvement.",
+        "UNREADABLE": "Ligne {{line}} : reps non comptées dans le bilan (écrivez par exemple 21, 21-15-9, 5 x 5, max).",
+        "GROUP_SIZES": "Les groupes comptent {{total}} athlètes pour une équipe de {{size}}.",
+        "GROUP_SEXES": "Les groupes dépassent la composition H/F.",
+        "EMPTY_GROUP": "Le groupe {{index}} n'a pas de ligne.",
+        "COMPOSITION": "La composition H/F ne fait pas {{size}} athlètes.",
+        "EMPTY_BLOCK": "Le bloc {{index}} n'a pas de ligne.",
+        "NO_LINKED_WOD": "Choisissez le WOD lié.",
+        "NO_CARRIED_LOAD": "Indiquez la charge portée.",
+        "ADVISORIES": {
+          "LINE_NO_QUANTITY": "Ligne {{line}} : ni reps, ni distance, ni calories, ni temps.",
+          "LINE_NO_LOAD": "Ligne {{line}} : un implément sans sa charge.",
+          "PERCENT_NO_RECORD": "Ligne {{line}} : un % du RM sur un mouvement sans charge, donc sans record.",
+          "SCALED_SAME_AS_RX": "Ligne {{line}} : la version Scaled est identique au RX.",
+          "PERFORMED_BY_NO_COMPOSITION": "Ligne {{line}} : faite par les hommes ou les femmes, mais la composition de l'équipe n'est pas imposée.",
+          "ROUNDS_IRREGULAR": "Les tours ne sont pas égaux : le score se saisit en reps totales, pas en tours + reps."
+        }
+      }
     }
   },
   "SCORE": {
@@ -1022,7 +1284,8 @@
     "ACTIONS": {
       "LOG": "Enregistrer mon score",
       "VERIFY": "Valider",
-      "UNVERIFY": "Retirer la validation"
+      "UNVERIFY": "Retirer la validation",
+      "LOG_FOLLOWING": "Saisir le WOD qui suit"
     },
     "FIELDS": {
       "DATE": "Date",
@@ -1040,7 +1303,6 @@
       "DISTANCE": "Distance",
       "UNIT": "Unité",
       "COMMENT": "Commentaire",
-      "ROUNDS_ON_MINUTE": "Tours réalisés dans la minute",
       "MAX": "max {{max}}",
       "TIEBREAK": "Temps de tie-break",
       "TIEBREAK_OPTIONAL": "Tie-break (compétition, facultatif)",
@@ -1051,7 +1313,27 @@
       "ATHLETE": "Athlète",
       "ME": "Moi",
       "SUBMIT": "Soumettre à validation",
-      "TEAMMATES": "Coéquipiers (équipes de {{size}})"
+      "TEAMMATES": "Coéquipiers (équipes de {{size}})",
+      "ROUND_TIMES": "Temps de chaque tour",
+      "GROUP_TIMES": "Temps de chaque groupe",
+      "ROUND_N": "Tour {{n}}",
+      "GROUP_N": "Groupe {{n}}",
+      "ADD_ROUND": "Ajouter un tour",
+      "REMOVE_ROUND": "Retirer le dernier tour",
+      "TIMES_TOTAL": "Total : {{time}}",
+      "BLOCK_REACHED": "Palier atteint",
+      "BLOCK_NONE": "– Je saisis mon total de répétitions",
+      "BLOCK_REPS": "Répétitions faites dans ce palier",
+      "MEMBER_VALUES": "Valeur de chaque membre",
+      "WITHOUT_CARRIED_LOAD": "Fait sans la charge portée (gilet, sac)",
+      "TIME_CAPPED_OR_CUTOFF": "Arrêté au time cap ou à un cut-off",
+      "WINDOW_REPS": "Répétitions de chaque fenêtre",
+      "WINDOW_N": "Fenêtre {{n}}",
+      "ROUNDS_BY_FORMAT": {
+        "EMOM": "Tours réalisés dans la minute",
+        "DEATH_BY": "Dernière minute terminée",
+        "DONE": "Tours terminés"
+      }
     },
     "SCALING": {
       "RX": "Rx",
@@ -1089,7 +1371,15 @@
       "OFFICIAL_HINT": "Les lignes suivent la version Scaled du WOD. Modifier une ligne en fait un Scaled perso, non classé.",
       "RX_PLUS_HINT": "Rx+ : toutes tes lignes sont au moins RX, une est plus dure. Visible dans ton historique, pas classé.",
       "OFFICIAL_MATCH": "Tes lignes suivent la version Scaled officielle : ton score sera classé en Scaled.",
-      "OFFICIAL_MISMATCH": "Tes lignes ne suivent plus la version Scaled officielle : ton score ne sera pas classé."
+      "OFFICIAL_MISMATCH": "Tes lignes ne suivent plus la version Scaled officielle : ton score ne sera pas classé.",
+      "CARRIED_OPTIONAL": "Le WOD la rend facultative : le score garde son niveau.",
+      "CARRIED_SCALED": "Sans elle, le score compte en Scaled.",
+      "FOLLOWED_SCORE": "Votre {{title}} : {{score}}",
+      "FOLLOWED_LEFT": "temps restant : {{left}}",
+      "FOLLOWED_MISSING": "Ce WOD suit un autre WOD : enregistrez d'abord le score du premier.",
+      "FOLLOWED_OPEN": "Ouvrir le premier WOD",
+      "COMPOSITION": "Le WOD impose {{men}} hommes et {{women}} femmes ; l'équipe choisie compte {{teamMen}} hommes et {{teamWomen}} femmes.",
+      "CUTOFF_HINT": "Un cut-off non tenu arrête le WOD à cet endroit, comme un time cap : saisissez les répétitions réalisées."
     },
     "TIEBREAK_SHORT": "TB {{time}}",
     "ENTRY": {
@@ -1142,7 +1432,8 @@
       "HEIGHT": "Hauteur",
       "DURATION": "Durée (s)",
       "RESTORE": "Revenir à la prescription"
-    }
+    },
+    "REMINDER": "Le WOD : {{title}}"
   },
   "ADMIN": {
     "SUPPORT": {

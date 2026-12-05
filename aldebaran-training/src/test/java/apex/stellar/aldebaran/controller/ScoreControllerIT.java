@@ -13,6 +13,7 @@ import apex.stellar.aldebaran.dto.ScoreRequest;
 import apex.stellar.aldebaran.model.entities.Score;
 import apex.stellar.aldebaran.model.entities.Score.ScalingLevel;
 import apex.stellar.aldebaran.model.entities.Wod;
+import apex.stellar.aldebaran.model.entities.WodBlock;
 import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
 import apex.stellar.aldebaran.model.entities.Wod.WodType;
 import apex.stellar.aldebaran.model.enums.Unit;
@@ -53,6 +54,7 @@ class ScoreControllerIT extends BaseIntegrationTest {
             .title("Fran")
             .wodType(WodType.FOR_TIME)
             .scoreType(ScoreType.TIME)
+            .timeCapSeconds(600)
             .isPublic(true)
             .build();
     wodRepository.save(fran);
@@ -829,6 +831,36 @@ class ScoreControllerIT extends BaseIntegrationTest {
     postAs("100", null, franRequest(fran.getId(), 7, null, true))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.detail").value("Enter the reps completed at the time cap."));
+  }
+
+  @Test
+  @DisplayName("POST /scores: capped without a time cap or a cut-off -> 400 (lot E 9.2)")
+  void testLogScore_CappedWithoutCap() throws Exception {
+    Wod open = wodRepository.save(
+        Wod.builder().title("No cap").wodType(WodType.FOR_TIME).scoreType(ScoreType.TIME).isPublic(true).build());
+    postAs("100", null, franRequest(open.getId(), 7, 45, true))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("This WOD has no time cap or cut-off: the score cannot be capped."));
+  }
+
+  @Test
+  @DisplayName("POST /scores: independent AMRAP windows add up their reps, one per block round (The Chief)")
+  void testLogScore_Windows() throws Exception {
+    Wod chief = Wod.builder().title("The Chief").wodType(WodType.AMRAP).scoreType(ScoreType.REPS).isPublic(true).build();
+    chief.getBlocks().add(WodBlock.builder().wod(chief).blockIndex(1).rounds(3).timeCapSeconds(180).build());
+    wodRepository.save(chief);
+    String body = "{\"wodId\": %d, \"date\": \"%s\", \"scaling\": \"RX\", \"timeCapped\": false, \"verificationRequested\": false, \"windowReps\": %s}";
+    mockMvc.perform(post("/aldebaran/scores")
+            .header("X-Auth-User-Id", "100").header("X-Auth-User-Role", "USER")
+            .header("X-Internal-Secret", "test-internal-secret").contentType(MediaType.APPLICATION_JSON)
+            .content(body.formatted(chief.getId(), LocalDate.now(), "[40, 38, 35]")))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.reps").value(113));
+    mockMvc.perform(post("/aldebaran/scores")
+            .header("X-Auth-User-Id", "100").header("X-Auth-User-Role", "USER")
+            .header("X-Internal-Secret", "test-internal-secret").contentType(MediaType.APPLICATION_JSON)
+            .content(body.formatted(chief.getId(), LocalDate.now(), "[40, 38]")))
+        .andExpect(status().isBadRequest());
   }
 
   @Test

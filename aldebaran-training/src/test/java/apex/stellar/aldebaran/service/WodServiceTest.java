@@ -700,9 +700,10 @@ class WodServiceTest {
         new WodMovementResponse(
             3L, movementDto, 1, "21-15-9", 43.0, 29.0, null, null, null, null, null, null, null,
             null, null, null, Set.of(), Set.of(), null, null, null, null, null, null, null, null,
-            Set.of(), null, null, null, null, null);
+            Set.of(), null, null, null, null, null, null, null);
     WodResponse sourceDto = mock(WodResponse.class);
     when(sourceDto.title()).thenReturn("26.1");
+    when(sourceDto.rules()).thenReturn(apex.stellar.aldebaran.dto.WodRulesDto.NONE);
     when(sourceDto.movements()).thenReturn(List.of(sourceMovement));
     when(wodRepository.findByIdWithMovements(7L)).thenReturn(Optional.of(source));
     when(wodMapper.toResponse(source)).thenReturn(sourceDto);

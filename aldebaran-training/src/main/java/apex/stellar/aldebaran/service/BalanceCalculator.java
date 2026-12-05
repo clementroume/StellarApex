@@ -11,6 +11,8 @@ import apex.stellar.aldebaran.model.entities.Wod.TeamMode;
 import apex.stellar.aldebaran.model.entities.Wod.WodType;
 import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.model.entities.WodMovement.TeamSplit;
+import apex.stellar.aldebaran.model.enums.Division;
+import apex.stellar.aldebaran.model.enums.PerformedBy;
 import apex.stellar.aldebaran.model.entities.WodMovement;
 import apex.stellar.aldebaran.model.enums.Category.Modality;
 import apex.stellar.aldebaran.model.enums.Measure;
@@ -49,7 +51,7 @@ import org.jspecify.annotations.Nullable;
 public final class BalanceCalculator {
 
   /** Version of these rules: a stored week of another version is rebuilt (D120). */
-  public static final int RULES_VERSION = 3;
+  public static final int RULES_VERSION = 5;
 
   /** A set at or above this share of the 1RM is near the record (D124). */
   public static final double NEAR_RECORD = 0.8;
@@ -206,17 +208,44 @@ public final class BalanceCalculator {
     Map<WodMovement, Double> sets =
         MetconVolume.sets(
             wod, workout.lines(), workout.maxCounts(), workout.score(), workout.division());
-    sets.forEach(
-        (line, s) -> {
-          double share = line.getTeamSplit() == TeamSplit.TOTAL || line.getTeamSplit() == null ? s / divisor : s;
-          addLine(line, share, totals);
-        });
+    sets.forEach((line, s) -> addLine(line, teamShare(workout, line, s, divisor), totals));
     if (workout.blockKind() == null || !NO_MINUTES.contains(workout.blockKind())) {
       int seconds = MetconVolume.workSeconds(wod, workout.score(), MetconVolume.rounds(wod, workout.score()));
       if (seconds > 0) {
         totals.addSeconds(domain(wod, seconds), seconds);
       }
     }
+  }
+
+  /**
+   * The share of one athlete in a team line (D128), per athlete on average (D198): a TOTAL line is
+   * shared by the team; a line each member does (EACH, EACH_IN_TURN, TOGETHER) counts whole, or for
+   * a relay group's line the group's part of the team; a line for the other sex counts nothing.
+   */
+  static double teamShare(Workout workout, WodMovement line, double sets, double divisor) {
+    Wod wod = workout.wod();
+    if (wod.getTeamSize() == null || wod.getTeamSize() < 2) {
+      return sets;
+    }
+    PerformedBy by = line.getRules().getPerformedBy();
+    Division division = workout.division();
+    if (by != null
+        && (division == Division.MEN || division == Division.WOMEN)
+        && !by.name().equals(division.name())) {
+      return 0;
+    }
+    if (line.getTeamSplit() == TeamSplit.TOTAL || line.getTeamSplit() == null) {
+      return sets / divisor;
+    }
+    Integer group = line.getRules().getGroupIndex();
+    if (group == null) {
+      return sets;
+    }
+    return wod.getTeamGroups().stream()
+        .filter(g -> group.equals(g.getGroupIndex()))
+        .findFirst()
+        .map(g -> sets * Math.min(1.0, (double) g.getSize() / wod.getTeamSize()))
+        .orElse(sets);
   }
 
   /**

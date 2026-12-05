@@ -14,13 +14,14 @@ import {WodRequest} from '../../../api/aldebaran/models/wod.model';
 import {AccessService} from '../../../core/services/access.service';
 import {DisplayGymService} from '../../../core/services/display-gym.service';
 import {NotificationService} from '../../../core/services/notification.service';
-import {WodQuickFormComponent} from '../../wods/wod-quick-form/wod-quick-form.component';
+import {WodEditorComponent} from '../../wods/wod-editor/wod-editor.component';
 
 /** The quick WOD editor is tested apart. */
-@Component({selector: 'app-wod-quick-form', standalone: true, template: ''})
-class FakeWodQuickFormComponent {
+@Component({selector: 'app-wod-editor', standalone: true, template: ''})
+class FakeWodEditorComponent {
   readonly defaultFormat = input('FOR_TIME');
   readonly initial = input<any>(null);
+  readonly gymId = input<number | null | undefined>(undefined);
   readonly submitted = output<WodRequest>();
   readonly cancelled = output<void>();
 }
@@ -67,7 +68,7 @@ describe('SessionFormComponent', () => {
           gymsWithPermission: () => memberships
         }}]
     }).overrideComponent(SessionFormComponent, {
-      remove: {imports: [WodQuickFormComponent]}, add: {imports: [FakeWodQuickFormComponent]}
+      remove: {imports: [WodEditorComponent]}, add: {imports: [FakeWodEditorComponent]}
     }).compileComponents();
     vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   });

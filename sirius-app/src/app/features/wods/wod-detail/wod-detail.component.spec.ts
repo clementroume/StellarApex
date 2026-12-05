@@ -255,7 +255,7 @@ describe('WodDetailComponent', () => {
       expect(fixture.nativeElement.querySelector('#best-score')).toBeTruthy();
     });
 
-    it('should highlight the load of the user\'s division and mute the other one', () => {
+    it('should write the men\'s then women\'s load, without highlighting a division (whiteboard v4)', () => {
       currentUser.set({division: 'WOMEN'});
       init(buildWod({
         movements: [{id: 11, movement: movement(1, 'Thruster'), orderIndex: 1, repsScheme: '21-15-9',
@@ -264,9 +264,7 @@ describe('WodDetailComponent', () => {
 
       const measure: HTMLElement = fixture.nativeElement.querySelector('[data-slot="measure"]');
       expect(measure.textContent?.replace(/\s+/g, ' ').trim()).toBe('43/30 KG');
-      const [men, women] = Array.from(measure.querySelectorAll('span')) as HTMLElement[];
-      expect(women.className).toContain('underline');
-      expect(men.className).toContain('text-muted-foreground');
+      expect(measure.querySelector('.underline')).toBeNull();
       currentUser.set({division: null});
     });
 

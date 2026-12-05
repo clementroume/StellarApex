@@ -2,7 +2,7 @@ import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient, HttpContext, HttpParams} from '@angular/common/http';
 import {Observable, Subject} from 'rxjs';
 import {environment} from '../../../../environments/environment';
-import {WodCopyRequest, WodFacets, WodReferenceData, WodRequest, WodResponse, WodScope, WodSummaryResponse,} from '../models/wod.model';
+import {WodCopyRequest, WodFacets, WodPreviewResponse, WodReferenceData, WodRequest, WodResponse, WodScope, WodSummaryResponse,} from '../models/wod.model';
 import {Slice} from '../../../core/models/pagination.model';
 
 export interface WodListFilters {
@@ -82,6 +82,14 @@ export class WodService {
 
   createWod(request: WodRequest): Observable<WodResponse> {
     return this.http.post<WodResponse>(this.buildUrl(), request);
+  }
+
+  /**
+   * The WOD as Aldebaran would save it (catalogue names, normalized lines), without saving, with its points to check
+   * (never blocking): the editor's preview.
+   */
+  previewWod(request: WodRequest, context?: HttpContext): Observable<WodPreviewResponse> {
+    return this.http.post<WodPreviewResponse>(this.buildUrl('/preview'), request, {context});
   }
 
   copyWod(id: number, request: WodCopyRequest): Observable<WodResponse> {

@@ -1,7 +1,7 @@
-@let w = wod();
-<div id="whiteboard" class="flex flex-col gap-2">
+@let w = board();
+<div id="whiteboard" class="flex flex-col gap-3">
   @if (hasScaled()) {
-    <!-- The official Scaled version (lot S, D154) -->
+    <!-- The official Scaled version (lot S, D154; lot E: Scaled format, lines removed or Scaled only) -->
     <div class="field-group self-start" role="group" [attr.aria-label]="'WOD.SCALED.TITLE' | translate" id="board-version">
       <button type="button" hlmBtn variant="outline" size="sm" class="aria-pressed:bg-muted aria-pressed:font-semibold"
               [attr.aria-pressed]="version() === 'RX'" (click)="version.set('RX')">{{ 'SCORE.SCALING.RX' | translate }}</button>
@@ -9,98 +9,127 @@
               [attr.aria-pressed]="version() === 'SCALED'" (click)="version.set('SCALED')">{{ 'SCORE.SCALING.SCALED' | translate }}</button>
     </div>
   }
-  <!-- As written on the board: buy-in, then the format and the rounds, then the cash-out -->
-  @if (part('BUY_IN'); as buyIn) {
-    <ng-container [ngTemplateOutlet]="movementPart" [ngTemplateOutletContext]="{segment: 'BUY_IN', movements: buyIn}"/>
-  }
-  <div class="flex flex-wrap items-baseline justify-between gap-2">
-    <p id="format-line" class="text-2xl font-bold">{{ formatLine(w) }}</p>
-    @if (timeCapLabel(w); as cap) {
-      <span hlmBadge class="bg-accent/15 text-accent h-7 px-3 text-sm">{{ cap }}</span>
+  <!-- Format and time (orange: only the time), then the yellow badges -->
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <p id="format-line" class="text-2xl font-extrabold">
+      @if (shownHeading(); as title) {
+        <span id="board-heading">{{ title }}</span><span class="text-muted-foreground" aria-hidden="true"> · </span>
+      }{{ formatLine(w) }}
+    </p>
+    @if (timePill(w); as time) {
+      <span id="time-pill" class="rounded-md bg-accent/15 px-2.5 py-0.5 text-sm font-bold text-accent whitespace-nowrap">{{ time }}</span>
     }
   </div>
-  @if (repSchemeLine(w); as scheme) {
-    <p class="text-xl font-bold">{{ scheme }}</p>
-  }
-  @if (structureLine(w); as structure) {
-    <p id="structure-line" class="text-xl font-bold">{{ structure }}</p>
-  }
-  @if (restLabel(w) || vest(w) || teamLabel(w)) {
+  @if (badges().length > 0 || followedFailed()) {
     <div class="flex flex-wrap gap-2">
-      @if (teamLabel(w); as team) {
-        <span hlmBadge variant="outline" id="team-badge" class="h-7 px-3 text-sm">{{ team }}</span>
+      @for (badge of badges(); track badge.id) {
+        <span [id]="badge.id" class="rounded-md border border-secondary px-2.5 py-0.5 text-sm text-secondary whitespace-nowrap">{{ badge.text }}</span>
       }
-      @if (restLabel(w); as rest) {
-        <span hlmBadge variant="outline" id="rest-badge" class="h-7 px-3 text-sm">{{ rest }}</span>
-      }
-      @if (vest(w); as v) {
-        <span hlmBadge variant="outline" id="vest-badge" class="h-7 px-3 text-sm">
-          {{ 'WOD.BOARD.VEST' | translate }} {{ v.values.join('/') }} {{ v.unit }}
+      @if (followedFailed()) {
+        <span id="follows-badge" class="rounded-md border border-secondary px-2.5 py-0.5 text-sm text-secondary whitespace-nowrap">
+          {{ 'WOD.BOARD.FOLLOWS_UNKNOWN' | translate }}
         </span>
       }
     </div>
   }
+
+  @if (scoreRules().length > 0) {
+    <!-- How the WOD is ranked, when it is not the usual way (lot E 10.3) -->
+    <p id="score-rules" class="text-sm"><span class="font-semibold">{{ 'WOD.BOARD.SCORE_RULES.LABEL' | translate }}</span>
+      {{ scoreRules().join(' · ') }}</p>
+  }
+
+  @if (wodStandard(); as standard) {
+    <p id="wod-standard" class="text-sm whitespace-pre-line"><span class="font-semibold">{{ 'WOD.BOARD.STANDARD' | translate }}</span>
+      {{ standard }}</p>
+  }
   @if (sortedMovements().length > 0) {
-    @if (part('MAIN'); as main) {
-      <ng-container [ngTemplateOutlet]="movementPart" [ngTemplateOutletContext]="{segment: 'MAIN', movements: main}"/>
-    }
-    @if (part('BUY_OUT'); as cashOut) {
-      <ng-container [ngTemplateOutlet]="movementPart" [ngTemplateOutletContext]="{segment: 'BUY_OUT', movements: cashOut}"/>
+    @for (frame of frames(); track frame.key) {
+      <div class="rounded-xl border border-primary/40 px-3 py-2" data-slot="frame"
+           [attr.data-segment]="frame.segment === 'MAIN' ? null : frame.segment">
+        @if (frame.scheme || frame.label || frame.right || frame.sexes.length > 0) {
+          <div class="flex items-center justify-between gap-2">
+            <span class="flex flex-wrap items-baseline gap-x-2">
+              @if (frame.label) {
+                @if (frame.link) {
+                  <a [routerLink]="frame.link" class="font-bold text-primary hover:underline">{{ frame.label }} ›</a>
+                } @else {
+                  <span class="font-bold" [class]="frame.segment === 'MAIN' ? '' : 'text-sm uppercase tracking-wide text-muted-foreground'">{{ frame.label }}</span>
+                }
+              }
+              @if (frame.scheme) {
+                <span class="text-xl font-extrabold" data-slot="scheme">{{ frame.scheme }}</span>
+              }
+            </span>
+            @if (frame.right || frame.sexes.length > 0) {
+              <span class="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground whitespace-nowrap" data-slot="frame-right">
+                {{ frame.right }}
+                @for (sex of frame.sexes; track $index) {
+                  <span class="inline-grid size-5 place-items-center rounded-full bg-muted text-xs font-bold text-foreground">{{ 'WOD.BOARD.SEX.' + sex | translate }}</span>
+                }
+              </span>
+            }
+          </div>
+        }
+        <ul class="flex flex-col divide-y divide-border">
+          @for (wm of frame.movements; track wm.id) {
+            <ng-container [ngTemplateOutlet]="line" [ngTemplateOutletContext]="{wm, frame}"/>
+          }
+        </ul>
+      </div>
+      @for (text of frame.after; track $index) {
+        <p class="text-center text-sm text-muted-foreground" data-slot="between">{{ text }}</p>
+      }
     }
   } @else {
     <p class="italic text-muted-foreground">{{ 'WOD.MESSAGES.NO_MOVEMENTS' | translate }}</p>
   }
 </div>
 
-<ng-template #movementPart let-segment="segment" let-movements="movements">
-  @if (segment !== 'MAIN') {
-    <p class="text-sm font-semibold uppercase tracking-wide text-muted-foreground pt-1" [attr.data-segment]="segment">
-      {{ 'WOD.SEGMENTS.' + segment | translate }}
-    </p>
-  }
-  <ul class="flex flex-col divide-y divide-border">
-    @for (wm of asMovements(movements); track wm.id) {
-      <li class="py-2 flex flex-col gap-1">
-        <div class="flex flex-wrap items-baseline gap-x-2 text-base md:text-lg">
-          @if (quantity(wm, wod()); as qty) {
-            <span class="font-bold">{{ qty }}</span>
-          }
-          <a [routerLink]="['/movements', wm.movement.id]"
-             class="movement-name font-semibold hover:text-primary transition-colors">{{ movementName(wm, wod()) }}</a>
-          @for (measure of measures(wm); track $index) {
-            <span class="font-semibold text-primary" data-slot="measure">
-              <!-- One line: whitespace between the values would show around the slash -->
-              @for (value of measure.values; track $index; let i = $index) {@if (i > 0) {/}<span [class]="measure.mine === null ? '' : measure.mine === i ? 'underline decoration-2 underline-offset-4' : 'font-normal text-muted-foreground'">{{ value }}</span>}
-              {{ measure.unit }}
-            </span>
-          }
-          @if (teamSplit(wm, wod()); as split) {
-            <span class="team-split text-muted-foreground">{{ split }}</span>
-          }
-          @if (wm.percentOfRm) {
-            @if (percentLoad(wm); as load) {
-              <span class="ml-auto rounded-md px-2 py-0.5 text-base font-bold" data-slot="percent"
-                    [class]="load.estimated ? 'border border-dashed border-secondary text-foreground' : 'bg-secondary/20 text-foreground'">
-                @if (load.estimated) {≈ }{{ load.text }}
-              </span>
-            } @else if (myRecords() !== null) {
-              <a [routerLink]="['/training/records', wm.movement.id]" class="ml-auto text-sm text-primary hover:underline"
-                 data-slot="percent-no-record">{{ 'RECORDS.PERCENT.NO_RECORD' | translate: {reps: wm.rmReps ?? 1} }} ›</a>
-            }
-          }
-        </div>
-        @if (wm.percentOfRm) {
-          <p class="text-sm text-muted-foreground" data-slot="percent-source">
-            {{ percentLoad(wm)?.source ?? percentLabel(wm) }}
-          </p>
+<ng-template #line let-wm="wm" let-frame="frame">
+  <li class="py-2 flex flex-col gap-1">
+    <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base md:text-lg">
+      @if (rotationSlot(wm, frame.wod); as slot) {
+        <span class="rotation-slot rounded-md bg-muted px-1.5 text-sm font-bold text-muted-foreground whitespace-nowrap">{{ slot }}</span>
+      }
+      @if (quantity(wm, frame.wod, frame.omitScheme); as qty) {
+        <span class="font-bold">{{ qty }}</span>
+      }
+      <a [routerLink]="['/movements', wm.movement.id]" [queryParams]="variantQuery(wm)"
+         class="movement-name font-semibold hover:text-primary transition-colors">{{ movementName(wm, frame.wod) }}</a>
+      @for (measure of measures(wm); track $index) {
+        <span class="font-semibold text-primary" data-slot="measure">@if (measure.prefix) {{{ measure.prefix }} }{{ measure.values.join('/') }} {{ measure.unit }}</span>
+      }
+      @for (pill of linePills(wm, frame.wod); track $index) {
+        <span class="self-center rounded-full border px-2 text-xs whitespace-nowrap" data-slot="pill"
+              [class]="pill.split ? 'team-split border-primary text-primary' : 'border-secondary text-secondary'">{{ pill.text }}</span>
+      }
+      @if (wm.percentOfRm) {
+        @if (percentLoad(wm); as load) {
+          <span class="ml-auto rounded-md px-2 py-0.5 text-base font-bold" data-slot="percent"
+                [class]="load.estimated ? 'border border-dashed border-secondary text-foreground' : 'bg-secondary/20 text-foreground'">
+            @if (load.estimated) {≈ }{{ load.text }}
+          </span>
+        } @else if (myRecords() !== null) {
+          <a [routerLink]="['/training/records', wm.movement.id]" class="ml-auto text-sm text-primary hover:underline"
+             data-slot="percent-no-record">{{ 'RECORDS.PERCENT.NO_RECORD' | translate: {reps: wm.rmReps ?? 1} }} ›</a>
         }
-        @if (rxReminder(wm); as rx) {
-          <p class="text-sm text-muted-foreground">{{ rx }}</p>
-        }
-        @if (movementNotes(wm); as n) {
-          <p class="text-sm text-muted-foreground whitespace-pre-line">{{ n }}</p>
-        }
-      </li>
+      }
+    </div>
+    @if (wm.percentOfRm) {
+      <p class="text-sm text-muted-foreground" data-slot="percent-source">
+        {{ percentLoad(wm)?.source ?? percentLabel(wm) }}
+      </p>
     }
-  </ul>
+    @if (rxReminder(wm); as rx) {
+      <p class="text-sm text-muted-foreground">{{ rx }}</p>
+    }
+    @if (movementNotes(wm); as n) {
+      <p class="text-sm text-muted-foreground whitespace-pre-line">{{ n }}</p>
+    }
+    @if (lineStandard(wm); as standard) {
+      <p class="line-standard text-sm text-muted-foreground whitespace-pre-line">
+        <span class="font-semibold">{{ 'WOD.BOARD.STANDARD' | translate }}</span> {{ standard }}</p>
+    }
+  </li>
 </ng-template>

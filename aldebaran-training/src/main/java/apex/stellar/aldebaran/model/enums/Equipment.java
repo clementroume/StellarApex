@@ -15,57 +15,58 @@ import lombok.RequiredArgsConstructor;
 public enum Equipment {
 
   // --- Weightlifting & Strength ---
-  BARBELL(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  PLATES(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  DUMBBELL(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  KETTLEBELL(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  TRAP_BAR(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  AXLE_BAR(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  MEDICINE_BALL(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  D_BALL(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  SANDBAG(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  SLAM_BALL(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  WEIGHT(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  BENCH(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
-  MACHINE(EquipmentCategory.WEIGHTLIFTING_STRENGTH),
+  BARBELL(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  PLATES(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  DUMBBELL(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  KETTLEBELL(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  TRAP_BAR(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  AXLE_BAR(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  MEDICINE_BALL(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  D_BALL(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  SANDBAG(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  SLAM_BALL(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.LOAD),
+  BENCH(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.APPARATUS),
+  MACHINE(EquipmentCategory.WEIGHTLIFTING_STRENGTH, Slot.APPARATUS),
 
   // --- Gymnastics & Bodyweight Rig ---
-  PULL_UP_BAR(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
-  RINGS(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
-  PARALLETTES(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
-  PARALLEL_BARS(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
-  MATADOR(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
-  ROPE(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
-  PEGBOARD(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
-  ABMAT(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
-  BOX(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
-  ELASTIC_BAND(EquipmentCategory.GYMNASTICS_BODYWEIGHT),
+  PULL_UP_BAR(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.APPARATUS),
+  RINGS(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.APPARATUS),
+  PARALLETTES(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.APPARATUS),
+  PARALLEL_BARS(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.APPARATUS),
+  MATADOR(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.APPARATUS),
+  ROPE(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.APPARATUS),
+  PEGBOARD(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.APPARATUS),
+  ABMAT(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.ACCESSORY),
+  AB_WHEEL(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.APPARATUS),
+  BOX(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.APPARATUS),
+  ELASTIC_BAND(EquipmentCategory.GYMNASTICS_BODYWEIGHT, Slot.ACCESSORY),
 
   // --- Monostructural / Cardio Machines ---
-  ROWER(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
-  ASSAULT_BIKE(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
-  ECHO_BIKE(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
-  SKI_ERG(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
-  BIKE_ERG(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
-  CURVED_TREADMILL(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
-  TREADMILL(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
-  GHD(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
-  JUMP_ROPE(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
-  HEAVY_ROPE(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES),
+  ROWER(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.MACHINE),
+  ASSAULT_BIKE(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.MACHINE),
+  ECHO_BIKE(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.MACHINE),
+  SKI_ERG(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.MACHINE),
+  BIKE_ERG(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.MACHINE),
+  CURVED_TREADMILL(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.MACHINE),
+  TREADMILL(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.MACHINE),
+  GHD(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.APPARATUS),
+  JUMP_ROPE(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.ACCESSORY),
+  HEAVY_ROPE(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.ACCESSORY),
+  BATTLE_ROPE(EquipmentCategory.MONOSTRUCTURAL_CARDIO_MACHINES, Slot.APPARATUS),
 
   // --- Strongman & Odd Objects---
-  SLED(EquipmentCategory.STRONGMAN_ODD_OBJECT),
-  SLED_AND_ROPE(EquipmentCategory.STRONGMAN_ODD_OBJECT),
-  HARNESS(EquipmentCategory.STRONGMAN_ODD_OBJECT),
-  YOKE(EquipmentCategory.STRONGMAN_ODD_OBJECT),
-  BATTLE_ROPE(EquipmentCategory.STRONGMAN_ODD_OBJECT),
-  HANDLES(EquipmentCategory.STRONGMAN_ODD_OBJECT),
-  TIRE(EquipmentCategory.STRONGMAN_ODD_OBJECT),
-  ATLAS_STONE(EquipmentCategory.STRONGMAN_ODD_OBJECT),
-  KEG(EquipmentCategory.STRONGMAN_ODD_OBJECT),
-  LOG(EquipmentCategory.STRONGMAN_ODD_OBJECT);
+  SLED(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.APPARATUS),
+  SLED_AND_ROPE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.APPARATUS),
+  HARNESS(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.ACCESSORY),
+  YOKE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
+  HANDLES(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
+  TIRE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
+  ATLAS_STONE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
+  KEG(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
+  LOG(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD);
 
   private final EquipmentCategory category;
+  private final Slot slot;
 
   /**
    * Represents various categories of equipment used in training, based on their primary function or
@@ -76,5 +77,17 @@ public enum Equipment {
     GYMNASTICS_BODYWEIGHT,
     MONOSTRUCTURAL_CARDIO_MACHINES,
     STRONGMAN_ODD_OBJECT
+  }
+
+  /**
+   * The role of an equipment on a WOD line (lot E, phase 5 ter): a line holds at most one load, one
+   * apparatus and one cardio machine; accessories (band, AbMat, harness...) add freely. Two
+   * dumbbells are one load with the {@code DOUBLE} technique.
+   */
+  public enum Slot {
+    LOAD,
+    APPARATUS,
+    MACHINE,
+    ACCESSORY
   }
 }

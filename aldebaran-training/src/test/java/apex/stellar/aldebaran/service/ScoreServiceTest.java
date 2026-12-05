@@ -72,7 +72,8 @@ class ScoreServiceTest {
   void setUp() {
     // Athletes logged for by staff: no division nor birth year unless a test states them
     lenient().when(antaresClient.getAthleteFacts(any())).thenReturn(new AthleteFacts(null, null));
-    wodProxy = Wod.builder().id(1L).scoreType(ScoreType.TIME).build();
+    // A time cap: a TIME score may be capped (lot E 9.2)
+    wodProxy = Wod.builder().id(1L).scoreType(ScoreType.TIME).timeCapSeconds(1200).build();
 
     requestTime =
         new ScoreRequest(
@@ -602,7 +603,8 @@ class ScoreServiceTest {
   @Test
   @DisplayName("Tiebreak: kept for a time-capped score and for an AMRAP of a WOD that has one")
   void testTiebreak_Kept() {
-    Wod open = Wod.builder().id(5L).scoreType(ScoreType.TIME).tiebreakFr("Dernière série").build();
+    Wod open =
+        Wod.builder().id(5L).scoreType(ScoreType.TIME).timeCapSeconds(900).tiebreakFr("Dernière série").build();
     Score capped = saveThroughLog(
         open,
         Score.builder().timeCapped(true).reps(150).tiebreakSeconds(640).scaling(ScalingLevel.RX).build());

@@ -49,6 +49,9 @@ anywhere else.
   comments from non-moderators.
 - Team scores (`ScoreTeam`, `ScoreService.teammatesOf` / `formTeam`): one row per member, kept in
   sync on update; team WOD leaderboards go through the in-memory path keyed by team.
+- WOD format profiles: `service/FormatProfiles` (pure) checks every WOD write after `checkRecordFields` and feeds
+  `WodReferenceData.formatProfiles`; a new field or format gets its profile there (and the test `demoProgramsFit`).
+  `POST /wods/preview` = `WodService.previewWod` (built, never saved). Family `category`: admin only (D200).
 - Score ordering lives once in `service/ScoreRanking` (PR, compare, leaderboard sort; `Score.tier()` = RX >
   official Scaled > free Scaled); score/WOD consistency in `ScoreService.normalizeAndCheck` (`InvalidScoreException` → 400).
 - Score entry (lot S, `docs-private/roadmap/lots-passation-saisie-scores.md` D140-D154): levels RX / SCALED only;
@@ -123,6 +126,30 @@ anywhere else.
   `effectiveRoles` (adjustments, lowest role wins; for lot D), `perSet` (value of one set by unit, usual name then
   movement, D126), `patterns` (movement patterns, same lookup, then a chain's components; lot D' D177), `modality` / `modalities` (per line: usual name, family, load; also `wods.modalities`, D127), `checkMovement` (no cycle, no muscle with
   its group, roles against the joint layer).
+- Line compatibility (lot E, phase 5 ter): `CatalogRules.checkSlots` (one equipment per `Equipment.Slot` but
+  accessories), `checkLoads` (`Technique.loads()`), `checkPrescription` (the movement's sheet: `quantities`,
+  `heightKind`, `advancing`, `isLoadable()`; zero values ignored); `normalize` never writes the implied equipment.
+  Phase 5 quater: `Technique.loadLimit()` (one arm / alternating with bells, weighted never with a load, grips on a bar,
+  sumo never on a trap bar) and `excludedEquipment()` (hand release on rings...), new exclusive sets; a usual name
+  fixing a combination keeps it (`Spec.named`, only from a `MovementResponse`: Tama's single-arm barbell carry, the
+  fireman's carry without load); `loadOf` counts an implied load needing a position only with one (Air Squat).
+  Phase 5 quinquies: weightlifting receptions / starts limited to a bar or dumbbells, burpee bars and dumbbells are
+  obstacles (`Category.holdsObstacles`, `CatalogRules.slotOf`, `Spec.obstacles`, `Movement.isLoadable`), the box is
+  equipment only (V21 moved the BOX technique), heights need their condition (`HeightKind.condition()`,
+  `CatalogRules.heightApplies`: a box on the line, DEFICIT, TO_PLATFORM).
+  Phase 6 (scores): `ScoreRanking` takes `longerWins` (WOD rule `higherIsBetter`, a max hold) in every ordering
+  (records, compare, leaderboards); reps per round, men's and women's, are computed from the lines
+  (`WodModelRules.computeRoundReps`), a woman's rounds + reps convert with the women's round.
+  Phase 7 (score entry): score options refused where they cannot act (`WodModelRules.checkScoreOptions`), a capped
+  score needs a cap or a cut-off and AMRAP blocks that do not repeat are independent windows (`ScoreModelRules`
+  `canBeCapped` / `windows`, `ScoreRequest.windowReps`), `WodCapabilities.followedScored` / `followingWodId` (18.2a),
+  usual names carry `quantities` / `loadable` (a cached DTO: clear the Redis usual-names cache after changing it).
+  Phase 8: the preview answers `{wod, advisories}` (`WodAdvisories`, pure: points to check, never blocking), multi-line
+  For Load sets are never `WEIGHT` (`FormatProfiles`, V22, PRs V23), team splits follow the team mode (`WodModelRules.splitFits`),
+  calories / distance scores need a line counting them and the Scaled format follows the profile (`FormatProfiles`).
+  Reference data sends `equipmentSlots` / `techniqueLoads` / `techniqueLoadLimits` / `techniqueExcludedEquipment` /
+  `obstacleCategories` / `heightConditions` to Sirius. A catalog removal (V migration) is followed at
+  once by a regeneration of the R__ files: a stale R__ re-run after it re-inserts what it deleted.
 - Catalog rules: `WodMovement.checkVariantsAllowed` (variants allowed by the movement; used by
   `CatalogRules`, `DevGymWodSeeder`; `InvalidWodMovementException` → 400), its
   converse in `MovementService.updateMovement` (a variant used by any WOD cannot be removed;

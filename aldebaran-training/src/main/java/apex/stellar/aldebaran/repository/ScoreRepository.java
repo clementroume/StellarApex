@@ -308,5 +308,26 @@ public interface ScoreRepository extends JpaRepository<Score, Long> {
    * @param wodId The WOD.
    * @return True if one exists.
    */
+  /**
+   * Counts the scores of an athlete on a WOD.
+   *
+   * @param userId The athlete.
+   * @param wodId The WOD.
+   * @return How many.
+   */
+  long countByUserIdAndWodId(Long userId, Long wodId);
+
+  /**
+   * Whether an athlete has a score on a WOD that follows another (18.2a after 18.2, D198).
+   *
+   * @param userId The athlete.
+   * @param wodId The WOD followed.
+   * @return true when such a score exists.
+   */
+  @Query(
+      "SELECT COUNT(s) > 0 FROM Score s WHERE s.userId = :userId"
+          + " AND s.wod.rules.followsWodId = :wodId")
+  boolean existsFollowingScore(@Param("userId") Long userId, @Param("wodId") Long wodId);
+
   boolean existsByUserIdAndWodId(Long userId, Long wodId);
 }

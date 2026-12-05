@@ -13,7 +13,9 @@ import {GymService} from '../../../../api/antares/services/gym.service';
 import {AuthService} from '../../../../api/antares/services/auth.service';
 import {MovementService} from '../../../../api/aldebaran/services/movement.service';
 import {ScoreService} from '../../../../api/aldebaran/services/score.service';
+import {WodService} from '../../../../api/aldebaran/services/wod.service';
 import {of} from 'rxjs';
+import {provideRouter} from '@angular/router';
 
 describe('ScoreFormComponent', () => {
   let fixture: ComponentFixture<ScoreFormComponent>;
@@ -48,6 +50,7 @@ describe('ScoreFormComponent', () => {
       providers: [
         provideIcons(APP_ICONS),
         provideTranslateService(),
+        provideRouter([]),
         {provide: WodScoresStore, useValue: store},
         {provide: AccessService, useValue: {userId: signal(2), memberships: signal([{gymId: 5, gymName: 'Box'}, {gymId: 8, gymName: 'Zeus'}])}},
         {provide: GymService, useValue: gymService},
@@ -55,7 +58,11 @@ describe('ScoreFormComponent', () => {
         {provide: MovementService, useValue: {getUsualNames: vi.fn().mockName('MovementService.getUsualNames').mockReturnValue(of([
           {movementId: 50, movementName: 'Rowing', category: 'CARDIO', nameEn: 'Row', techniques: [], equipment: []},
           {movementId: 60, movementName: 'Ring Row', category: 'PULLING', nameEn: 'Ring Row', techniques: [], equipment: []}]))}},
+        {provide: WodService, useValue: {getWod: vi.fn().mockName('WodService.getWod')
+          .mockReturnValue(of({id: 3, title: '18.2', scoreType: 'TIME', timeCapSeconds: 720}))}},
         {provide: ScoreService, useValue: {
+          getMyScores: vi.fn().mockName('ScoreService.getMyScores')
+            .mockReturnValue(of({content: [{id: 1, timeSeconds: 425, timeCapped: false}], hasNext: false})),
           previewLevel: vi.fn().mockName('ScoreService.previewLevel').mockReturnValue(of({asPrescribed: false, rxPlus: true, official: false})),
           getReferenceData: vi.fn().mockName('ScoreService.getReferenceData').mockReturnValue(of({
           scalingLevels: ['RX', 'SCALED'],
@@ -86,6 +93,56 @@ describe('ScoreFormComponent', () => {
     expect(store.save).toHaveBeenCalledWith(expect.objectContaining({
       wodId: 7, scaling: 'RX', timeCapped: false, timeMinutes: 4, timeSeconds: 32
     }));
+  });
+
+  it('should type each round time of a "sum of round times" WOD and send their sum (lot E 7.1)', () => {
+    init('TIME', 'new', {rounds: 3, rules: {scoreMode: 'SUM_OF_ROUND_TIMES'}});
+    fixture.detectChanges();
+    expect(component.roundTimes().length).toBe(3);
+    component.setRoundTime(0, 'minutes', '1');
+    component.setRoundTime(0, 'seconds', '10');
+    component.setRoundTime(1, 'seconds', '55');
+    expect(component.isValueMissing()).toBe(true);
+    component.setRoundTime(2, 'minutes', '2');
+    expect(component.isValueMissing()).toBe(false);
+    component.onSubmit();
+
+    expect(store.save).toHaveBeenCalledWith(expect.objectContaining({
+      roundTimes: [70, 55, 120], timeMinutes: 4, timeSeconds: 5
+    }));
+  });
+
+  it('should send a tiers score as the block reached and its reps, and a WOD done without its vest (lot E 9.4, 7.6)', () => {
+    init('REPS', 'new', {blocks: [{blockIndex: 1}, {blockIndex: 2}], carriedLoad: 9, rules: {carriedLoadOptional: false}});
+    fixture.detectChanges();
+    expect(component.blockChoices()).toEqual([1, 2]);
+    component.form.patchValue({blockReached: 2, reps: 14, withoutCarriedLoad: true});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('SCORE.MESSAGES.CARRIED_SCALED');
+    component.onSubmit();
+
+    expect(store.save).toHaveBeenCalledWith(expect.objectContaining({blockReached: 2, reps: 14, withoutCarriedLoad: true}));
+  });
+
+  it("should type each member's value of a computed team score and send their sum (lot E 9.4)", () => {
+    init('WEIGHT', 'new', {teamSize: 2, gymId: 5, rules: {teamScoreMode: 'SUM_OF_MEMBER_BESTS'}});
+    component.toggleTeammate(9);
+    fixture.detectChanges();
+    expect(component.memberEntry()).toBe(true);
+    component.setMemberValue(2, '100');
+    component.setMemberValue(9, '80');
+    fixture.detectChanges();
+    component.onSubmit();
+
+    expect(store.save).toHaveBeenCalledWith(expect.objectContaining({
+      maxWeight: 180, memberValues: [{userId: 2, value: 100}, {userId: 9, value: 80}]
+    }));
+  });
+
+  it("should convert rounds with the women's reps per round for a woman (lot E 4.7)", () => {
+    TestBed.overrideProvider(AuthService, {useValue: {currentUser: signal({division: 'WOMEN'})}});
+    init('REPS', 'new', {repsPerRound: 25, rules: {repsPerRoundFemale: 22}});
+    expect(component.repsPerRound()).toBe(22);
   });
 
   it('should send the reps at the cap, without time, when the time cap is reached', () => {
@@ -177,14 +234,89 @@ describe('ScoreFormComponent', () => {
   });
 
   it('should send the rounds on the minute of an EMOM, at most its rounds', () => {
-    init('ROUNDS', 'new', {emomRounds: 30});
+    init('ROUNDS', 'new', {emomRounds: 30, structure: 'EVERY_MINUTE'});
     component.form.patchValue({rounds: 31});
     expect(component.isValueMissing()).toBe(true);
 
     component.form.patchValue({rounds: 24});
     component.onSubmit();
     expect(store.save).toHaveBeenCalledWith(expect.objectContaining({rounds: 24}));
-    expect(fixture.nativeElement.textContent).toContain('SCORE.FIELDS.ROUNDS_ON_MINUTE');
+    expect(fixture.nativeElement.textContent).toContain('SCORE.FIELDS.ROUNDS_BY_FORMAT.EMOM');
+  });
+
+  it('should name a ROUNDS score after its format (lot E 9.3)', () => {
+    init('ROUNDS', 'new', {structure: 'DEATH_BY'});
+    expect(fixture.nativeElement.textContent).toContain('SCORE.FIELDS.ROUNDS_BY_FORMAT.DEATH_BY');
+    expect(fixture.nativeElement.textContent).not.toContain('SCORE.MESSAGES.ROUNDS_HINT');
+    init('ROUNDS', 'new', {wodType: 'AMRAP', structure: 'ROUNDS'});
+    expect(component.roundsLabel()).toBe('DONE');
+  });
+
+  it('should offer a capped score only with a time cap or a cut-off (lot E 9.2)', () => {
+    init('TIME', 'new', {timeCapSeconds: null});
+    expect(fixture.nativeElement.querySelector('#time-capped')).toBeNull();
+
+    init('TIME', 'new', {timeCapSeconds: null, movements: [{id: 1, movement: {id: 1, name: 'Double-Under'}, orderIndex: 1,
+      repsScheme: '50', rules: {cutoffSeconds: 180}}]});
+    expect(fixture.nativeElement.querySelector('#time-capped')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('SCORE.FIELDS.TIME_CAPPED_OR_CUTOFF');
+  });
+
+  it('should take the reps of each independent AMRAP window, the score being their sum', () => {
+    init('REPS', 'new', {wodType: 'AMRAP', blocks: [{blockIndex: 1, rounds: 3, timeCapSeconds: 180, restAfterSeconds: 60}]});
+    expect(component.windowCount()).toBe(3);
+    expect(component.blockChoices()).toEqual([]);
+    [40, 38, 35].forEach((reps, i) => component.setWindowReps(i, String(reps)));
+    fixture.detectChanges();
+    expect(component.windowsTotal()).toBe(113);
+    component.onSubmit();
+    expect(store.save).toHaveBeenCalledWith(expect.objectContaining({windowReps: [40, 38, 35], reps: 113}));
+  });
+
+  it('should ask for the score of the WOD followed first (18.2a)', () => {
+    init('TIME', 'new', {rules: {followsWodId: 3}, capabilities: {canModify: false, locked: false, canJudge: false, followedScored: false}});
+    expect(fixture.nativeElement.querySelector('#followed-missing')).not.toBeNull();
+    component.form.patchValue({minutes: 8, seconds: 0});
+    component.onSubmit();
+    expect(store.save).not.toHaveBeenCalled();
+  });
+
+  it('should recall the score of the WOD followed and the time it left (18.2a)', () => {
+    init('WEIGHT', 'new', {rules: {followsWodId: 3}, capabilities: {canModify: false, locked: false, canJudge: false, followedScored: true}});
+    fixture.detectChanges();
+    expect(component.followedReminder()).toEqual({title: '18.2', score: '7:05', left: '4:55'});
+    expect(fixture.nativeElement.querySelector('#followed-reminder')).not.toBeNull();
+  });
+
+  it('should warn when the team chosen does not fit the imposed composition', () => {
+    gymService.getAthletes.mockReturnValue(of([{id: 9, displayName: 'Anne L.', division: 'MEN'}, {id: 11, displayName: 'Zoé M.', division: 'WOMEN'}]));
+    init('TIME', 'new', {gymId: 5, teamSize: 2, rules: {teamMen: 1, teamWomen: 1}});
+    component.toggleTeammate(9);
+    fixture.detectChanges();
+    expect(component.compositionWarning()).toEqual({men: 1, women: 1, teamMen: 2, teamWomen: 0});
+    component.toggleTeammate(9);
+    component.toggleTeammate(11);
+    expect(component.compositionWarning()).toBeNull();
+  });
+
+  it('should offer sets only on lines taking a load, and short units for a short distance (lot E 9.1, 9.6)', () => {
+    init('NONE', 'new', {movements: [
+      {id: 1, movement: {id: 1, name: 'Running', loadable: false}, orderIndex: 1, distance: 400},
+      {id: 2, movement: {id: 2, name: 'Back Squat', loadable: true}, orderIndex: 2, repsScheme: '5'}]});
+    expect(component.setLines().map(l => l.id)).toEqual([2]);
+
+    init('DISTANCE', 'new', {movements: [{id: 1, movement: {id: 1, name: 'Broad Jump'}, orderIndex: 1, distanceUnit: 'CENTIMETERS'}]});
+    expect(component.distanceUnits()).toContain('CENTIMETERS');
+  });
+
+  it('should type a changed line in what the movement done counts (lot E 9.5)', () => {
+    init('TIME', 'new', {movements: [{id: 1, movement: {id: 1, name: 'Running', quantities: ['DISTANCE'], loadable: false},
+      orderIndex: 1, distance: 400}]});
+    const line = component.wodLines()[0];
+    expect(component.lineFields(0, line)).toMatchObject({reps: false, load: false, distance: true, calories: false});
+    component.onLinePicked(0, {movementId: 50, movementName: 'Rowing', category: 'CARDIO', nameEn: 'Row', techniques: [],
+      equipment: [], quantities: ['CALORIES', 'DISTANCE'], loadable: false});
+    expect(component.lineFields(0, line)).toMatchObject({calories: true, distance: true, reps: false});
   });
 
   it('should offer the optional tiebreak only for a WOD that has one, and only when capped on a For Time', () => {

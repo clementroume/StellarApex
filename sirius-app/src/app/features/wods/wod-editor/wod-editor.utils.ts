@@ -11,7 +11,7 @@ export const STRUCTURES: Record<WodCategory, string[]> = {
   EMOM: ['EVERY_MINUTE', 'EVERY_X', 'INTERVALS', 'DEATH_BY'],
   TABATA: ['CLASSIC', 'CUSTOM'],
   FOR_LOAD: ['SETS', 'SCHEME', 'MAX', 'COMPLEX'],
-  FOR_QUALITY: ['PRACTICE']
+  FOR_QUALITY: ['PRACTICE', 'MAX']
 };
 
 /** Usual score type of a category / sub-category (changeable apart). */
@@ -61,45 +61,6 @@ export type Extra = 'LOAD' | 'HEIGHT';
 
 export const ALL_EXTRAS: Extra[] = ['LOAD', 'HEIGHT'];
 
-const LOAD_CATEGORIES = ['DEADLIFT', 'SQUAT', 'PRESS_AND_JERK', 'CLEAN', 'SNATCH', 'COMPLEXES', 'SWING', 'OTHER_LIFTS',
-  'STRONGMAN_LIFTS', 'CARRY', 'SLED'];
-// Catalogue movements done over a distance or held for a time (exact usual names)
-const DISTANCE_MOVEMENTS = ['Run', 'Shuttle Run', 'Treadmill Run', 'Swim', 'Handstand Walk', 'Bear Crawl', 'Crab Walk', 'Alligator Walk'];
-const TIME_MOVEMENTS = ['Plank', 'Side Plank', 'L-Sit', 'Hollow Hold', 'Arch Hold', 'Handstand Hold', 'Dead Hang'];
-
-/**
- * Usual quantity of a movement: a distance for running, swimming, walks, carries and sleds,
- * calories for machines, a time for holds, reps otherwise.
- */
-export function defaultMeasure(name: string | null | undefined, category: string | null | undefined): Measure {
-  if (name && DISTANCE_MOVEMENTS.includes(name)) return 'DISTANCE';
-  if (name && TIME_MOVEMENTS.includes(name)) return 'TIME';
-  switch (category) {
-    case 'CARDIO_MACHINES':
-      return 'CALORIES';
-    case 'CARRY':
-    case 'SLED':
-      return 'DISTANCE';
-    default:
-      return 'REPS';
-  }
-}
-
-/**
- * Measures a movement usually needs besides its quantity, from its catalogue category: a load for
- * barbell, odd object lifts, carries and sleds, a load and a target for throws (wall ball), a
- * height for jumps (box jump) and for any movement on a box (burpee box jump). Other measures stay
- * one tap away.
- */
-export function defaultExtras(category: string | null | undefined, name?: string | null): Extra[] {
-  if (name && /\bbox\b/i.test(name) && category !== 'JUMPING') return ['HEIGHT'];
-  if (!category) return [];
-  if (LOAD_CATEGORIES.includes(category)) return ['LOAD'];
-  if (category === 'THROWS_AND_SLAMS') return ['LOAD', 'HEIGHT'];
-  if (category === 'JUMPING') return ['HEIGHT'];
-  return [];
-}
-
 /** Reps of a descending ladder ("21-15-9", "10-9-8-7-6-5-4-3-2-1"), or null when the text is not one. */
 export function ladderValues(text: string): number[] | null {
   const trimmed = text.trim();
@@ -132,19 +93,6 @@ export function roundsOf(scheme: string | null | undefined): number | null {
   return match ? Number(match[1]) : null;
 }
 
-/** Weighted implement of a WOD line: the equipment picked, else the only one of the movement or its name. */
-export function implementOf(picked: string[], allowed: string[] | null | undefined, name: string | null | undefined):
-  Implement | null {
-  const implement = (values: string[]): Implement | null =>
-    values.includes('KETTLEBELL') ? 'KETTLEBELL' : values.includes('DUMBBELL') ? 'DUMBBELL'
-      : values.includes('MEDICINE_BALL') ? 'MEDBALL' : null;
-  if (picked.length > 0) return implement(picked);
-  if (name && /kettlebell/i.test(name)) return 'KETTLEBELL';
-  if (name && /dumbbell/i.test(name)) return 'DUMBBELL';
-  if (name && /wall-?ball|med(icine)? ?ball/i.test(name)) return 'MEDBALL';
-  return allowed?.length === 1 ? implement(allowed) : null;
-}
-
 /** An implement that comes in fixed sizes (D155). */
 export type Implement = 'KETTLEBELL' | 'DUMBBELL' | 'MEDBALL';
 
@@ -161,31 +109,8 @@ export function loadPresets(implement: Implement | null, kg: boolean, sizes: Imp
   }
 }
 
-/** A movement on a plyo box (box jump, step-up, burpee box jump over): three heights only. */
-export function onBox(picked: string[], name: string | null | undefined): boolean {
-  return picked.includes('BOX') || (!!name && /\bbox\b/i.test(name));
-}
-
 /** The preset values, plus a value already written that is not one of them (kept on edit). */
 export function withCurrent(presets: number[], ...current: (number | null | undefined)[]): number[] {
   const extra = current.filter((v): v is number => v != null && !presets.includes(v));
   return [...presets, ...extra].sort((a, b) => a - b);
-}
-
-// Equipment a movement name already says ("Box Jump", "American Kettlebell Swing", "Ring Dip")
-const NAMED_EQUIPMENT: [RegExp, string][] = [
-  [/\bbox\b/i, 'BOX'], [/kettlebell/i, 'KETTLEBELL'], [/dumbbell/i, 'DUMBBELL'], [/barbell/i, 'BARBELL'],
-  [/\brings?\b/i, 'RINGS'], [/\bropes?\b/i, 'ROPE'], [/\bghd\b/i, 'GHD'], [/sandbag/i, 'SANDBAG'], [/\bsled\b/i, 'SLED'],
-  [/wall-?ball|med(icine)? ball/i, 'MEDICINE_BALL'], [/d-ball/i, 'D_BALL'], [/slam ball/i, 'SLAM_BALL'], [/pegboard/i, 'PEGBOARD']
-];
-
-/**
- * Equipment picked at once for a new line: the only one the movement allows, or the one its name
- * says ("Box Step-up" → box, among the loads it allows). None when the choice is open.
- */
-export function obviousEquipment(name: string | null | undefined, allowed: string[] | null | undefined): string[] {
-  const options = allowed ?? [];
-  if (options.length === 1) return [...options];
-  const named = NAMED_EQUIPMENT.find(([pattern, eq]) => !!name && pattern.test(name) && options.includes(eq));
-  return named ? [named[1]] : [];
 }

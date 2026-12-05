@@ -27,6 +27,7 @@ import apex.stellar.aldebaran.model.entities.MovementUsualName;
 import apex.stellar.aldebaran.model.entities.Muscle;
 import apex.stellar.aldebaran.model.enums.Category;
 import apex.stellar.aldebaran.model.enums.Equipment;
+import apex.stellar.aldebaran.model.enums.HeightKind;
 import apex.stellar.aldebaran.model.enums.MovementPattern;
 import apex.stellar.aldebaran.model.enums.Technique;
 import apex.stellar.aldebaran.repository.MovementRepository;
@@ -334,7 +335,39 @@ public class MovementService {
         Technique.exclusiveSets().stream()
             .map(set -> set.stream().map(Enum::name).toList())
             .toList();
-    return new MovementReferenceData(categoryGroups, equipmentGroups, techniqueGroups, exclusive);
+    Map<String, String> slots = new LinkedHashMap<>();
+    for (Equipment e : Equipment.values()) {
+      slots.put(e.name(), e.getSlot().name());
+    }
+    Map<String, List<String>> loads = new LinkedHashMap<>();
+    for (Technique t : Technique.values()) {
+      if (!t.loads().isEmpty()) {
+        loads.put(t.name(), t.loads().stream().map(Enum::name).toList());
+      }
+    }
+    Map<String, List<String>> limits = new LinkedHashMap<>();
+    for (Technique t : Technique.values()) {
+      if (t.loadLimit() != null) {
+        limits.put(t.name(), t.loadLimit().stream().map(Enum::name).toList());
+      }
+    }
+    Map<String, List<String>> excluded = new LinkedHashMap<>();
+    for (Technique t : Technique.values()) {
+      if (!t.excludedEquipment().isEmpty()) {
+        excluded.put(t.name(), t.excludedEquipment().stream().map(Enum::name).toList());
+      }
+    }
+    List<String> obstacles =
+        Arrays.stream(Category.values()).filter(Category::holdsObstacles).map(Enum::name).toList();
+    Map<String, String> heightConditions = new LinkedHashMap<>();
+    for (HeightKind kind : HeightKind.values()) {
+      if (kind.condition() != null) {
+        heightConditions.put(kind.name(), kind.condition());
+      }
+    }
+    return new MovementReferenceData(
+        categoryGroups, equipmentGroups, techniqueGroups, exclusive, slots, loads, limits, excluded,
+        obstacles, heightConditions);
   }
 
   // -------------------------------------------------------------------------
@@ -380,6 +413,11 @@ public class MovementService {
 
   /** Rebuilds the relations of the catalog model from the request, then checks the movement. */
   private void applyCatalogModel(Movement movement, MovementRequest request) {
+    if (request.quantities() != null && !request.quantities().isEmpty()) {
+      movement.setQuantities(new ArrayList<>(new LinkedHashSet<>(request.quantities())));
+    } else if (movement.getId() == null) {
+      movement.setQuantities(new ArrayList<>(CatalogRules.defaultQuantities(movement.getCategory())));
+    }
     for (MovementComponentDto dto : request.components()) {
       movement
           .getComponents()
@@ -431,6 +469,7 @@ public class MovementService {
                   .perSet(dto.perSet())
                   .modality(dto.modality())
                   .patterns(patternSet(dto.patterns()))
+                  .quantities(new ArrayList<>(new LinkedHashSet<>(dto.quantities())))
                   .build());
     }
     CatalogRules.checkMovement(movement);

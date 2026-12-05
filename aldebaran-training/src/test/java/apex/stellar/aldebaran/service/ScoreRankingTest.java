@@ -42,6 +42,25 @@ class ScoreRankingTest {
   }
 
   @Test
+  @DisplayName("bestFirst / leaderboardSort: the longest time wins on a max hold (higherIsBetter, lot E 7.2)")
+  void longerWins_Time() {
+    Score shortHold = time(1, ScalingLevel.RX, 45, null);
+    Score longHold = time(2, ScalingLevel.RX, 90, null);
+
+    assertEquals(
+        List.of(longHold, shortHold),
+        List.of(shortHold, longHold).stream().sorted(ScoreRanking.bestFirst(ScoreType.TIME, true)).toList());
+    assertEquals(
+        List.of(longHold, shortHold),
+        List.of(shortHold, longHold).stream()
+            .sorted(ScoreRanking.rankingFirst(ScoreType.TIME, true))
+            .toList());
+    assertEquals(
+        Sort.Order.desc("timeSeconds").nullsLast(),
+        ScoreRanking.leaderboardSort(ScoreType.TIME, true).getOrderFor("timeSeconds"));
+  }
+
+  @Test
   @DisplayName("performanceBestFirst: missing values rank last")
   void performance_NullsLast() {
     Score none = Score.builder().id(1L).scaling(ScalingLevel.RX).build();

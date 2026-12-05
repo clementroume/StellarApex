@@ -62,6 +62,8 @@ public interface ScoreMapper {
   @Mapping(target = "roundReps", source = "score", qualifiedByName = "roundReps")
   @Mapping(target = "teamId", source = "team.id")
   @Mapping(target = "teamMemberIds", source = "team.memberIds")
+  @Mapping(target = "roundTimes", source = "score", qualifiedByName = "roundTimes")
+  @Mapping(target = "memberValue", source = "score", qualifiedByName = "mapMemberValueToDisplay")
   ScoreResponse toResponse(Score score);
 
   // -------------------------------------------------------------------------
@@ -88,6 +90,8 @@ public interface ScoreMapper {
   @Mapping(target = "sessionLogId", ignore = true) // Checked by ScoreService
   @Mapping(target = "sessionBlockId", ignore = true) // Derived by ScoreService
   @Mapping(target = "verificationRequested", ignore = true) // Competition WODs only
+  @Mapping(target = "roundTimes", ignore = true) // Built by ScoreService (lot E)
+  @Mapping(target = "memberValueKg", ignore = true) // Set per member by ScoreService (lot E)
   @Mapping(target = "timeSeconds", source = "request", qualifiedByName = "calculateTotalSeconds")
   @Mapping(target = "timeDisplayUnit", source = "request", qualifiedByName = "inferTimeDisplayUnit")
   @Mapping(target = "maxWeightKg", source = "request", qualifiedByName = "normalizeMaxWeight")
@@ -121,6 +125,8 @@ public interface ScoreMapper {
   @Mapping(target = "sessionLogId", ignore = true) // Checked by ScoreService
   @Mapping(target = "sessionBlockId", ignore = true) // Derived by ScoreService
   @Mapping(target = "verificationRequested", ignore = true) // Competition WODs only
+  @Mapping(target = "roundTimes", ignore = true) // Built by ScoreService (lot E)
+  @Mapping(target = "memberValueKg", ignore = true) // Set per member by ScoreService (lot E)
   @Mapping(target = "timeSeconds", source = "request", qualifiedByName = "calculateTotalSeconds")
   @Mapping(target = "timeDisplayUnit", source = "request", qualifiedByName = "inferTimeDisplayUnit")
   @Mapping(target = "maxWeightKg", source = "request", qualifiedByName = "normalizeMaxWeight")
@@ -250,6 +256,35 @@ public interface ScoreMapper {
   // -------------------------------------------------------------------------
 
   /**
+   * Converts the member's own value of a computed team score to the display unit.
+   *
+   * @param s The score.
+   * @return The value in the score's weight unit.
+   */
+  @SuppressWarnings("unused")
+  @Named("mapMemberValueToDisplay")
+  default Double mapMemberValueToDisplay(Score s) {
+    if (s.getMemberValueKg() == null || s.getWeightDisplayUnit() == null) {
+      return null;
+    }
+    return s.getWeightDisplayUnit().fromBase(s.getMemberValueKg());
+  }
+
+  /**
+   * Times of the rounds (or relay groups) of a score, in order.
+   *
+   * @param s The score.
+   * @return The seconds of each round.
+   */
+  @SuppressWarnings("unused")
+  @Named("roundTimes")
+  default java.util.List<Integer> roundTimes(Score s) {
+    return s.getRoundTimes().stream()
+        .map(apex.stellar.aldebaran.model.entities.ScoreRoundTime::getSeconds)
+        .toList();
+  }
+
+  /**
    * Converts the maximum weight from the base unit to the user's preferred display unit.
    *
    * @param s The WOD score entity.
@@ -324,11 +359,9 @@ public interface ScoreMapper {
     if (s.getWod() == null || s.getWod().getRepsPerRound() == null) {
       return null;
     }
-    if (s.getLines() == null || s.getLines().isEmpty()) {
-      return s.getWod().getRepsPerRound();
-    }
+    // The athlete's own round: a woman's from the women's reps per round (lot E 4.7)
     return LineVersions.roundReps(
-        s.getWod().getRepsPerRound(), s.getWod().getMovements(), s.getLines());
+        s.getWod(), s.getDivision(), s.getLines() == null ? List.of() : s.getLines());
   }
 
   /**

@@ -9,7 +9,7 @@ import {MovementService} from '../../../api/aldebaran/services/movement.service'
 import {MuscleService} from '../../../api/aldebaran/services/muscle.service';
 import {NotificationService} from '../../../core/services/notification.service';
 import {MuscleResponse} from '../../../api/aldebaran/models/muscle.model';
-import {MovementRequest, MovementComponent, MovementJointAction, MovementPattern, MovementResponse, MovementSummaryResponse, PATTERN_AXES, PerSet, RoleAdjustment, UsualName, UsualNameOption} from '../../../api/aldebaran/models/movement.model';
+import {HeightKind, MovementRequest, MovementComponent, MovementJointAction, MovementPattern, MovementResponse, MovementSummaryResponse, PATTERN_AXES, PerSet, RoleAdjustment, UsualName, UsualNameOption} from '../../../api/aldebaran/models/movement.model';
 import {ProblemDetail} from '../../../core/models/problem-detail.model';
 import {forkJoin} from 'rxjs';
 import {MovementComboboxComponent} from '../../../shared/component/movement-combobox/movement-combobox.component';
@@ -97,6 +97,10 @@ export class MovementFormComponent implements OnInit {
     components: this.fb.array([]),
     perSet: this.perSetGroup(),
     patterns: [[] as MovementPattern[]],
+    // Prescription sheet (lot E, 5 ter): quantities as space-separated words, the usual one first
+    quantities: [''],
+    heightKind: [null as HeightKind | null],
+    advancing: [false],
     acceptedMovementIds: [[] as number[]],
     // --- Internationalized Content ---
     descriptionEn: ['', [Validators.maxLength(2000)]],
@@ -202,7 +206,8 @@ export class MovementFormComponent implements OnInit {
       videoUrl: [value?.videoUrl ?? null],
       perSet: this.perSetGroup(value?.perSet),
       modality: [value?.modality ?? null as string | null],
-      patterns: [value?.patterns ?? [] as MovementPattern[]]
+      patterns: [value?.patterns ?? [] as MovementPattern[]],
+      quantities: [(value?.quantities ?? []).join(' ')]
     }));
   }
 
@@ -322,6 +327,9 @@ export class MovementFormComponent implements OnInit {
             .map(b => `${b.loadPosition}=${b.implementCount ?? ''}`).join(', '),
           acceptedMovementIds: (movement.acceptedMovements ?? []).map(a => a.id),
           patterns: movement.patterns ?? [],
+          quantities: (movement.quantities ?? []).join(' '),
+          heightKind: movement.heightKind ?? null,
+          advancing: movement.advancing ?? false,
           perSet: {
             reps: movement.perSet?.reps ?? null,
             meters: movement.perSet?.meters ?? null,
@@ -377,8 +385,11 @@ export class MovementFormComponent implements OnInit {
       roleAdjustments: (formValue.roleAdjustments as RoleAdjustment[]).map(a => ({
         ...a, triggerKind: techniques.has(a.trigger) ? 'TECHNIQUE' : 'EQUIPMENT'
       })),
-      usualNames: (formValue.usualNames as (Omit<UsualName, 'techniques' | 'equipment'> & {techniques: string; equipment: string})[])
-        .map(u => ({...u, nameFr: u.nameFr || null, searchTerms: u.searchTerms || null, techniques: words(u.techniques), equipment: words(u.equipment)})),
+      // Empty quantities keep the movement's current ones (Aldebaran)
+      quantities: words(formValue.quantities),
+      usualNames: (formValue.usualNames as (Omit<UsualName, 'techniques' | 'equipment' | 'quantities'> & {techniques: string; equipment: string; quantities: string})[])
+        .map(u => ({...u, nameFr: u.nameFr || null, searchTerms: u.searchTerms || null, techniques: words(u.techniques), equipment: words(u.equipment),
+          quantities: words(u.quantities)})),
       components: (formValue.components as Omit<MovementComponent, 'componentOrder'>[]).map((c, i) => ({...c, componentOrder: i + 1})),
       jointActions: this.jointActions
     } as unknown as MovementRequest;

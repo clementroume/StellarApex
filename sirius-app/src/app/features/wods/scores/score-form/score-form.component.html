@@ -15,6 +15,38 @@
       </button>
     </div>
 
+    @if (store.wod(); as wod) {
+      <!-- The WOD, folded: the same whiteboard as its page (lot E, mockup v2) -->
+      <details id="score-reminder" class="rounded-xl border" [open]="reminderOpen()" (toggle)="reminderOpen.set($any($event.target).open)">
+        <summary class="cursor-pointer select-none px-4 py-3 text-sm font-semibold marker:text-muted-foreground">
+          {{ 'SCORE.REMINDER' | translate: {title: wod.title} }}</summary>
+        @if (reminderOpen()) {
+          <div class="border-t px-4 py-3"><app-wod-whiteboard [wod]="wod"/></div>
+        }
+      </details>
+    }
+
+    @if (followedReminder(); as followed) {
+      <!-- 18.2a: the score of the WOD followed and the time it left -->
+      <p id="followed-reminder" class="rounded-xl border p-3 text-sm">
+        {{ 'SCORE.MESSAGES.FOLLOWED_SCORE' | translate: {title: followed.title, score: followed.score} }}
+        @if (followed.left; as left) {
+          · {{ 'SCORE.MESSAGES.FOLLOWED_LEFT' | translate: {left} }}
+        }
+      </p>
+    }
+
+    @if (followedMissing()) {
+      <!-- 18.2a: the score of the WOD followed comes first (Aldebaran refuses it otherwise) -->
+      <div id="followed-missing" class="flex flex-col gap-2 rounded-xl border border-warning p-3 text-sm" role="alert">
+        <span>{{ 'SCORE.MESSAGES.FOLLOWED_MISSING' | translate }}</span>
+        @if (followedWodId(); as followed) {
+          <a hlmBtn variant="outline" size="sm" class="self-start" [routerLink]="['/wods', followed]" (click)="store.close()">
+            {{ 'SCORE.MESSAGES.FOLLOWED_OPEN' | translate }}</a>
+        }
+      </div>
+    }
+
     @if (!inSession()) {
       <label class="flex flex-col gap-1.5 w-full">
         <span class="text-sm font-medium">{{ 'SCORE.FIELDS.DATE' | translate }}</span>
@@ -89,20 +121,71 @@
           }
         </div>
         <span class="text-xs text-muted-foreground">{{ 'SCORE.MESSAGES.TEAM_HINT' | translate }}</span>
+        @if (compositionWarning(); as c) {
+          <span id="composition-warning" class="text-xs text-warning">{{ 'SCORE.MESSAGES.COMPOSITION' | translate: c }}</span>
+        }
       </fieldset>
     }
 
     @switch (scoreType()) {
       @case ('TIME') {
-        <label class="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" formControlName="timeCapped" class="size-5 accent-(--color-secondary)"/>
-          <span>{{ 'SCORE.FIELDS.TIME_CAPPED' | translate }}@if (timeCap()) { ({{ timeCap() }})}</span>
-        </label>
+        @if (canBeCapped()) {
+          <!-- Only a time cap or a missed cut-off stops the WOD (lot E 9.2) -->
+          <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" id="time-capped" formControlName="timeCapped" class="mt-0.5 size-5 accent-(--color-secondary)"/>
+            <span class="flex flex-col">
+              <span>{{ (hasCutoff() ? 'SCORE.FIELDS.TIME_CAPPED_OR_CUTOFF' : 'SCORE.FIELDS.TIME_CAPPED') | translate }}@if (timeCap()) { ({{ timeCap() }})}</span>
+              @if (hasCutoff()) {
+                <span class="text-xs text-muted-foreground">{{ 'SCORE.MESSAGES.CUTOFF_HINT' | translate }}</span>
+              }
+            </span>
+          </label>
+        }
         @if (timeCapped()) {
+          @if (blockChoices().length > 0) {
+            <!-- Tiers (16.2): the block reached, then the reps done in it -->
+            <label class="flex flex-col gap-1.5 w-full">
+              <span class="text-sm font-medium">{{ 'SCORE.FIELDS.BLOCK_REACHED' | translate }}</span>
+              <select formControlName="blockReached" appNativeSelect class="block-reached w-full">
+                <option [ngValue]="null">{{ 'SCORE.FIELDS.BLOCK_NONE' | translate }}</option>
+                @for (b of blockChoices(); track b) {
+                  <option [ngValue]="b">{{ 'WOD.BOARD.BLOCK' | translate: {index: b} }}</option>
+                }
+              </select>
+            </label>
+          }
           <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'SCORE.FIELDS.REPS_AT_CAP' | translate }}</span>
+            <span class="text-sm font-medium">{{ (byBlock() ? 'SCORE.FIELDS.BLOCK_REPS' : 'SCORE.FIELDS.REPS_AT_CAP') | translate }}</span>
             <input type="number" min="0" formControlName="reps" hlmInput class="h-11 md:h-10"/>
           </label>
+        } @else if (timesMode(); as mode) {
+          <!-- Sum of round times, or of relay group times (lot E 7.1): each time typed, the score is their sum -->
+          <fieldset class="round-times flex flex-col gap-2">
+            <legend class="text-sm font-medium">{{ 'SCORE.FIELDS.' + (mode === 'GROUPS' ? 'GROUP_TIMES' : 'ROUND_TIMES') | translate }}</legend>
+            @for (t of roundTimes(); track $index; let i = $index) {
+              <div class="flex items-center gap-2">
+                <span class="w-24 text-sm">{{ 'SCORE.FIELDS.' + (mode === 'GROUPS' ? 'GROUP_N' : 'ROUND_N') | translate: {n: i + 1} }}</span>
+                <input type="number" min="0" hlmInput class="round-minutes h-10 w-20" [value]="t.minutes ?? ''"
+                       [attr.aria-label]="'SCORE.FIELDS.MINUTES' | translate" placeholder="min"
+                       (input)="setRoundTime(i, 'minutes', $any($event.target).value)"/>
+                <span aria-hidden="true">:</span>
+                <input type="number" min="0" max="59" hlmInput class="round-seconds h-10 w-20" [value]="t.seconds ?? ''"
+                       [attr.aria-label]="'SCORE.FIELDS.SECONDS' | translate" placeholder="s"
+                       (input)="setRoundTime(i, 'seconds', $any($event.target).value)"/>
+              </div>
+            }
+            @if (timesCount() == null) {
+              <div class="flex gap-2">
+                <button type="button" hlmBtn variant="outline" size="sm" class="add-round-time" (click)="addRoundTime()">+ {{ 'SCORE.FIELDS.ADD_ROUND' | translate }}</button>
+                @if (roundTimes().length > 1) {
+                  <button type="button" hlmBtn variant="outline" size="sm" (click)="removeRoundTime()">− {{ 'SCORE.FIELDS.REMOVE_ROUND' | translate }}</button>
+                }
+              </div>
+            }
+            @if (timesTotalLabel(); as total) {
+              <span class="times-total text-sm text-muted-foreground">{{ 'SCORE.FIELDS.TIMES_TOTAL' | translate: {time: total} }}</span>
+            }
+          </fieldset>
         } @else {
           <div class="grid grid-cols-2 gap-4">
             <label class="flex flex-col gap-1.5 w-full">
@@ -119,16 +202,52 @@
       @case ('ROUNDS') {
         <label class="flex flex-col gap-1.5 w-full">
           <div class="label justify-between">
-            <span class="text-sm font-medium">{{ 'SCORE.FIELDS.ROUNDS_ON_MINUTE' | translate }}</span>
+            <span class="text-sm font-medium">{{ 'SCORE.FIELDS.ROUNDS_BY_FORMAT.' + roundsLabel() | translate }}</span>
             @if (maxRounds(); as max) {
               <span class="text-xs text-muted-foreground">{{ 'SCORE.FIELDS.MAX' | translate: {max: max} }}</span>
             }
           </div>
           <input type="number" min="0" [max]="maxRounds()" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
-          <div class="label"><span class="text-xs text-muted-foreground">{{ 'SCORE.MESSAGES.ROUNDS_HINT' | translate }}</span></div>
+          @if (roundsLabel() === 'EMOM') {
+            <div class="label"><span class="text-xs text-muted-foreground">{{ 'SCORE.MESSAGES.ROUNDS_HINT' | translate }}</span></div>
+          }
         </label>
       }
       @case ('REPS') {
+        @if (windowCount() > 0) {
+          <!-- Independent AMRAP windows (The Chief): the reps of each, the score being their sum -->
+          <fieldset class="window-reps flex flex-col gap-2">
+            <legend class="text-sm font-medium">{{ 'SCORE.FIELDS.WINDOW_REPS' | translate }}</legend>
+            @for (r of windowReps(); track $index; let i = $index) {
+              <label class="flex items-center gap-3">
+                <span class="w-28 text-sm">{{ 'SCORE.FIELDS.WINDOW_N' | translate: {n: i + 1} }}</span>
+                <input type="number" min="0" inputmode="numeric" hlmInput class="window-rep h-10 w-28" [value]="r ?? ''"
+                       (input)="setWindowReps(i, $any($event.target).value)"/>
+              </label>
+            }
+            @if (windowsTotal() != null) {
+              <span class="windows-total text-sm text-muted-foreground">= {{ 'SCORE.DISPLAY.REPS' | translate: {reps: windowsTotal()} }}</span>
+            }
+          </fieldset>
+        } @else {
+        @if (blockChoices().length > 0) {
+          <!-- Tiers (lot E 9.4): the block reached, then the reps done in it; Aldebaran counts the blocks before -->
+          <label class="flex flex-col gap-1.5 w-full">
+            <span class="text-sm font-medium">{{ 'SCORE.FIELDS.BLOCK_REACHED' | translate }}</span>
+            <select formControlName="blockReached" appNativeSelect class="block-reached w-full">
+              <option [ngValue]="null">{{ 'SCORE.FIELDS.BLOCK_NONE' | translate }}</option>
+              @for (b of blockChoices(); track b) {
+                <option [ngValue]="b">{{ 'WOD.BOARD.BLOCK' | translate: {index: b} }}</option>
+              }
+            </select>
+          </label>
+        }
+        @if (byBlock()) {
+          <label class="flex flex-col gap-1.5 w-full">
+            <span class="text-sm font-medium">{{ 'SCORE.FIELDS.BLOCK_REPS' | translate }}</span>
+            <input type="number" min="0" formControlName="reps" hlmInput class="h-11 md:h-10"/>
+          </label>
+        } @else {
         @if (repsPerRound(); as perRound) {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="field-group" role="group" [attr.aria-label]="'SCORE.FIELDS.ENTRY' | translate">
@@ -168,9 +287,26 @@
             }
           </p>
         }
+        }
+        }
       }
       @case ('WEIGHT') {
-        @if (!useSets()) {
+        @if (memberEntry()) {
+          <!-- Computed team score (lot E 9.4): each member's own value, the score being their sum -->
+          <fieldset class="member-values flex flex-col gap-2">
+            <legend class="text-sm font-medium">{{ 'SCORE.FIELDS.MEMBER_VALUES' | translate }} ({{ massUnitLabel() }})</legend>
+            @for (m of members(); track m.id) {
+              <label class="flex items-center gap-3">
+                <span class="w-40 truncate text-sm">{{ m.name ?? ('SCORE.FIELDS.ME' | translate) }}</span>
+                <input type="number" min="0" step="0.5" hlmInput class="member-value h-10 w-28" [value]="memberValues()[m.id] ?? ''"
+                       (input)="setMemberValue(m.id, $any($event.target).value)"/>
+              </label>
+            }
+            @if (membersTotal() != null) {
+              <span class="text-sm text-muted-foreground">= {{ membersTotal() }} {{ massUnitLabel() }}</span>
+            }
+          </fieldset>
+        } @else if (!useSets()) {
         <label class="flex flex-col gap-1.5 w-full">
           <span class="text-sm font-medium">{{ 'SCORE.FIELDS.MAX_WEIGHT' | translate }} ({{ massUnitLabel() }})</span>
           <input type="number" min="0" step="0.5" formControlName="load" hlmInput class="h-11 md:h-10"/>
@@ -178,7 +314,22 @@
         }
       }
       @case ('LOAD') {
-        @if (!useSets()) {
+        @if (memberEntry()) {
+          <!-- Computed team score (lot E 9.4): each member's own value, the score being their sum -->
+          <fieldset class="member-values flex flex-col gap-2">
+            <legend class="text-sm font-medium">{{ 'SCORE.FIELDS.MEMBER_VALUES' | translate }} ({{ massUnitLabel() }})</legend>
+            @for (m of members(); track m.id) {
+              <label class="flex items-center gap-3">
+                <span class="w-40 truncate text-sm">{{ m.name ?? ('SCORE.FIELDS.ME' | translate) }}</span>
+                <input type="number" min="0" step="0.5" hlmInput class="member-value h-10 w-28" [value]="memberValues()[m.id] ?? ''"
+                       (input)="setMemberValue(m.id, $any($event.target).value)"/>
+              </label>
+            }
+            @if (membersTotal() != null) {
+              <span class="text-sm text-muted-foreground">= {{ membersTotal() }} {{ massUnitLabel() }}</span>
+            }
+          </fieldset>
+        } @else if (!useSets()) {
         <label class="flex flex-col gap-1.5 w-full">
           <span class="text-sm font-medium">{{ 'SCORE.FIELDS.TOTAL_LOAD' | translate }} ({{ massUnitLabel() }})</span>
           <input type="number" min="0" step="0.5" formControlName="load" hlmInput class="h-11 md:h-10"/>
@@ -200,7 +351,7 @@
           <label class="flex flex-col gap-1.5 w-full">
             <span class="text-sm font-medium">{{ 'SCORE.FIELDS.UNIT' | translate }}</span>
             <select formControlName="distanceUnit" appNativeSelect class="w-full">
-              @for (unit of distanceUnits; track unit) {
+              @for (unit of distanceUnits(); track unit) {
                 <option [value]="unit">{{ 'WOD.UNITS.' + unit | translate }}</option>
               }
             </select>
@@ -210,6 +361,17 @@
       @default {
         <p class="text-sm text-muted-foreground">{{ 'SCORE.MESSAGES.DONE_HINT' | translate }}</p>
       }
+    }
+
+    @if (carriedLoad()) {
+      <!-- Done without the WOD's carried load (Murph's vest, lot E 7.6): Scaled unless the WOD makes it optional -->
+      <label class="flex items-start gap-3 cursor-pointer">
+        <input type="checkbox" formControlName="withoutCarriedLoad" class="without-carried mt-0.5 size-5 accent-(--color-secondary)"/>
+        <span class="flex flex-col">
+          <span>{{ 'SCORE.FIELDS.WITHOUT_CARRIED_LOAD' | translate }}</span>
+          <span class="text-xs text-muted-foreground">{{ 'SCORE.MESSAGES.' + (carriedLoadOptional() ? 'CARRIED_OPTIONAL' : 'CARRIED_SCALED') | translate }}</span>
+        </span>
+      </label>
     }
 
     <section id="score-lines" class="flex flex-col gap-2" [attr.aria-label]="'SCORE.LINES.TITLE' | translate">
@@ -246,32 +408,36 @@
               }
             </div>
             @if (level() === 'SCALED' && changed && !countedIds().has(line.id)) {
+              @let fields = lineFields(i, line);
               <div class="grid grid-cols-2 gap-2">
                 <div class="col-span-2">
                   <app-movement-combobox [options]="usualNames()" [label]="'SCORE.LINES.MOVEMENT' | translate"
                                          [value]="group.controls.movementId.value" [techniques]="group.controls.techniques.value"
                                          [equipment]="group.controls.equipment.value" (picked)="onLinePicked(i, $event)"/>
                 </div>
-                <label class="flex flex-col gap-1">
-                  <span class="text-xs text-muted-foreground">{{ 'SCORE.LINES.REPS' | translate }}</span>
-                  <input type="text" formControlName="reps" hlmInput class="h-10"/>
-                </label>
-                @if (line.weight != null || line.weightFemale != null) {
+                <!-- What the movement done is counted in (lot E 9.5) -->
+                @if (fields.reps) {
+                  <label class="flex flex-col gap-1">
+                    <span class="text-xs text-muted-foreground">{{ 'SCORE.LINES.REPS' | translate }}</span>
+                    <input type="text" formControlName="reps" hlmInput class="line-reps h-10"/>
+                  </label>
+                }
+                @if (fields.load) {
                   <label class="flex flex-col gap-1">
                     <span class="text-xs text-muted-foreground">{{ 'SCORE.LINES.LOAD' | translate }} ({{ massUnitLabel() }})</span>
-                    <input type="number" min="0" step="0.5" inputmode="decimal" formControlName="load" hlmInput class="h-10"/>
+                    <input type="number" min="0" step="0.5" inputmode="decimal" formControlName="load" hlmInput class="line-load h-10"/>
                   </label>
                 }
-                @if (line.distance != null) {
+                @if (fields.distance) {
                   <label class="flex flex-col gap-1">
-                    <span class="text-xs text-muted-foreground">{{ 'SCORE.FIELDS.DISTANCE' | translate }}</span>
-                    <input type="number" min="0" inputmode="decimal" formControlName="distance" hlmInput class="h-10"/>
+                    <span class="text-xs text-muted-foreground">{{ 'SCORE.FIELDS.DISTANCE' | translate }} ({{ distanceLabelOf(line) }})</span>
+                    <input type="number" min="0" inputmode="decimal" formControlName="distance" hlmInput class="line-distance h-10"/>
                   </label>
                 }
-                @if (line.calories != null || line.caloriesFemale != null) {
+                @if (fields.calories) {
                   <label class="flex flex-col gap-1">
                     <span class="text-xs text-muted-foreground">{{ 'SCORE.FIELDS.CALORIES' | translate }}</span>
-                    <input type="number" min="0" inputmode="numeric" formControlName="calories" hlmInput class="h-10"/>
+                    <input type="number" min="0" inputmode="numeric" formControlName="calories" hlmInput class="line-calories h-10"/>
                   </label>
                 }
                 @if (line.height != null || line.heightFemale != null) {
@@ -280,10 +446,10 @@
                     <input type="number" min="0" inputmode="decimal" formControlName="height" hlmInput class="h-10"/>
                   </label>
                 }
-                @if (line.durationSeconds != null) {
+                @if (fields.duration) {
                   <label class="flex flex-col gap-1">
                     <span class="text-xs text-muted-foreground">{{ 'SCORE.LINES.DURATION' | translate }}</span>
-                    <input type="number" min="0" inputmode="numeric" formControlName="duration" hlmInput class="h-10"/>
+                    <input type="number" min="0" inputmode="numeric" formControlName="duration" hlmInput class="line-duration h-10"/>
                   </label>
                 }
                 <button type="button" class="col-span-2 justify-self-start text-sm text-primary hover:underline" (click)="restoreLine(i)">
@@ -366,7 +532,7 @@
 
     <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
       <button type="button" hlmBtn variant="ghost" size="lg" (click)="store.close()">{{ 'GLOBAL.CANCEL' | translate }}</button>
-      <button type="submit" hlmBtn size="lg" [disabled]="valueMissing() || store.isSaving()">
+      <button type="submit" hlmBtn size="lg" [disabled]="valueMissing() || followedMissing() || store.isSaving()">
         @if (store.isSaving()) {
           <hlm-spinner/>
         }

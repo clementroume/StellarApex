@@ -101,3 +101,8 @@ export interface DisplayName {
   id: number;
   displayName: string;
 }
+
+/** A usable member of a gym as their gym mates see them: name and competition division (shared, like leaderboards). */
+export interface GymAthlete extends DisplayName {
+  division?: Division | null;
+}

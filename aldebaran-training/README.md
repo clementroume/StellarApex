@@ -221,6 +221,19 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   (`WodMovement.checkVariantsAllowed`): 400 on create/update.
   Conversely, a movement update cannot remove an equipment or technique that any WOD (public, gym
   or personal) still prescribes for it: 409 naming the value and the number of WODs.
+  Compatibility (lot E, phase 5 ter, `CatalogRules`): one equipment per slot (`Equipment.Slot` LOAD, APPARATUS,
+  MACHINE; accessories free), a load technique needs a load it takes (`Technique.loads()`: Goblet = kettlebell or
+  dumbbell; the implied equipment counts), one arm or alternating only with dumbbells or kettlebells, weighted (vest,
+  ruck) never with a load, grip widths on a bar only, a few technique × equipment exclusions (no hand release on rings,
+  no shuttle on a treadmill); weightlifting receptions and starts (muscle, squat, split, from blocks, deficit) with a
+  bar or dumbbells only (phase 5 quinquies); in a family of obstacles (`Category.holdsObstacles`: burpees) a bar or a
+  dumbbell takes the apparatus slot and is never a load (`CatalogRules.slotOf`); a usual name fixing another combination keeps it (Single-Arm Barbell Farmer Carry,
+  Fireman's Carry); 400 otherwise (former V20 removed the catalog values that broke these rules). The implied equipment is never written on a line (canonical
+  form, `normalize`; former V18), unless another load is written.
+* **Prescription sheet** (former V17): `movements.quantities` (what a line may prescribe, usual one first: `REPS`,
+  `CALORIES`, `DISTANCE`, `TIME`; "max" always allowed; a usual name may override it), `height_kind` (`BOX` /
+  `TARGET`, else no height), `advancing` (one rep per distance); `loadable` is derived (load equipment, `WEIGHTED`,
+  carry, sled). `CatalogRules.checkPrescription` refuses a line prescribing what its movement does not take (400).
 * **WOD format and category** (formats v3, former V15): `wodType` is the format category (`FOR_TIME`, `AMRAP`,
   `EMOM`, `TABATA`, `FOR_LOAD`, `FOR_QUALITY`) and `structure` its sub-category (`Wod.WodStructure`,
   `allowedIn(type)`, 400 `error.wod.structure.mismatch` otherwise; listed per format in
@@ -234,9 +247,22 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
 * **WOD structure** (former V14, written by the Sirius quick editor): `rounds` (a "rounds for time": Helen
   = `FOR_TIME` + 3), `restSeconds` (between rounds, or the rest of an interval), `workSeconds`
   (intervals, Tabata 20 s), `ladderStart` / `ladderStep` (ascending ladder 3-6-9..., Death by 1 + 1),
-  weight vest `vestWeight` / `vestWeightFemale` / `vestWeightUnit` (Murph), and per WOD movement
-  `segment` = `BUY_IN`, `MAIN` (default) or `BUY_OUT`. A descending ladder and strength sets stay in
-  `repScheme`.
+  carried load `carriedLoad` / `carriedLoadFemale` / `carriedLoadUnit` (Murph vest; V13 of lot E renamed
+  `vest_weight*`), and per WOD movement `segment` = `BUY_IN`, `MAIN` (default) or `BUY_OUT`. A descending
+  ladder and strength sets stay in `repScheme`.
+* **WOD model of lot E** (V13, D198): `WodRequest.rules` (`WodRulesDto`, embeddable `WodRules`: blocks repeated,
+  time gained, linked WOD `followsWodId` with start offset and shared cap, score mode, `higherIsBetter` (TIME only; the longest time ranks first, `ScoreRanking`, lot E 7.2),
+  women's reps per round and time cap, rest as needed, bar interval, attempts per lift, `partitioned` (lines in any
+  order, Murph), carried load type / optional / on all lines, rare rules `standardEn/Fr`, official Scaled format
+  (structure, rounds, reps per round, time cap, rep scheme as columns), imposed team composition, team score and
+  relay handover), `blocks` (`wod_blocks`: contiguous lines, rounds, time cap, rest after) and `teamGroups`
+  (`wod_team_groups`: relay groups, sizes adding up to the team size, sexes within the composition). Per line,
+  `rules` (`LineRulesDto`, embeddable `LineRules`: block, group, rep distance, women's reps, distance scheme,
+  increments, body weight ratio, unbroken, max reps, cut-off, partner hold, Scaled removed / only and texts, workers
+  at once, performed by, carries the load) and `positionValues` (`wod_movement_position_values`: a value per round
+  or position). Consistency lives in `WodModelRules` (pure, 400); a WOD follows a public WOD, a WOD of its box or,
+  for a personal WOD, one of its author's WODs; a copy follows the target box's copy of the linked WOD, else the
+  public one. Rows of blocks, groups and position values are updated in place by index.
 * **WOD texts and loads**: description and notes, and each WOD movement's notes and scaling options,
   exist in English and French (`*En` / `*Fr`, either may be empty; clients fall back on the other
   language). A WOD movement holds men's / women's pairs: load (`weight` / `weightFemale`, one
@@ -249,7 +275,7 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
 ### Muscles (`/aldebaran/muscles`) and Movements (`/aldebaran/movements`)
 
 * `GET /`, `GET /{id}`, `GET /reference-data`: catalog and form reference data. Movement summaries carry `componentNames` and `acceptedNames`; `reference-data` carries `exclusiveTechniqueSets`.
-* `GET /usual-names`: every usual name (Power Clean = Clean + `POWER`), each one a movement with techniques and equipment; the movement search of the WOD forms.
+* `GET /usual-names`: every usual name (Power Clean = Clean + `POWER`), each one a movement with techniques and equipment, its quantities (the variant's, else the movement's) and whether a line of it takes a load; the movement search of the WOD and score forms.
 * `GET /movements/{id}/variant?techniques=&equipment=`: one variant of a movement: usual name, description, video, implement count, variant key and adjusted roles.
 * `GET /muscles/{id}/movements`: movements working a muscle (with its group or members), by role, with the technique or equipment that brings an adjusted role.
 * `POST /`, `PUT /{id}`, `DELETE /{id}`: [ADMIN] manage the catalog.
@@ -258,8 +284,9 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
 
 * `GET /`: paginated `Slice` of WOD summaries the user can read. Optional filters, all combinable:
   `search` (title), `type` (format), `category`, `movementId`, `scope` (`ALL` default, `MINE`,
-  `GYM`, `PUBLIC`),
-  `gymId` (with `GYM`) and `authorId` (that author's personal WODs). Summaries include `authorId`,
+  `GYM`, `PUBLIC`, `LINKABLE` = the WODs another WOD may follow: public ones, the box `gymId`, else one's personal
+  ones, audit 7.7),
+  `gymId` (with `GYM` / `LINKABLE`) and `authorId` (that author's personal WODs). Summaries include `authorId`,
   `gymId` and `isPublic`.
 * `GET /` (list) also takes `structure` (sub-category) and returns, per summary, `structure` and
   `movementNames` (movement names in order, one extra query per page); `GET /count` counts the
@@ -276,7 +303,34 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   private, owned by the caller, keeps `sourceWodId` and has its own scores and leaderboard.
 * `POST /`, `PUT /{id}`, `DELETE /{id}`: manage a WOD (rules above). A session WOD answers 400
   (edited through its session); a WOD borrowed by a session block cannot be deleted (409).
-* `GET /reference-data`: WOD formats, categories, score types and unit groups.
+* `GET /reference-data`: WOD formats, categories, score types and unit groups, and `formatProfiles` (below).
+* `POST /preview` (any signed-in user): builds the WOD of a `WodRequest` without saving it (the editor's preview,
+  same checks and 400 as a write, minus the catalog code, competition and team member checks). Answers
+  `WodPreviewResponse {wod, advisories}`: `advisories` are points to check, never blocking (`service/WodAdvisories`,
+  lot E audit § 8): a line of the rounds without quantity, a metcon implement without load, a % of RM on a movement
+  that takes no load, a Scaled line identical to the RX one, a line done by the men or the women of a team without an
+  imposed composition, unequal AMRAP rounds (`{code, line}`, lines numbered from 1).
+* Phase 8 rules: For Load sets / scheme of several movements are scored `LOAD` (sum of each line's best set) or `NONE`,
+  never `WEIGHT` (V22 moved the existing ones and their scores, V23 their PRs); a line's team split agrees with the team mode (synchro:
+  never `EACH` / `EACH_IN_TURN`; a team max: `TOTAL` only, `error.wod.team.split`); `ImplementSizes` also sends the wall
+  ball targets (`targetCm` / `targetIn`, 8, 9 and 10 ft); a `CALORIES` / `DISTANCE` score needs a line that counts it
+  (prescribed, or a movement whose sheet measures it); the official Scaled format changes only what the format has
+  (`scaledRounds` with rounds or minutes, `scaledTimeCapSeconds` with a time cap, `scaledRepScheme` when the reps are
+  the WOD's), else 400 `error.wod.format.field.forbidden`.
+* Decisions of 2026-12-05: `LineRules.distanceScheme` = one distance per round ("200-400-600", at least two numbers in
+  the line's distance unit, the first one becomes the line's distance; `error.wod.line.distance.scheme`), read by the
+  weekly balance round by round; `rules.rotating` (V24, field `ROTATION` of the EMOM profiles except Death by, two main
+  lines at least, `error.wod.rotation.lines`) = an EMOM in rotation, one station per interval in turn, each station
+  counted on 1/N of the intervals by the balance; the WOD standard and the line's Scaled standard are written by coaches.
+* **Format profiles** (lot E, phase 5 bis): one profile per format and sub-category (`service/FormatProfiles`, pure,
+  20 profiles keyed `FOR_TIME:ROUNDS`) says which score types, structure fields (`FormatField`), line quantities
+  (`LineQuantity`), loads (`LineLoad`: fixed, % RM, bodyweight), team, buy-in / cash-out, vest, blocks, cut-offs and
+  how many lines the format takes; every write is checked (400 `error.wod.format.*`) and Sirius shows only those
+  fields. For Load › Max = one N RM test (`repMax`, score WEIGHT) or a total of maxes (CrossFit Total, score LOAD),
+  never a load, % RM or sets on the line. Stored conventions stay accepted (a line copying the WOD scheme, a free
+  `repScheme` label, a WOD without sub-category). `rules.ladderEnd` (V14) = last rung of an ascending ladder.
+* **Family** (`category`, D200): set by an admin only; a non-admin's value is dropped on create (kept on a copy)
+  and the stored one kept on update.
 * `repMax` (former V18): N of an "N RM" test, only on an individual For Load WOD with one movement (400
   otherwise). Per line, `percentOfRm` (0-150) and `rmReps` (default 1 with a percentage, dropped
   without): the load as a percentage of the athlete's RM of the base version of the movement.
@@ -353,6 +407,16 @@ missing or older-rules weeks it needs (`WeeklyBalanceService`, advisory lock per
   score; else one set per minute of work; unreadable text counts 0. A team line `TOTAL` is divided by the smaller of
   the team size and the members (D128). Minutes outside Skill / Accessory blocks: For Time = the time (cap when
   capped), AMRAP = its duration, EMOM / Tabata / rests / team turns = intervals;
+* WOD model of lot E (D198, `RULES_VERSION` 4): a line of a block repeats the block's rounds, and blocks repeated
+  until the cap unroll the score block by block; a line's `sets` multiply a single value (For Quality "5 x 5" = 5 sets
+  of 5, never the WOD's free text; V13 moved the "N x M" texts of For Quality WODs to their lines); the Hold line of a
+  partner WOD counts nothing; a relay group's EACH / EACH_IN_TURN / TOGETHER line counts the group's part of the team,
+  a line for the other sex nothing; a line carrying the WOD's load (`LineRules.carriesLoad`, every line when the load
+  is on all of them) is weightlifting, unless the score left the load aside; a single dumbbell held in one hand (the
+  movement's dumbbell base) triggers the `ONE_ARM` adjustments (D199); one kettlebell keeps `ONE_ARM` as a real
+  variant (held in one hand, Suitcase Deadlift), normalization no longer removes it; `RULES_VERSION` 5: Tabata and
+  EMOM › Intervals read their rounds in `emomRounds`, an interval lasts its work + rest; distances per round
+  (`distanceScheme`) count round by round, and an EMOM in rotation counts each station on 1/N of the intervals;
 * strength (For Load, scored by load, or any score with sets, D122): completed sets, warm-ups under half the best set
   left out, a set of 1 to 5 reps worth half; one movement or one complex reads the athlete's sets, several lines
   the prescription.
@@ -402,11 +466,34 @@ after checking rights, locks (409) and that each week only swaps its own parts (
   EMOM such as Chelsea, at most `emomRounds`), `REPS` (total reps; every AMRAP, as on
   games.crossfit.com), `WEIGHT` (one load: 1RM, load used for every set), `LOAD` (sum of loads, e.g.
   CrossFit Total), `CALORIES`, `DISTANCE`, `NONE`.
-* AMRAP with a fixed round: the WOD's optional `repsPerRound` (Cindy 30; a calorie, a meter rowed or
-  a 5-ft lunge section counts as a rep, as in the Open) lets clients enter and show the total as
-  rounds + reps. A score sent as `rounds` + `reps` is stored as `rounds * repsPerRound + reps`
-  (400 if the WOD has no fixed round). Ladders, chippers and rounds that differ for men and women
-  (Open 18.1) have none. The former V7 migration converted the former `ROUNDS_REPS` WODs and scores.
+* AMRAP with a fixed round: `repsPerRound` (Cindy 30) and `rules.repsPerRoundFemale` are worked out by Aldebaran
+  on every write (`WodModelRules.computeRoundReps`, lot E 4.7): an AMRAP › Rounds scored in reps, without blocks,
+  no max line, no reps added along the rounds; any other WOD has none. When every line of the rounds is a plain
+  number of reps or calories, Aldebaran works the round out (the women's ones when they differ) whatever the request
+  said; when a line is a distance or a time, the request's values are kept (the Open counts a meter rowed or a lunge
+  section as a rep: 16.1, 17.2, 24.2). They let clients enter
+  and show the total as rounds + reps. A score sent as `rounds` + `reps` is stored as `rounds * round + reps`, the
+  round being the athlete's division's (`LineVersions.roundReps`; 400 if the WOD has no fixed round). The former V7 migration converted the former `ROUNDS_REPS` WODs and scores.
+* WOD model of lot E (V13, D198), applied by `ScoreService.applyWodModel` before the usual checks:
+  tiers (`blockReached` + the reps done in it = the total, from the blocks' rounds and lines, a block's
+  k-th time taking the lines' position k values; `ScoreModelRules`, 400 when a block's reps are not
+  numbers); `SUM_OF_ROUND_TIMES` WODs and `SUM_OF_GROUP_TIMES` team WODs take `roundTimes` (one per round,
+  at most the WOD's rounds, or one per relay group), the time being their sum (`score_round_times`);
+  `withoutCarriedLoad` makes the score Scaled unless the WOD's load is optional (also in `level-preview`);
+  a computed team score (`SUM_OF_MEMBER_BESTS`, `TOTAL_LOAD_LIFTED`) takes `memberValues` for every member,
+  each row keeping its own `memberValueKg` and the score the sum. A WOD that follows another (18.2a) is
+  scored only after an 18.2 score of the athlete (400), whose last 18.2 score cannot be deleted while
+  an 18.2a score exists (409); `WodResponse.capabilities` tells `followedScored` (18.2a: the athlete scored the
+  18.2) and `followingWodId` (18.2: a readable WOD that follows it). A missed cut-off is entered as a time cap (reps
+  done); a capped score needs a time cap (the WOD's, the women's or a block's) or a line's cut-off (400,
+  `ScoreModelRules.canBeCapped`). The blocks of an AMRAP that do not repeat are independent windows (The Chief: one
+  block of 5 rounds; Nukes): the score takes `windowReps`, one per block round, the reps being their sum (400 on
+  another count); the block reached applies to the other blocks (tiers, scored in reps or capped). Distance to reps
+  (`repDistance`) is converted by the entry form.
+* Score options (lot E 6.1, 6.2, 7.1, 7.5, `WodModelRules.checkScoreOptions`, 400): `SUM_OF_ROUND_TIMES` and
+  `higherIsBetter` need a TIME score; a team score summing the members' loads needs WEIGHT / LOAD, `SUM_OF_GROUP_TIMES`
+  a TIME with relay groups; an `EVERY_ROUND` relay and a time gained every N rounds need rounds (`rounds` or the
+  ROUNDS structure), a time gained at the end of a block needs blocks.
 * Tiebreak: a WOD may define its official tiebreak (`tiebreakEn` / `tiebreakFr`, e.g. Open
   workouts); a score's `tiebreakSeconds` is always optional, kept only for such WODs (and for a TIME
   WOD only when time-capped), and only separates equal scores in compare and leaderboards.

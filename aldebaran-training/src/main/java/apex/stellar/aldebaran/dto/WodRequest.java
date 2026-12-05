@@ -55,15 +55,15 @@ public record WodRequest(
     @NotEmpty(message = "{validation.wod.movements.empty}") @Valid
         List<WodMovementRequest> movements,
 
-    // --- Structure of the quick editor (rounds, rest, intervals, ascending ladder, vest) ---
+    // --- Structure of the quick editor (rounds, rest, intervals, ascending ladder, carried load) ---
     @Min(value = 1, message = "{validation.wod.rounds.min}") Integer rounds,
     @Min(value = 0, message = "{validation.value.positive}") Integer restSeconds,
     @Min(value = 1, message = "{validation.wod.rounds.min}") Integer workSeconds,
     @Min(value = 1, message = "{validation.wod.rounds.min}") Integer ladderStart,
     @Min(value = 1, message = "{validation.wod.rounds.min}") Integer ladderStep,
-    @DecimalMin(value = "0.0", message = "{validation.value.positive}") Double vestWeight,
-    @DecimalMin(value = "0.0", message = "{validation.value.positive}") Double vestWeightFemale,
-    @UnitOf(UnitField.MASS) Unit vestWeightUnit,
+    @DecimalMin(value = "0.0", message = "{validation.value.positive}") Double carriedLoad,
+    @DecimalMin(value = "0.0", message = "{validation.value.positive}") Double carriedLoadFemale,
+    @UnitOf(UnitField.MASS) Unit carriedLoadUnit,
 
     // --- Sub-category of the format (For Time: Rounds, Scheme, Chipper...), optional ---
     WodStructure structure,
@@ -77,7 +77,65 @@ public record WodRequest(
     // --- N of an "N RM" test (For Load WOD with one movement), optional ---
     @Min(value = 1, message = "{validation.wod.rmReps.range}")
         @Max(value = 50, message = "{validation.wod.rmReps.range}")
-        Integer repMax) {
+        Integer repMax,
+    // --- Rules added by lot E (D198); null = none ---
+    @Valid WodRulesDto rules,
+    // --- Blocks of contiguous lines (lot E); null = none ---
+    @Valid List<WodBlockDto> blocks,
+    // --- Relay groups of a team WOD (lot E); null = none ---
+    @Valid List<WodTeamGroupDto> teamGroups) {
+
+  /** Defaults: no rule, no block, no group. */
+  public WodRequest {
+    if (rules == null) {
+      rules = WodRulesDto.NONE;
+    }
+    blocks = blocks == null ? List.of() : List.copyOf(blocks);
+    teamGroups = teamGroups == null ? List.of() : List.copyOf(teamGroups);
+  }
+
+  /** WOD without the rules of lot E. */
+  @SuppressWarnings("java:S107") // Mirrors the record components
+  public WodRequest(
+      String title,
+      WodType wodType,
+      WodCategory category,
+      ScoreType scoreType,
+      Long authorId,
+      Long gymId,
+      boolean isPublic,
+      boolean competition,
+      String descriptionEn,
+      String descriptionFr,
+      String notesEn,
+      String notesFr,
+      String tiebreakEn,
+      String tiebreakFr,
+      Integer timeCapSeconds,
+      Integer repsPerRound,
+      Integer emomInterval,
+      Integer emomRounds,
+      String repScheme,
+      List<WodMovementRequest> movements,
+      Integer rounds,
+      Integer restSeconds,
+      Integer workSeconds,
+      Integer ladderStart,
+      Integer ladderStep,
+      Double carriedLoad,
+      Double carriedLoadFemale,
+      Unit carriedLoadUnit,
+      WodStructure structure,
+      Integer teamSize,
+      TeamMode teamMode,
+      Integer repMax) {
+    this(
+        title, wodType, category, scoreType, authorId, gymId, isPublic, competition, descriptionEn,
+        descriptionFr, notesEn, notesFr, tiebreakEn, tiebreakFr, timeCapSeconds, repsPerRound,
+        emomInterval, emomRounds, repScheme, movements, rounds, restSeconds, workSeconds,
+        ladderStart, ladderStep, carriedLoad, carriedLoadFemale, carriedLoadUnit, structure,
+        teamSize, teamMode, repMax, null, null, null);
+  }
 
   /** WOD that is not an "N RM" test. */
   @SuppressWarnings("java:S107") // Mirrors the record components
@@ -107,9 +165,9 @@ public record WodRequest(
       Integer workSeconds,
       Integer ladderStart,
       Integer ladderStep,
-      Double vestWeight,
-      Double vestWeightFemale,
-      Unit vestWeightUnit,
+      Double carriedLoad,
+      Double carriedLoadFemale,
+      Unit carriedLoadUnit,
       WodStructure structure,
       Integer teamSize,
       TeamMode teamMode) {
@@ -117,7 +175,7 @@ public record WodRequest(
         title, wodType, category, scoreType, authorId, gymId, isPublic, competition, descriptionEn,
         descriptionFr, notesEn, notesFr, tiebreakEn, tiebreakFr, timeCapSeconds, repsPerRound,
         emomInterval, emomRounds, repScheme, movements, rounds, restSeconds, workSeconds,
-        ladderStart, ladderStep, vestWeight, vestWeightFemale, vestWeightUnit, structure, teamSize,
+        ladderStart, ladderStep, carriedLoad, carriedLoadFemale, carriedLoadUnit, structure, teamSize,
         teamMode, null);
   }
 
@@ -149,15 +207,15 @@ public record WodRequest(
       Integer workSeconds,
       Integer ladderStart,
       Integer ladderStep,
-      Double vestWeight,
-      Double vestWeightFemale,
-      Unit vestWeightUnit,
+      Double carriedLoad,
+      Double carriedLoadFemale,
+      Unit carriedLoadUnit,
       WodStructure structure) {
     this(
         title, wodType, category, scoreType, authorId, gymId, isPublic, competition, descriptionEn,
         descriptionFr, notesEn, notesFr, tiebreakEn, tiebreakFr, timeCapSeconds, repsPerRound,
         emomInterval, emomRounds, repScheme, movements, rounds, restSeconds, workSeconds,
-        ladderStart, ladderStep, vestWeight, vestWeightFemale, vestWeightUnit, structure, null, null);
+        ladderStart, ladderStep, carriedLoad, carriedLoadFemale, carriedLoadUnit, structure, null, null);
   }
 
   /** WOD with the quick editor structure, without a sub-category. */
@@ -188,14 +246,14 @@ public record WodRequest(
       Integer workSeconds,
       Integer ladderStart,
       Integer ladderStep,
-      Double vestWeight,
-      Double vestWeightFemale,
-      Unit vestWeightUnit) {
+      Double carriedLoad,
+      Double carriedLoadFemale,
+      Unit carriedLoadUnit) {
     this(
         title, wodType, category, scoreType, authorId, gymId, isPublic, competition, descriptionEn,
         descriptionFr, notesEn, notesFr, tiebreakEn, tiebreakFr, timeCapSeconds, repsPerRound,
         emomInterval, emomRounds, repScheme, movements, rounds, restSeconds, workSeconds,
-        ladderStart, ladderStep, vestWeight, vestWeightFemale, vestWeightUnit, null);
+        ladderStart, ladderStep, carriedLoad, carriedLoadFemale, carriedLoadUnit, null);
   }
 
   /** WOD without the structure fields of the quick editor. */
@@ -241,7 +299,7 @@ public record WodRequest(
         title, wodType, category, scoreType, null, gymId, false, competitionWod, descriptionEn,
         descriptionFr, notesEn, notesFr, tiebreakEn, tiebreakFr, timeCapSeconds, repsPerRound,
         emomInterval, emomRounds, repScheme, movementList, rounds, restSeconds, workSeconds,
-        ladderStart, ladderStep, vestWeight, vestWeightFemale, vestWeightUnit, structure, teamSize,
-        teamMode, repMax);
+        ladderStart, ladderStep, carriedLoad, carriedLoadFemale, carriedLoadUnit, structure, teamSize,
+        teamMode, repMax, rules, blocks, teamGroups);
   }
 }

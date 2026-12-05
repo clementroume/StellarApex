@@ -42,6 +42,24 @@ public interface WodRepository extends JpaRepository<Wod, Long> {
    */
   boolean existsByCode(String code);
 
+  /**
+   * Finds the latest copy of a WOD in a gym (copy of a linked WOD: 18.2a follows the box's 18.2).
+   *
+   * @param gymId The gym.
+   * @param sourceWodId The WOD copied.
+   * @return The latest copy, if any.
+   */
+  Optional<Wod> findFirstByGymIdAndSourceWodIdOrderByIdDesc(Long gymId, Long sourceWodId);
+
+  /**
+   * The WODs that follow a WOD (18.2a after 18.2), the oldest first.
+   *
+   * @param wodId The WOD followed.
+   * @return Their IDs.
+   */
+  @Query("SELECT w.id FROM Wod w WHERE w.rules.followsWodId = :wodId ORDER BY w.id")
+  List<Long> findIdsFollowing(@Param("wodId") Long wodId);
+
   // -------------------------------------------------------------------------
   // FULL ENTITY QUERIES (Eager Loading)
   // -------------------------------------------------------------------------
@@ -151,7 +169,11 @@ public interface WodRepository extends JpaRepository<Wod, Long> {
          OR (:scope = 'GYM'
              AND (w.gymId IN :memberGymIds OR (:isAdmin = true AND w.gymId IS NOT NULL))
              AND (:gymId IS NULL OR w.gymId = :gymId))
-         OR (:scope = 'PUBLIC' AND w.isPublic = true))
+         OR (:scope = 'PUBLIC' AND w.isPublic = true)
+         OR (:scope = 'LINKABLE'
+             AND (w.isPublic = true
+                OR (:gymId IS NOT NULL AND w.gymId = :gymId)
+                OR (:gymId IS NULL AND w.authorId = :userId AND w.gymId IS NULL))))
       AND (:authorId IS NULL OR (w.authorId = :authorId AND w.gymId IS NULL))
       """;
 

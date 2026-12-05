@@ -3,6 +3,7 @@ package apex.stellar.aldebaran.controller;
 import apex.stellar.aldebaran.dto.WodCopyRequest;
 import apex.stellar.aldebaran.dto.WodFacetsResponse;
 import apex.stellar.aldebaran.dto.WodReferenceData;
+import apex.stellar.aldebaran.dto.WodPreviewResponse;
 import apex.stellar.aldebaran.dto.WodRequest;
 import apex.stellar.aldebaran.dto.WodResponse;
 import apex.stellar.aldebaran.dto.WodSummaryResponse;
@@ -162,6 +163,20 @@ public class WodController {
 
     return ResponseEntity.status(HttpStatus.CREATED)
         .body(wodCapabilityService.withCapabilities(wodService.createWod(request), principal));
+  }
+
+  /**
+   * The WOD as it would be saved, without saving it (the editor's preview): catalog names,
+   * equivalences, normalized lines, and the same format errors as a creation (400), with the points
+   * to check (never blocking).
+   *
+   * @param request The WOD being written.
+   * @return The WOD as it reads, without id, and its advisories.
+   */
+  @PostMapping("/preview")
+  @PreAuthorize("isAuthenticated()")
+  public ResponseEntity<WodPreviewResponse> previewWod(@Valid @RequestBody WodRequest request) {
+    return ResponseEntity.ok(wodService.previewWod(request));
   }
 
   /**

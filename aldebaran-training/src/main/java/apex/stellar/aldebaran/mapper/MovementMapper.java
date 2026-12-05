@@ -82,6 +82,7 @@ public interface MovementMapper {
   @Mapping(target = "acceptedMovements", ignore = true) // Handled by Service
   @Mapping(target = "roleAdjustments", ignore = true) // Handled by Service
   @Mapping(target = "usualNames", ignore = true) // Handled by Service
+  @Mapping(target = "quantities", ignore = true) // Handled by Service (null keeps them)
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "updatedAt", ignore = true)
   Movement toEntity(MovementRequest request);
@@ -98,6 +99,7 @@ public interface MovementMapper {
   @Mapping(target = "acceptedMovements", ignore = true) // Handled by Service
   @Mapping(target = "roleAdjustments", ignore = true) // Handled by Service
   @Mapping(target = "usualNames", ignore = true) // Handled by Service
+  @Mapping(target = "quantities", ignore = true) // Handled by Service (null keeps them)
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "updatedAt", ignore = true)
   void updateEntity(MovementRequest request, @MappingTarget Movement entity);
@@ -166,6 +168,11 @@ public interface MovementMapper {
   @Mapping(target = "movementName", source = "movement.name")
   @Mapping(target = "category", source = "movement.category")
   @Mapping(target = "impliedEquipment", source = "movement.impliedEquipment")
+  @Mapping(
+      target = "quantities",
+      expression =
+          "java(name.getQuantities().isEmpty() ? name.getMovement().getQuantities() : name.getQuantities())")
+  @Mapping(target = "loadable", source = "movement.loadable")
   UsualNameOptionResponse toUsualNameOption(MovementUsualName name);
 
   /**

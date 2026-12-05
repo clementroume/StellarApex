@@ -232,6 +232,25 @@
           <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.DUMBBELL_BASES' | translate }}</span>
           <input type="text" formControlName="dumbbellBases" hlmInput class="h-11 md:h-10" placeholder="FRONT_RACK=2, OVERHEAD=1, =2"/>
         </label>
+        <!-- Prescription sheet (lot E, 5 ter): what a WOD line of the movement may prescribe -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.QUANTITIES' | translate }}</span>
+            <input type="text" formControlName="quantities" hlmInput class="h-11 md:h-10" placeholder="REPS TIME"/>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.HEIGHT_KIND' | translate }}</span>
+            <select formControlName="heightKind" appNativeSelect class="w-full">
+              <option [ngValue]="null">—</option>
+              <option ngValue="BOX">{{ 'MOVEMENT.HEIGHT_KINDS.BOX' | translate }}</option>
+              <option ngValue="TARGET">{{ 'MOVEMENT.HEIGHT_KINDS.TARGET' | translate }}</option>
+            </select>
+          </label>
+          <label class="flex items-center gap-2 text-sm h-10">
+            <input type="checkbox" formControlName="advancing"/>
+            {{ 'MOVEMENT.FIELDS.ADVANCING' | translate }}
+          </label>
+        </div>
         <ng-container *ngTemplateOutlet="perSetFields; context: {group: movementForm.controls.perSet}"></ng-container>
         <ng-container *ngTemplateOutlet="patternFields; context: {control: movementForm.controls.patterns, hint: 'MOVEMENT.PATTERNS.HINT'}"></ng-container>
       </div>
@@ -289,6 +308,8 @@
                   <ng-icon name="heroTrash"></ng-icon>
                 </button>
               </div>
+              <input type="text" formControlName="quantities" hlmInput class="sm:col-span-2" placeholder="REPS TIME"
+                     [attr.aria-label]="'MOVEMENT.FIELDS.QUANTITIES' | translate"/>
               <select formControlName="modality" appNativeSelect class="w-full sm:col-span-2" [attr.aria-label]="'MOVEMENT.PER_SET.MODALITY' | translate">
                 <option [ngValue]="null">{{ 'MOVEMENT.PER_SET.MODALITY_INHERITED' | translate }}</option>
                 @for (m of modalities; track m) {

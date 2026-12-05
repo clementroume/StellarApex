@@ -6,6 +6,7 @@ import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
 import apex.stellar.aldebaran.model.entities.Wod.WodStructure;
 import apex.stellar.aldebaran.model.entities.Wod.WodType;
 import apex.stellar.aldebaran.model.entities.Wod;
+import apex.stellar.aldebaran.model.entities.WodBlock;
 import apex.stellar.aldebaran.model.entities.WodMovement.Segment;
 import apex.stellar.aldebaran.model.entities.WodMovement;
 import apex.stellar.aldebaran.model.enums.Division;
@@ -14,9 +15,11 @@ import apex.stellar.aldebaran.model.enums.Unit;
 import apex.stellar.aldebaran.service.LinePrescription.Kind;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -103,6 +106,25 @@ final class MetconVolume {
       Map<Long, Integer> maxCounts,
       @Nullable Score score,
       @Nullable Division division) {
+    Map<WodMovement, Double> sets = setsOf(wod, doneLines, maxCounts, score, division);
+    // A partner holds a line while the other works (a Hold: stabilization, no volume; D198)
+    Set<Integer> holds = new HashSet<>();
+    doneLines.forEach(
+        l -> {
+          if (l.getRules().getPartnerHoldLine() != null) {
+            holds.add(l.getRules().getPartnerHoldLine());
+          }
+        });
+    sets.replaceAll((line, value) -> holds.contains(line.getOrderIndex()) ? 0.0 : value);
+    return sets;
+  }
+
+  private static Map<WodMovement, Double> setsOf(
+      Wod wod,
+      List<WodMovement> doneLines,
+      Map<Long, Integer> maxCounts,
+      @Nullable Score score,
+      @Nullable Division division) {
     List<Line> lines = new ArrayList<>();
     for (WodMovement line : doneLines) {
       lines.add(
@@ -134,6 +156,7 @@ final class MetconVolume {
     List<Line> maxLines = lines.stream().filter(l -> l.prescription().kind() == Kind.MAX).toList();
     boolean dependsOnScore =
         wod.getWodType() == WodType.AMRAP
+            || (wod.getRules().isBlocksRepeat() && !wod.getBlocks().isEmpty())
             || (wod.getWodType() == WodType.FOR_TIME
                 && score != null
                 && Boolean.TRUE.equals(score.getTimeCapped()))
@@ -159,7 +182,7 @@ final class MetconVolume {
             sets.put(l.line(), uncounted.isEmpty() ? 0 : l.sets(rest / uncounted.size()));
           }
         } else {
-          sets.put(l.line(), l.sets(prescribed(l, rounds)));
+          sets.put(l.line(), l.sets(prescribed(wod, l, rounds) * rotationShare(wod, l, lines)));
         }
       }
       if (scoreReps == null && wod.getWodType() == WodType.AMRAP) {
@@ -174,9 +197,23 @@ final class MetconVolume {
       return sets;
     }
     for (Line l : lines) {
-      sets.put(l.line(), l.sets(prescribed(l, rounds)));
+      sets.put(l.line(), l.sets(prescribed(wod, l, rounds) * rotationShare(wod, l, lines)));
     }
     return sets;
+  }
+
+  /**
+   * An EMOM in rotation does one station per interval in turn (audit 10.4): each main line is done
+   * in 1/N of the intervals; buy-in and cash-out lines once.
+   */
+  private static double rotationShare(Wod wod, Line l, List<Line> lines) {
+    if (wod.getWodType() != WodType.EMOM
+        || !wod.getRules().isRotating()
+        || l.line().getSegment() != Segment.MAIN) {
+      return 1;
+    }
+    long stations = lines.stream().filter(x -> x.line().getSegment() == Segment.MAIN).count();
+    return stations > 1 ? 1.0 / stations : 1;
   }
 
   /**
@@ -205,12 +242,38 @@ final class MetconVolume {
     return read;
   }
 
-  /** The prescribed amount of a line over the WOD (rule 1). */
-  private static double prescribed(Line l, int rounds) {
+  /**
+   * The prescribed amount of a line over the WOD (rule 1): its block's rounds for a line of a block
+   * (D198), else the WOD's; times its sets (For Quality "5 x 5" = 5 sets of 5, never read from the
+   * WOD's free text).
+   */
+  private static double prescribed(Wod wod, Line l, int wodRounds) {
     LinePrescription p = l.prescription();
     if (!p.readable() || p.kind() == Kind.MAX) {
       return 0;
     }
+    Integer lineSets = l.line().getSets();
+    int sets = lineSets != null && lineSets > 1 && p.kind() == Kind.FIXED && p.values().size() == 1
+            ? lineSets
+            : 1;
+    return sets * prescribedOnce(l, blockRounds(wod, l.line(), wodRounds));
+  }
+
+  /** Rounds of a line: its block's (1 by default), else the WOD's. */
+  private static int blockRounds(Wod wod, WodMovement line, int wodRounds) {
+    Integer index = line.getRules().getBlockIndex();
+    if (index == null) {
+      return wodRounds;
+    }
+    return wod.getBlocks().stream()
+        .filter(b -> index.equals(b.getBlockIndex()))
+        .findFirst()
+        .map(b -> b.getRounds() != null && b.getRounds() > 0 ? b.getRounds() : 1)
+        .orElse(wodRounds);
+  }
+
+  private static double prescribedOnce(Line l, int rounds) {
+    LinePrescription p = l.prescription();
     if (p.isScheme()) {
       return p.total();
     }
@@ -243,6 +306,35 @@ final class MetconVolume {
     int roundCount = endless ? MAX_ROUNDS : Math.max(rounds, schemeRounds);
     double remaining = scoreReps;
     remaining = walk(buyIn, 0, wod, remaining, sets);
+    if (!wod.getBlocks().isEmpty()) {
+      // Blocks (D198): each block's rounds in turn, the blocks again when they repeat (17.2)
+      boolean repeat = endless || wod.getRules().isBlocksRepeat();
+      int passes = repeat ? MAX_ROUNDS : Math.max(rounds, 1);
+      List<WodBlock> blocks =
+          wod.getBlocks().stream().sorted(Comparator.comparing(WodBlock::getBlockIndex)).toList();
+      for (int pass = 0; pass < passes && remaining > 0; pass++) {
+        double before = remaining;
+        for (WodBlock block : blocks) {
+          List<Line> ofBlock =
+              main.stream()
+                  .filter(l -> block.getBlockIndex().equals(l.line().getRules().getBlockIndex()))
+                  .toList();
+          int blockRounds = block.getRounds() != null && block.getRounds() > 0 ? block.getRounds() : 1;
+          for (int k = 0; k < blockRounds && remaining > 0; k++) {
+            remaining = walk(ofBlock, k, wod, remaining, sets);
+          }
+        }
+        List<Line> free = main.stream().filter(l -> l.line().getRules().getBlockIndex() == null).toList();
+        remaining = walk(free, pass, wod, remaining, sets);
+        if (remaining > 0 && remaining == before) {
+          return false;
+        }
+      }
+      if (!repeat && remaining > 0) {
+        walk(buyOut, 0, wod, remaining, sets);
+      }
+      return true;
+    }
     for (int k = 0; k < roundCount && remaining > 0; k++) {
       double before = remaining;
       remaining = walk(main, k, wod, remaining, sets);
@@ -319,7 +411,11 @@ final class MetconVolume {
   static int workSeconds(Wod wod, @Nullable Score score, int rounds) {
     return switch (wod.getWodType()) {
       case AMRAP -> wod.getTimeCapSeconds() != null ? wod.getTimeCapSeconds() : 0;
-      case EMOM -> rounds * (wod.getEmomInterval() != null ? wod.getEmomInterval() : 60);
+      case EMOM ->
+          wod.getStructure() == WodStructure.INTERVALS && wod.getWorkSeconds() != null
+              ? rounds
+                  * (wod.getWorkSeconds() + (wod.getRestSeconds() != null ? wod.getRestSeconds() : 0))
+              : rounds * (wod.getEmomInterval() != null ? wod.getEmomInterval() : 60);
       case TABATA ->
           tabataRounds(wod)
               * ((wod.getWorkSeconds() != null ? wod.getWorkSeconds() : TABATA_WORK)
@@ -334,7 +430,11 @@ final class MetconVolume {
     };
   }
 
+  /** Rounds of a Tabata: stored in {@code emomRounds} (profile EMOM_ROUNDS), else 8. */
   static int tabataRounds(Wod wod) {
+    if (wod.getEmomRounds() != null && wod.getEmomRounds() > 0) {
+      return wod.getEmomRounds();
+    }
     return wod.getRounds() != null && wod.getRounds() > 0 ? wod.getRounds() : TABATA_ROUNDS;
   }
 
@@ -346,6 +446,13 @@ final class MetconVolume {
    * @return The rounds, at least 1.
    */
   static int rounds(Wod wod, @Nullable Score score) {
+    // EMOM intervals keep their rounds in emomRounds (profile EMOM_ROUNDS), like Tabata
+    if (wod.getWodType() == WodType.EMOM
+        && wod.getStructure() == WodStructure.INTERVALS
+        && wod.getEmomRounds() != null
+        && wod.getEmomRounds() > 0) {
+      return wod.getEmomRounds();
+    }
     if (wod.getWodType() == WodType.EMOM && wod.getStructure() != WodStructure.INTERVALS) {
       if (score != null && wod.getScoreType() == ScoreType.ROUNDS && score.getRounds() != null) {
         return Math.max(0, score.getRounds());

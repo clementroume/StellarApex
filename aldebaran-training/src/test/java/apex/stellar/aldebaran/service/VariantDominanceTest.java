@@ -25,9 +25,9 @@ class VariantDominanceTest {
 
   private static final Set<Technique> EXPECTED_ABSENT =
       EnumSet.of(
-          MUSCLE, POWER, SQUAT, SPLIT, DEFICIT, PAUSED, TEMPO, TOUCH_AND_GO, DEAD_STOP, STRICT,
-          KIPPING, BUTTERFLY, HAND_RELEASE, LEGLESS, CONVENTIONAL, SUMO, CLOSE_STANCE, HIGH_BAR,
-          LOW_BAR, ALTERNATING, CHEST_TO_BAR, CHEST_TO_WALL, FREESTANDING);
+          MUSCLE, POWER, SQUAT, SPLIT, DEFICIT, PAUSED, TEMPO, TOUCH_AND_GO, STRICT,
+          KIPPING, BUTTERFLY, HAND_RELEASE, LEGLESS, CONVENTIONAL, SUMO, CLOSE_STANCE,
+          ALTERNATING, CHEST_TO_BAR, CHEST_TO_WALL, FREESTANDING);
 
   @ParameterizedTest
   @EnumSource(Technique.class)
@@ -97,7 +97,6 @@ class VariantDominanceTest {
   void combinations() {
     assertThat(VariantDominance.countsFor(List.of(HANG, POWER), List.of(HANG))).isTrue();
     assertThat(VariantDominance.countsFor(List.of(HANG, POWER), List.of())).isFalse();
-    assertThat(VariantDominance.countsFor(List.of(BACK_RACK, HIGH_BAR), List.of(BACK_RACK))).isTrue();
     assertThat(VariantDominance.countsFor(List.of(STRICT, CHEST_TO_BAR), List.of(KIPPING))).isTrue();
   }
 

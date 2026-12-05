@@ -98,7 +98,7 @@ and a virtual programming); there is no "active gym" in requests.
   MEN / WOMEN / MIXED (null while a member has none). A correction applies to the whole team; the
   logger, a judge or an admin deletes it for all, a teammate deleting their row leaves the team.
   Leaderboards show one row per team. Sirius lists gym mates with Antares `GET /gyms/{id}/athletes`
-  (usable members of that gym).
+  (usable members of that gym, with their division).
 - Competition WODs (`wods.competition`, physical gym WODs only, never public; a virtual programming
   sells its own WODs: no competition, no copies into it, only moderation of aberrant scores), the
   only place scores are
@@ -159,7 +159,7 @@ and a virtual programming); there is no "active gym" in requests.
   through `client/AntaresClient` only.
 - Gym settings: `MANAGE_SETTINGS`; deletion and ownership transfer: holder or admin (`@security.isGymHolder`);
   memberships: `MANAGE_MEMBERSHIPS` (Antares `@security`).
-- Aldebaran returns `WodResponse.capabilities {canModify, locked, canJudge}` (computed per request, outside the
+- Aldebaran returns `WodResponse.capabilities {canModify, locked, canJudge, followedScored, followingWodId}` (computed per request, outside the
   WOD cache) so Sirius shows edit/delete only when allowed. Prefer this per-resource pattern for new
   features (e.g. scores) over replicating rules client-side.
 
@@ -261,6 +261,13 @@ Rules common to every lot session (the brief of a lot only lists what is specifi
   one "counts for" rule per technique type, chained and "either" movements, role adjustments per
   technique, usual names with no identity of their own, records read through what counts for them. Muscles have
   one functional group level (`parent`, same region). Never use a movement name absent from the catalog.
+  A WOD line (lot E, phase 5 ter): its usual name fixes its identity (load position, reception, amplitude, rotations),
+  one equipment per slot, load techniques need a load they take (one arm / alternating with bells, weighted never
+  with an implement, weightlifting receptions and starts with a bar or dumbbells, unless a usual name fixes the
+  combination; a burpee's bar or dumbbell is an obstacle, never a load), the implied equipment is never written, the box
+  is equipment (no BOX technique), and the movement's prescription sheet (`quantities`, `height_kind` BOX / TARGET / DEFICIT / PLATFORM, each but TARGET only with its box or technique,
+  `advancing`, derived `loadable`) bounds what it prescribes;
+  Aldebaran checks it all (400), Sirius only offers what fits.
 - WODs: `wodType` = category of format (`FOR_TIME`, `AMRAP`, `EMOM`, `TABATA`, `FOR_LOAD`, `FOR_QUALITY`)
   with a sub-category `structure` (For Time: `ROUNDS`, `SINGLE`, `SCHEME` = Fran 21-15-9, `CHIPPER`,
   `LADDER` = rungs / pyramid; AMRAP `ROUNDS` / `LADDER` / `MAX_REPS`; EMOM `EVERY_MINUTE` / `EVERY_X` /
@@ -268,7 +275,7 @@ Rules common to every lot session (the brief of a lot only lists what is specifi
   with `WodMovement.complexGroup`; For Quality `PRACTICE`), optional `category` (Girls, Hero, Open...),
   structure in fields, not in a free scheme: `rounds` (Helen = For Time + 3 rounds), `restSeconds`,
   `workSeconds` (intervals, Tabata), `ladderStart`/`ladderStep` (ascending ladder, Death by), `repScheme`
-  for a descending ladder or strength sets, weight vest `vestWeight(Female)`, buy-in / buy-out lines
+  for a descending ladder or strength sets, carried load `carriedLoad(Female)` (vest / backpack, lot E rules in `WodRequest.rules`, blocks, relay groups), buy-in / buy-out lines
   (`WodMovement.segment`);
   `scoreType` as officially scored (EMOM such as Chelsea = `ROUNDS`, 1RM = `WEIGHT`, every AMRAP =
   `REPS` stored as total reps, shown/entered as rounds + reps when the WOD has `repsPerRound`),
@@ -276,7 +283,9 @@ Rules common to every lot session (the brief of a lot only lists what is specifi
   WOD texts are FR/EN pairs (`*En` / `*Fr`); men/women pairs for load (`weight`/`weightFemale`), calories and
   box/target height, a shuttle `length` (between the two lines, one rep = out and back), stored in the prescribed unit and converted only for display (user preference
   `unitSystem` in Antares, Sirius `UnitService`). Put a measurable prescription in these fields, not in
-  the notes.
+  the notes. Format profiles (Aldebaran `FormatProfiles`, `WodReferenceData.formatProfiles`) say what each
+  format / sub-category takes: Aldebaran refuses the rest (400), Sirius shows only those fields
+  (`wod-editor/format-profile.ts`). The family (`category`) is set by admins only (D200).
 
 ## Gotchas
 

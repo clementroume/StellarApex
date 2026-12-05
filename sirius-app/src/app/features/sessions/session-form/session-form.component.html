@@ -213,7 +213,7 @@
     <div cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
          class="relative z-10 w-full sm:max-w-2xl max-h-dvh sm:max-h-[90dvh] overflow-y-auto bg-background sm:rounded-xl shadow-lg p-4 md:p-6">
       <h2 class="text-lg font-bold mb-3">{{ 'SESSION.FORM.WRITE_WOD' | translate }} · {{ 'SESSION.KINDS.' + editingKind() | translate }}</h2>
-      <app-wod-quick-form [initial]="wodToEdit()" [defaultFormat]="defaultFormat()"
+      <app-wod-editor [initial]="wodToEdit()" [defaultFormat]="defaultFormat()" [gymId]="gymId()"
                           (submitted)="setOwnWod(editingWod()!, $event)" (cancelled)="editingWod.set(null)"/>
     </div>
   </div>

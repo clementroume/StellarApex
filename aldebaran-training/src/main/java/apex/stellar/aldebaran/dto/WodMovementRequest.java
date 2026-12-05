@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 import java.util.Set;
 
 /** DTO for specifying a single movement within a WOD creation or update request. */
@@ -74,7 +75,50 @@ public record WodMovementRequest(
     @UnitOf(UnitField.LENGTH) Unit lengthUnit,
 
     // --- This line in the WOD's official Scaled version, or null (kept RX) ---
-    @Valid WodScaledLineRequest scaled) {
+    @Valid WodScaledLineRequest scaled,
+    // --- Rules added by lot E (D198); null = none ---
+    @Valid LineRulesDto rules,
+    // --- Values by place in the relay (lot E); null = none ---
+    @Valid List<PositionValueDto> positionValues) {
+
+  /** Line without the rules of lot E. */
+  @SuppressWarnings("java:S107") // Mirrors the record components
+  public WodMovementRequest(
+      Long movementId,
+      Integer orderIndex,
+      String repsScheme,
+      Double weight,
+      Double weightFemale,
+      Unit weightUnit,
+      Integer durationSeconds,
+      Unit durationDisplayUnit,
+      Double distance,
+      Unit distanceUnit,
+      Integer calories,
+      Integer caloriesFemale,
+      Double height,
+      Double heightFemale,
+      Unit heightUnit,
+      Set<String> equipment,
+      Set<String> techniques,
+      String notesEn,
+      String notesFr,
+      Integer sets,
+      Segment segment,
+      Integer complexGroup,
+      TeamSplit teamSplit,
+      Double percentOfRm,
+      Integer rmReps,
+      Set<ComponentTechnique> componentTechniques,
+      Double length,
+      Unit lengthUnit,
+      WodScaledLineRequest scaled) {
+    this(
+        movementId, orderIndex, repsScheme, weight, weightFemale, weightUnit, durationSeconds,
+        durationDisplayUnit, distance, distanceUnit, calories, caloriesFemale, height, heightFemale,
+        heightUnit, equipment, techniques, notesEn, notesFr, sets, segment, complexGroup, teamSplit,
+        percentOfRm, rmReps, componentTechniques, length, lengthUnit, scaled, null, null);
+  }
 
   /** Line without an official Scaled version. */
   @SuppressWarnings("java:S107") // Mirrors the record components
@@ -197,6 +241,10 @@ public record WodMovementRequest(
     if (teamSplit == null) {
       teamSplit = TeamSplit.TOTAL;
     }
+    if (rules == null) {
+      rules = LineRulesDto.NONE;
+    }
+    positionValues = positionValues == null ? List.of() : List.copyOf(positionValues);
   }
 
   /** Line without a percentage load. */

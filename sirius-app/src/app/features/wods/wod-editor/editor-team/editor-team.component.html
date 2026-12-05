@@ -1,0 +1,107 @@
+@let g = group();
+<div [formGroup]="g" class="flex flex-col gap-4" [attr.data-revision]="revision()">
+  <label class="flex items-center justify-between gap-3 rounded-xl border p-3 cursor-pointer">
+    <span class="flex flex-col">
+      <span class="text-sm font-medium">{{ 'WOD.EDITOR.TEAM.TITLE' | translate }}</span>
+      <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.TEAM.HINT' | translate }}</span>
+    </span>
+    <input type="checkbox" role="switch" id="team-enabled" class="switch" formControlName="enabled"/>
+  </label>
+
+  @if (g.controls.enabled.value) {
+    <div class="flex flex-wrap items-end gap-3" id="team-options">
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">{{ 'WOD.TEAM.SIZE' | translate }}</span>
+        <select appNativeSelect formControlName="size" id="team-size" class="h-10 w-24">
+          @for (size of sizes; track size) {
+            <option [ngValue]="size">{{ size }}</option>
+          }
+        </select>
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-sm font-medium">{{ 'WOD.EDITOR.TEAM.SCORE' | translate }}</span>
+        <select appNativeSelect formControlName="scoreMode" id="team-score-mode" class="h-10 w-auto">
+          <option [ngValue]="null">{{ 'WOD.EDITOR.TEAM.SCORE_MODES.TEAM' | translate }}</option>
+          @for (mode of scoreModes(); track mode) {
+            <option [ngValue]="mode">{{ 'WOD.EDITOR.TEAM.SCORE_MODES.' + mode | translate }}</option>
+          }
+        </select>
+      </label>
+    </div>
+    <div class="flex flex-wrap gap-1.5" role="group" [attr.aria-label]="'WOD.TEAM.MODE' | translate">
+      @for (mode of modes; track mode) {
+        <button type="button" class="team-mode rounded-full border px-3 py-1 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                [attr.aria-pressed]="g.controls.mode.value === mode" (click)="g.controls.mode.setValue(mode)">
+          {{ 'WOD.TEAM.MODES.' + mode | translate }}
+        </button>
+      }
+    </div>
+
+    <label class="flex items-center gap-2 text-sm cursor-pointer">
+      <input type="checkbox" id="team-composition" formControlName="compositionImposed" class="size-4 accent-(--color-primary)"/>
+      {{ 'WOD.EDITOR.TEAM.COMPOSITION' | translate }}
+    </label>
+    @if (g.controls.compositionImposed.value) {
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="flex flex-col gap-1 w-24">
+          <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.MEN' | translate }}</span>
+          <input type="number" min="0" inputmode="numeric" id="team-men" formControlName="men" hlmInput class="h-10"/>
+        </label>
+        <label class="flex flex-col gap-1 w-24">
+          <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.WOMEN' | translate }}</span>
+          <input type="number" min="0" inputmode="numeric" id="team-women" formControlName="women" hlmInput class="h-10"/>
+        </label>
+        <span class="text-xs text-muted-foreground pb-2">{{ 'WOD.EDITOR.TEAM.COMPOSITION_HINT' | translate }}</span>
+      </div>
+    } @else {
+      <p class="text-xs text-muted-foreground -mt-2">{{ 'WOD.EDITOR.TEAM.COMPOSITION_FREE' | translate }}</p>
+    }
+
+    <label class="flex items-center justify-between gap-3 rounded-xl border p-3 cursor-pointer">
+      <span class="flex flex-col">
+        <span class="text-sm font-medium">{{ 'WOD.EDITOR.TEAM.RELAY' | translate }}</span>
+        <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.TEAM.RELAY_HINT' | translate }}</span>
+      </span>
+      <input type="checkbox" role="switch" id="team-relay" class="switch" [checked]="g.controls.relayGroups.value"
+             (change)="toggleRelay($any($event.target).checked)"/>
+    </label>
+    @if (g.controls.relayGroups.value) {
+      <label class="flex flex-col gap-1 self-start">
+        <span class="text-sm font-medium">{{ 'WOD.EDITOR.TEAM.HANDOVER' | translate }}</span>
+        <select appNativeSelect formControlName="relayHandover" id="team-handover" class="h-10 w-auto">
+          <option [ngValue]="null">–</option>
+          @for (handover of handovers(); track handover) {
+            <option [ngValue]="handover">{{ 'WOD.EDITOR.TEAM.HANDOVERS.' + handover | translate }}</option>
+          }
+        </select>
+      </label>
+      <ol formArrayName="groups" class="flex flex-col gap-2">
+        @for (groupForm of g.controls.groups.controls; track groupForm; let i = $index) {
+          <li [formGroupName]="i" class="relay-group flex flex-wrap items-end gap-2 rounded-xl border border-primary/40 p-2">
+            <span class="font-bold pb-2 w-full sm:w-auto">{{ 'WOD.BOARD.GROUP' | translate: {index: i + 1} }}</span>
+            <label class="flex flex-col gap-1 w-20">
+              <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.TEAM.GROUP_SIZE' | translate }}</span>
+              <input type="number" min="1" inputmode="numeric" formControlName="size" hlmInput class="h-10"/>
+            </label>
+            <label class="flex flex-col gap-1 w-20">
+              <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.MEN' | translate }}</span>
+              <input type="number" min="0" inputmode="numeric" formControlName="men" hlmInput class="h-10"/>
+            </label>
+            <label class="flex flex-col gap-1 w-20">
+              <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.WOMEN' | translate }}</span>
+              <input type="number" min="0" inputmode="numeric" formControlName="women" hlmInput class="h-10"/>
+            </label>
+            <button type="button" hlmBtn variant="ghost" size="icon" class="text-destructive ml-auto" (click)="removeGroup(i)"
+                    [attr.aria-label]="'WOD.EDITOR.TEAM.REMOVE_GROUP' | translate: {index: i + 1}">
+              <ng-icon name="heroTrash"/>
+            </button>
+          </li>
+        }
+      </ol>
+      <button type="button" hlmBtn variant="outline" size="sm" class="self-start" id="add-group" (click)="addGroup()">
+        <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'WOD.EDITOR.TEAM.ADD_GROUP' | translate }}
+      </button>
+      <p class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.TEAM.GROUP_LINES' | translate }}</p>
+    }
+  }
+</div>

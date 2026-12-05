@@ -59,6 +59,23 @@ export interface ScoreRequest {
   verificationRequested?: boolean;
   // Team WOD: the other members of the team (same box), who get the same score
   teammateIds?: number[];
+  // --- WOD model of lot E (D198) ---
+  // Tiers (16.2): block reached, the reps being those done in it (Aldebaran computes the total)
+  blockReached?: number | null;
+  // The carried load (vest) left aside: Scaled unless the WOD makes it optional
+  withoutCarriedLoad?: boolean;
+  // Time of each round (sum of round times) or relay group (sum of group times), in seconds
+  roundTimes?: number[];
+  // Computed team score: every member's own value, in weightUnit
+  memberValues?: MemberValueRequest[];
+  // Independent AMRAP windows (The Chief): the reps of each window, the score being their sum
+  windowReps?: number[];
+}
+
+/** A team member's own value in a computed team score (lot E). */
+export interface MemberValueRequest {
+  userId: number;
+  value: number;
 }
 
 /** One set of a strength score; a failed set is kept with completed = false. */
@@ -163,6 +180,11 @@ export interface ScoreResponse {
   lines?: ScoreLineResponse[];
   // Reps of one round as done (scaled reps included), or null when the WOD has no fixed round
   roundReps?: number | null;
+  // --- WOD model of lot E: block reached, carried load left aside, round / group times (s), member's value ---
+  blockReached?: number | null;
+  withoutCarriedLoad?: boolean;
+  roundTimes?: number[];
+  memberValue?: number | null;
   // --- Per-user rights (computed per request) ---
   capabilities?: ScoreCapabilities;
 }

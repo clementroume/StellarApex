@@ -1,7 +1,7 @@
 package apex.stellar.antares.service;
 
 import apex.stellar.antares.dto.AdminGymResponse;
-import apex.stellar.antares.dto.DisplayNameResponse;
+import apex.stellar.antares.dto.GymAthleteResponse;
 import apex.stellar.antares.dto.GymPublicResponse;
 import apex.stellar.antares.dto.GymRequest;
 import apex.stellar.antares.dto.GymResponse;
@@ -189,12 +189,15 @@ public class GymService {
    * @return The usable members of the gym (empty for an unknown gym).
    */
   @Transactional(readOnly = true)
-  public List<DisplayNameResponse> getAthletes(Long gymId) {
+  public List<GymAthleteResponse> getAthletes(Long gymId) {
     return membershipRepository.findByGymId(gymId).stream()
         .filter(Membership::isUsable)
-        .map(m -> new DisplayNameResponse(m.getUserId(), UserService.displayName(m.getUser())))
+        .map(
+            m ->
+                new GymAthleteResponse(
+                    m.getUserId(), UserService.displayName(m.getUser()), m.getUser().getDivision()))
         .sorted(
-            Comparator.comparing(DisplayNameResponse::displayName, String.CASE_INSENSITIVE_ORDER))
+            Comparator.comparing(GymAthleteResponse::displayName, String.CASE_INSENSITIVE_ORDER))
         .toList();
   }
 

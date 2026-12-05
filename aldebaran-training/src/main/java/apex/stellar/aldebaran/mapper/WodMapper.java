@@ -1,22 +1,33 @@
 package apex.stellar.aldebaran.mapper;
 
+import apex.stellar.aldebaran.dto.LineRulesDto;
 import apex.stellar.aldebaran.dto.MovementSummaryResponse;
+import apex.stellar.aldebaran.dto.PositionValueDto;
+import apex.stellar.aldebaran.dto.WodBlockDto;
 import apex.stellar.aldebaran.dto.WodMovementRequest;
 import apex.stellar.aldebaran.dto.WodMovementResponse;
 import apex.stellar.aldebaran.dto.WodRequest;
 import apex.stellar.aldebaran.dto.WodResponse;
+import apex.stellar.aldebaran.dto.WodRulesDto;
 import apex.stellar.aldebaran.dto.WodScaledLineRequest;
 import apex.stellar.aldebaran.dto.WodScaledLineResponse;
 import apex.stellar.aldebaran.dto.WodSummaryResponse;
+import apex.stellar.aldebaran.dto.WodTeamGroupDto;
+import apex.stellar.aldebaran.model.entities.LineRules;
 import apex.stellar.aldebaran.model.entities.Movement;
 import apex.stellar.aldebaran.model.entities.Wod;
+import apex.stellar.aldebaran.model.entities.WodBlock;
 import apex.stellar.aldebaran.model.entities.WodMovement;
+import apex.stellar.aldebaran.model.entities.WodMovementPositionValue;
+import apex.stellar.aldebaran.model.entities.WodRules;
 import apex.stellar.aldebaran.model.entities.WodScaledLine;
+import apex.stellar.aldebaran.model.entities.WodTeamGroup;
+import apex.stellar.aldebaran.repository.projection.WodSummary;
 import apex.stellar.aldebaran.service.CatalogRules;
 import apex.stellar.aldebaran.service.LineVersions;
 import apex.stellar.aldebaran.service.UnitEquivalence;
+import java.util.Comparator;
 import java.util.List;
-import apex.stellar.aldebaran.repository.projection.WodSummary;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
@@ -84,6 +95,8 @@ public interface WodMapper {
   @Mapping(target = "modalities", ignore = true) // Computed by Service based on movements
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "updatedAt", ignore = true)
+  @Mapping(target = "blocks", ignore = true) // Built by the Service (parent link)
+  @Mapping(target = "teamGroups", ignore = true) // Built by the Service (parent link)
   Wod toEntity(WodRequest request);
 
   /**
@@ -99,6 +112,9 @@ public interface WodMapper {
   @Mapping(target = "authorId", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "updatedAt", ignore = true)
+  @Mapping(target = "rules", ignore = true) // Replaced as a whole by the Service (toRules)
+  @Mapping(target = "blocks", ignore = true) // Built by the Service (parent link)
+  @Mapping(target = "teamGroups", ignore = true) // Built by the Service (parent link)
   @Mapping(
       target = "category",
       nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.SET_TO_NULL)
@@ -139,13 +155,13 @@ public interface WodMapper {
       target = "ladderStep",
       nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.SET_TO_NULL)
   @Mapping(
-      target = "vestWeight",
+      target = "carriedLoad",
       nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.SET_TO_NULL)
   @Mapping(
-      target = "vestWeightFemale",
+      target = "carriedLoadFemale",
       nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.SET_TO_NULL)
   @Mapping(
-      target = "vestWeightUnit",
+      target = "carriedLoadUnit",
       nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.SET_TO_NULL)
   @Mapping(
       target = "structure",
@@ -177,6 +193,7 @@ public interface WodMapper {
       target = "display",
       expression = "java(apex.stellar.aldebaran.service.CatalogRules.display(wodMovement))")
   @Mapping(target = "scaled", expression = "java(toScaledResponse(wodMovement))")
+  @Mapping(target = "positionValues", expression = "java(toPositionValues(wodMovement))")
   @Mapping(
       target = "equivalents",
       expression = "java(apex.stellar.aldebaran.service.UnitEquivalence.of(wodMovement))")
@@ -252,5 +269,56 @@ public interface WodMapper {
   @Mapping(target = "wod", ignore = true) // Set by parent context
   @Mapping(target = "movement", ignore = true) // Resolved by Service via movementId
   @Mapping(target = "scaledLines", ignore = true)
+  @Mapping(target = "positionValues", ignore = true) // Built by the Service (parent link)
   WodMovement toWodMovementEntity(WodMovementRequest request);
+
+  /**
+   * The rules of a WOD (lot E), a new object: the update replaces them as a whole.
+   *
+   * @param dto The rules of the request (never null, {@code WodRulesDto.NONE} by default).
+   * @return The embedded rules.
+   */
+  WodRules toRules(WodRulesDto dto);
+
+  /**
+   * The rules of a WOD line (lot E), a new object.
+   *
+   * @param dto The rules of the request (never null, {@code LineRulesDto.NONE} by default).
+   * @return The embedded rules.
+   */
+  LineRules toLineRules(LineRulesDto dto);
+
+  /**
+   * A block of the response.
+   *
+   * @param block The entity.
+   * @return The DTO.
+   */
+  WodBlockDto toBlockDto(WodBlock block);
+
+  /**
+   * A relay group of the response.
+   *
+   * @param group The entity.
+   * @return The DTO.
+   */
+  WodTeamGroupDto toTeamGroupDto(WodTeamGroup group);
+
+  /**
+   * The values of a line by place in the relay, by place then field.
+   *
+   * @param line The line.
+   * @return The values, empty when they do not change.
+   */
+  default List<PositionValueDto> toPositionValues(WodMovement line) {
+    if (line.getPositionValues() == null) {
+      return List.of();
+    }
+    return line.getPositionValues().stream()
+        .sorted(
+            Comparator.comparing(WodMovementPositionValue::getPosition)
+                .thenComparing(WodMovementPositionValue::getField))
+        .map(v -> new PositionValueDto(v.getPosition(), v.getField(), v.getValue()))
+        .toList();
+  }
 }

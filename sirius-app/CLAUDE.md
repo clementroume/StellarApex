@@ -116,7 +116,7 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
 - Loads, distances and heights are shown through `core/services/unit.service.ts` (`formatLoad`,
   `formatDistance`: user's metric/imperial choice, men/women pairs "43/29 kg"); never print a stored unit.
   Lifted loads in scores use `formatScoreLoad` / `convertScoreLoad` (0.5 kg / 1 lb precision).
-  Men/women pairs with the user's division highlighted: `loadPair` / `distancePair` (`MeasurePair.mine`);
+  Men/women pairs: `loadPair` / `distancePair` (`MeasurePair.mine` = the user's division, no longer highlighted on the whiteboard);
   body weights / heights of the athlete profile: `bodyWeightFromKg` / `heightFromCm` and back.
 - Competition WODs: `WodResponse.capabilities.canJudge` decides the athlete selector of the score form
   (`GymService.getAthletes`), and so does the teammates list of a team WOD (boxes only, never a program);
@@ -133,21 +133,74 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   (debounced, nothing saved; send the primitives `timeCapped` / `verificationRequested`) and shown with `levelKey`, `isRanked`, `formatScoreLine` in
   `score.utils.ts`); the leaderboard has a Scaled tab only for a WOD with an official version. WOD forms write the
   official Scaled version with `features/wods/scaled-line` (switch + block per line); the whiteboard switches RX / Scaled.
+  Lot E model in the form (phase 6): one time per round or relay group (`timesMode`, `roundTimes`, the time being their
+  sum), the block reached of a tiers WOD (`blockReached`), "without the carried load", each member's value of a
+  computed team score (`memberValues`); a woman's rounds + reps use `rules.repsPerRoundFemale` (both set by Aldebaran; the editor sends the stored values back, kept only for a round that counts a distance or a time).
+  Phase 7 (mockup v2, audit 9): the WOD folded at the top (`app-wod-whiteboard`), the capped box only with a time cap or
+  a cut-off (`canBeCapped`), tiers when capped too, independent AMRAP windows (`windowCount`, `windowReps`), the ROUNDS
+  label by format, sets only on lines taking a load, a changed line typed in what the movement done counts
+  (`lineFields`, from `UsualNameOption.quantities` / `loadable`), short distance units, the 18.2a score blocked until
+  the 18.2 one (`capabilities.followedScored`; the WOD page then offers `followingWodId`), a warning when the team does
+  not fit an imposed composition (`GymAthlete.division`). The WOD editor offers only the score options the WOD takes
+  (`format-profile.ts` `scoreOptions`, sent through `wodRulesRequest`); the whiteboard writes how a WOD is ranked when it
+  is not the usual way (`scoreRules`).
+  Phase 8 (rest of the audit): Aldebaran's preview advisories join the editor's points to check (`advisoryWarning`), a
+  line's distance keeps its unit (selector, also the distance per rep; the Scaled line and the vest show the real unit),
+  a % of 1RM / N RM (`rmReps`), durations typed m:ss (`setDuration`), wall ball targets (`ImplementSizes.target*`),
+  WEIGHT dropped for sets of several movements, team splits by mode (`teamSplitChoices`), titles "AMRAP 20 ...", the
+  whiteboard writes "3 x 0:30", rest between sets and a strength window; the 18.2a form recalls the 18.2 score and the
+  time it left (`followedReminder`). Also: a shuttle's course length (technique SHUTTLE), loads per bell ("2 ×" on the
+  board from `display.implementCount`), "done by" only with a mixed imposed team, calories / distance scores only when a
+  line counts them, the Scaled format fields of the format only (`scaledFields`). Decisions of 2026-12-05: distances per
+  round (line option `DISTANCE_SCHEME`, distance lines of a format with rounds, `distanceRoundsOf`), the WOD standard (WOD
+  text `standard`) and the line's Scaled standard (Scaled tab), both written on the whiteboard (`wodStandard`,
+  `lineStandard`); an EMOM in rotation (`rotating`, board "Min 1 / Min 2", `rotationSlot`); the linked WOD search asks
+  scope `LINKABLE` with the WOD's box (editor input `gymId`, unset = the initial WOD's).
   Prescribed loads and box heights are shown from `WodMovementResponse.equivalents` (`UnitService.lineLoadPair`,
   `lineHeightPair`, `lineLoadFor`: box values, never converted here); implement sizes come from
-  `WodReferenceData.implementSizes`; the quick form keeps each line's unit of origin.
-- WOD prescription display: `features/wods/wod-whiteboard` (WOD detail and session blocks). Movement
+  `WodReferenceData.implementSizes`; the editor keeps each line's unit of origin.
+- WOD prescription display: `features/wods/wod-whiteboard` (WOD detail and session blocks; lot E mockup v4): format
+  line (after the optional `heading`, the session block's WOD title, hidden when the board already says each of its
+  words, i.e. a generated title; For Load › Max lines read "5RM Thruster") + orange time pastille (only the time is orange), yellow badges (team and composition, relay, a split shared by
+  every line, partition, carried load), then framed lines (`frames()`: linked WOD first, fetched by `followsWodId`;
+  buy-in; one frame per block "Block N" + rounds / time window, else per relay group with H/F pastilles, else one frame
+  with the scheme as header; cash-out), texts between frames (rest, Then, time gained, repeat). Men/women values
+  "95/65 lb", no division highlighted. Line pastilles in CrossFit English (`linePills`). The RX / Scaled switch
+  (`board()`) applies the Scaled format and the `scaledRemoved` / `scaledOnly` lines. Movement
   names are written in CrossFit English whatever the language (`features/wods/movement-board-name.ts`:
-  usual name and remaining words from `WodMovementResponse.display`, variants built into the name, plural for reps: "9 Hang Power Cleans", "Bar Muscle-Ups"), team split
-  after the line ("(each)", "(synchro)", partner carry); a buy-in is written before the format line. Coaches and
-  athletes write WODs with `features/wods/wod-quick-form` (`initial`, `defaultFormat`, `(submitted)`
-  hands the `WodRequest` back; categories / sub-categories (`CATEGORIES`, `STRUCTURES`),
-  measures per movement, scheme / sets parsing in `wod-quick.utils.ts`; kettlebell / dumbbell / medball weights
-  and the three box heights are picked from the real sizes sent by Aldebaran (`loadPresets`, `implementSizes`),
-  the implied equipment is picked with the movement (`obviousEquipment`), buy-in / cash-out lines come
-  from their own buttons (`addRow(segment)`; `BUY_OUT` in code is shown "Cash-out");
-  structure in fields, never a free scheme); the
-  full `wod-form` is for public WODs (admins). Both pick movements with `app-movement-combobox`.
+  usual name and remaining words from `WodMovementResponse.display`, variants built into the name, plural for reps: "9 Hang Power Cleans", "Bar Muscle-Ups"), partner carry. Every WOD is
+  written with `features/wods/wod-editor` (lot E, D198: `initial`, `defaultFormat`, `submitLabel`, `busy`, `(submitted)`
+  hands the `WodRequest` back), a tabbed editor (spartan tabs, sticky tab bar and footer, save from any tab): WOD
+  (category / sub-category chips `CATEGORIES`, `STRUCTURES`, structure fields, title, family, `<ng-content
+  select="[publication]">`, notes, other texts folded), Movements (lines with up / down, block and group selects,
+  `line-options` folded per line: women's reps, increments, cut-off, unbroken, bodyweight ratio, standard...), Team
+  (`editor-team`: size, mode, composition, relay groups), Scaled (`scaled-line` + Scaled format), Advanced
+  (`editor-advanced`: blocks, carried load, partition, time gained, linked WOD search, score mode), Preview (the
+  whiteboard, and the points to check `editorWarnings()`, a red dot on their tab, never blocking). Format profiles
+  (`format-profile.ts`: `profileOf`, `allows`, `measuresOf`, `fitProfile` cuts the request to the format) decide the
+  fields, tabs, measures and score types shown; the preview tab asks `WodService.previewWod` and shows Aldebaran's
+  refusal; a title equal to the generated one is cleared on load so it keeps following the format; the family select
+  is admin only. Form groups and
+  request builders live in `wod-editor.form.ts`; whatever the editor does not show (WOD rules, line length, notes,
+  complex group, position values, ownership) is kept from `initial` and sent back unchanged. Scheme / sets parsing in
+  `wod-editor.utils.ts`; kettlebell / dumbbell / medball weights and the three box heights are picked from the real
+  sizes sent by Aldebaran (`loadPresets`, `implementSizes`), a line follows its movement (`wod-editor/movement-line.ts`,
+  phase 5 ter): the usual name fixes its identity (load position, reception, amplitude, rotations: another name in the
+  list; a name that fixes none, such as Lunge, lets the line pick one), one implement chip among the loads its
+  techniques take (`implementChoices`, `defaultImplement`; none by default and unpickable when the movement implies no
+  load, `implementOptional`), refinements filtered by Aldebaran's load limits and exclusions (`fitsImplement`), a required
+  apparatus never unpicked (Muscle-up), the board name shown live under the line (`liveNameOf`: Back Squat + Box reads
+  "Box Squat"), equipment and refinements always shown (no folds), line options as "+" chips (`line-options`, the
+  standard in the user's language only), measures, load, height from the movement sheet
+  (`lineMeasures`, `takesLoad`, `heightKind` shown only when `heightApplies`, `advancing`; a burpee's bar is an obstacle,
+  `holdsLoad`), % of 1RM only on a loaded line in reps (`percentOf`), line options once the movement is picked; the WOD
+  tab writes sets and schemes in dedicated fields (`setsMode`: sets × reps, cells of reps with models, N RM, sets of a
+  complex whose reps stay on each line; a sub-category starts from its own default), every tab in rounded cards, notes,
+  description and tie-break in the user's language only and opened by "+" chips, a line card in titled zones
+  (prescription, implement and variant, options; an empty zone hidden), men / women reps by a checkbox, `tidyLines`
+  (tab, format or line change: empty options close, a new format clears what it no longer takes), a sticky tab band, buy-in / cash-out lines come from their own buttons (`addRow(segment)`; `BUY_OUT` in code is
+  shown "Cash-out"); structure in fields, never a free scheme. `wod-form` (`/wods/new`, `/wods/:id/edit`) wraps it
+  with the publication section (gym, public, competition) and saves. Lines pick movements with `app-movement-combobox`.
 - Records (`features/records`, lot C): `RecordService` (`api/aldebaran`) caches `getMyRecords` per user
   until `invalidate()` (called by `WodScoresStore` after any score change) and the canonical lifts;
   `record.utils.ts` (`percentBase`: the line's `display.percentBaseKey`, real N RM else estimated 1RM; families, tile

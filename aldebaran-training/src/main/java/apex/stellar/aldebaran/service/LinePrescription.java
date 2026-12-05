@@ -36,6 +36,8 @@ record LinePrescription(Measure measure, Kind kind, List<Double> values, double 
     UNREADABLE
   }
 
+  private static final Pattern DISTANCES =
+      Pattern.compile("^\\d+(\\.\\d+)?(\\s*-\\s*\\d+(\\.\\d+)?)+$");
   private static final Pattern NUMBERS = Pattern.compile("^\\d+(\\s*-\\s*\\d+)*$");
   private static final Pattern OPEN_LADDER =
       Pattern.compile("^(\\d+)\\s*-\\s*(\\d+)(\\s*-\\s*\\d+)*\\s*-\\s*(\\.\\.\\.|…)$");
@@ -99,11 +101,33 @@ record LinePrescription(Measure measure, Kind kind, List<Double> values, double 
     return NONE;
   }
 
-  /** No text: the distance, else the calories, else the duration of the line. */
+  /**
+   * The distances of a distance scheme, one per round ("400-800-1200", decimals allowed for miles).
+   *
+   * @param scheme The scheme, in the line's distance unit.
+   * @return Its values, or null when it is not a scheme of at least two positive numbers.
+   */
+  static @Nullable List<Double> distances(@Nullable String scheme) {
+    if (scheme == null || !DISTANCES.matcher(scheme.trim()).matches()) {
+      return null;
+    }
+    List<Double> values = new ArrayList<>();
+    for (String part : scheme.trim().split("-")) {
+      values.add(Double.parseDouble(part.trim()));
+    }
+    return values.size() >= 2 && values.stream().allMatch(v -> v > 0) ? values : null;
+  }
+
+  /** No text: the distance (per round with a distance scheme), else the calories, else the duration. */
   private static LinePrescription measured(WodMovement line, @Nullable Division division) {
+    Unit distanceUnit = line.getDistanceUnit() != null ? line.getDistanceUnit() : Unit.METERS;
+    List<Double> scheme = distances(line.getRules().getDistanceScheme());
+    if (scheme != null) {
+      return new LinePrescription(
+          Measure.METERS, Kind.FIXED, scheme.stream().map(distanceUnit::toBase).toList(), 0);
+    }
     if (line.getDistance() != null && line.getDistance() > 0) {
-      Unit unit = line.getDistanceUnit() != null ? line.getDistanceUnit() : Unit.METERS;
-      return fixed(Measure.METERS, unit.toBase(line.getDistance()));
+      return fixed(Measure.METERS, distanceUnit.toBase(line.getDistance()));
     }
     Integer calories =
         division == Division.WOMEN && line.getCaloriesFemale() != null

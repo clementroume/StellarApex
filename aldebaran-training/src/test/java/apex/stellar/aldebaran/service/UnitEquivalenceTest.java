@@ -43,6 +43,7 @@ class UnitEquivalenceTest {
     assertThat(UnitEquivalence.load(14.0, Unit.LBS, Unit.KG, Implement.MEDBALL, false)).isEqualTo(6.0);
     assertThat(UnitEquivalence.load(9.0, Unit.KG, Unit.LBS, Implement.MEDBALL, false)).isEqualTo(20.0);
     assertThat(UnitEquivalence.sizes().dumbbellLb()).contains(2.5, 27.5, 30.0, 35.0, 125.0).doesNotContain(32.5);
+    assertThat(UnitEquivalence.sizes().targetIn()).containsExactly(96.0, 108.0, 120.0);
     assertThat(UnitEquivalence.sizes().dumbbellKg()).hasSize(24);
   }
 
