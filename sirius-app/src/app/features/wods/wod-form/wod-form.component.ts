@@ -49,6 +49,8 @@ export class WodFormComponent implements OnInit {
   readonly isSaving = signal(false);
   /** The edited WOD (ownership kept: an edition never moves it to another box or author). */
   readonly originalWod = signal<WodResponse | null>(null);
+  /** Aldebaran's right to change `isPublic`: from the edited WOD, else from the reference data. */
+  readonly canPublish = signal(false);
   readonly publication = new FormGroup({
     visibility: new FormControl<WodFormVisibility>('PRIVATE', {nonNullable: true}),
     gymId: new FormControl<number | null>(null),
@@ -90,6 +92,10 @@ export class WodFormComponent implements OnInit {
       this.loadWod(Number(idParam));
     } else {
       this.applyCreationPreset();
+      this.wodService.getReferenceData().subscribe({
+        next: reference => this.canPublish.set(reference.canPublish),
+        error: () => {}
+      });
     }
   }
 
@@ -105,6 +111,7 @@ export class WodFormComponent implements OnInit {
           return;
         }
         this.originalWod.set(wod);
+        this.canPublish.set(!!wod.capabilities?.canPublish);
         this.publication.patchValue({
           visibility: wod.gymId == null ? 'PRIVATE' : 'GYM', gymId: wod.gymId ?? null,
           isPublic: wod.isPublic, competition: wod.competition
@@ -183,7 +190,7 @@ export class WodFormComponent implements OnInit {
   private handleError(err: HttpErrorResponse): void {
     const problem: ProblemDetail = err.error;
     if (err.status === 403) {
-      this.notificationService.showError(this.translate.instant('WOD.MESSAGES.FORBIDDEN'));
+      this.notificationService.showError(problem?.detail || this.translate.instant('WOD.MESSAGES.FORBIDDEN'));
       return;
     }
     if (err.status === 409) {

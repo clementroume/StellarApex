@@ -52,6 +52,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.domain.SliceImpl;
+import org.springframework.security.access.AccessDeniedException;
 
 @ExtendWith(MockitoExtension.class)
 class WodServiceTest {
@@ -95,7 +96,7 @@ class WodServiceTest {
             ScoreType.TIME,
             null, // authorId
             null, // gymId
-            true, // isPublic
+            false, // isPublic
             false, // competition
             "Desc",
             null,
@@ -107,6 +108,38 @@ class WodServiceTest {
             "21-15-9", // repScheme
             List.of(movementRequest) // movements
             );
+  }
+
+  // =========================================================================
+  // TEST: publication (admin only)
+  // =========================================================================
+
+  @Test
+  @DisplayName("createWod: only an admin creates a public WOD")
+  void testCreateWod_publicRequiresAdmin() {
+    when(securityService.getCurrentUserId()).thenReturn(5L);
+    when(wodMapper.toEntity(wodRequest))
+        .thenReturn(Wod.builder().title("Fran").wodType(WodType.FOR_TIME).isPublic(true).build());
+
+    AccessDeniedException denied =
+        assertThrows(AccessDeniedException.class, () -> wodService.createWod(wodRequest));
+
+    assertEquals("error.wod.publication.admin", denied.getMessage());
+    verify(wodRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("updateWod: only an admin changes isPublic, in either direction")
+  void testUpdateWod_publicationRequiresAdmin() {
+    // The stored WOD is public, the request is not
+    wod.setPublic(true);
+    when(wodRepository.findByIdWithMovements(1L)).thenReturn(Optional.of(wod));
+
+    AccessDeniedException denied =
+        assertThrows(AccessDeniedException.class, () -> wodService.updateWod(1L, wodRequest));
+
+    assertEquals("error.wod.publication.admin", denied.getMessage());
+    verify(wodRepository, never()).save(any());
   }
 
   // =========================================================================
@@ -249,11 +282,12 @@ class WodServiceTest {
   }
 
   @Test
-  @DisplayName("createWod: a user's public WOD, a gym WOD or a private WOD never gets a code")
+  @DisplayName("createWod: a gym WOD never gets a code, even public")
   void testCreateWod_noCatalogCode() {
     wod.setPublic(true);
+    wod.setGymId(10L);
     stubCreation();
-    when(securityService.isCurrentUserAdmin()).thenReturn(false);
+    when(securityService.isCurrentUserAdmin()).thenReturn(true);
 
     wodService.createWod(wodRequest);
 
@@ -316,7 +350,7 @@ class WodServiceTest {
             null,
             ScoreType.TIME,
             null, null,
-            true,
+            false,
             false,
             null, null, null, null, null, null, null, null, null, null,
             "21-15-9",
@@ -492,7 +526,7 @@ class WodServiceTest {
             null,
             ScoreType.TIME,
             null, null,
-            true,
+            false,
             false,
             null, null, null, null, null, null, null, null, null, null, null,
             List.of(
@@ -579,7 +613,7 @@ class WodServiceTest {
             null,
             ScoreType.TIME,
             null, null,
-            true,
+            false,
             false,
             null, null, null, null, null, null, null, null, null, null, null,
             List.of(
@@ -615,7 +649,7 @@ class WodServiceTest {
             null,
             ScoreType.TIME,
             null, null,
-            true,
+            false,
             false,
             null, null, null, null, null, null, null, null, null, null, null,
             List.of()); // Liste vide !
@@ -668,6 +702,7 @@ class WodServiceTest {
   @DisplayName("createWod: a competition WOD needs a gym and cannot be public (400)")
   void testCreateWod_CompetitionRules() {
     when(securityService.getCurrentUserId()).thenReturn(100L);
+    when(securityService.isCurrentUserAdmin()).thenReturn(true);
 
     wod.setCompetition(true);
     wod.setPublic(false);

@@ -65,6 +65,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -588,6 +589,9 @@ public class WodService {
     wod.setSourceWodId(sourceWodId);
     wod.setStandalone(standalone);
     if (placed) {
+      if (wod.isPublic()) {
+        checkPublisher();
+      }
       assignCatalogCode(wod);
       checkCompetition(wod);
     }
@@ -757,6 +761,17 @@ public class WodService {
   }
 
   /**
+   * A public WOD is part of the verified catalog: only a platform admin publishes or unpublishes.
+   *
+   * @throws AccessDeniedException if the current user is not an admin (403).
+   */
+  private void checkPublisher() {
+    if (!securityService.isCurrentUserAdmin()) {
+      throw new AccessDeniedException("error.wod.publication.admin");
+    }
+  }
+
+  /**
    * Gives a catalog WOD its stable code, once: a public WOD without gym that a platform admin
    * creates or publishes as its author (D191). An admin editing someone else's public WOD never
    * turns it into a catalog WOD. The code never changes afterwards; any other WOD has none.
@@ -787,6 +802,9 @@ public class WodService {
             .orElseThrow(() -> new ResourceNotFoundException("error.wod.not.found", id));
 
     // 3. Update Scalar Fields (the family stays the admin's: catalog WODs, D200)
+    if (request.isPublic() != existingWod.isPublic()) {
+      checkPublisher();
+    }
     WodCategory category = existingWod.getCategory();
     wodMapper.updateEntity(request, existingWod);
     if (!securityService.isCurrentUserAdmin()) {
@@ -860,7 +878,7 @@ public class WodService {
 
     return new WodReferenceData(
         wodTypes, structures, categories, scoreTypes, unitGroups, UnitEquivalence.sizes(),
-        FormatProfiles.all());
+        FormatProfiles.all(), securityService.isCurrentUserAdmin());
   }
 
   /**

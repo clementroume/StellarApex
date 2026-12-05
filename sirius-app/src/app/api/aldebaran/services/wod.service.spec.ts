@@ -50,7 +50,8 @@ describe('WodService', () => {
     unitGroups: {
       'WEIGHT': ['KG', 'LBS'],
       'DISTANCE': ['METERS', 'KILOMETERS']
-    }
+    },
+    canPublish: false
   };
 
   beforeEach(() => {

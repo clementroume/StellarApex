@@ -120,6 +120,21 @@ class WodCapabilityServiceTest {
   }
 
   @Test
+  @DisplayName("canPublish: platform admin only, whatever the gym rights")
+  void canPublish_AdminOnly() {
+    when(scoreRepository.existsByWodId(10L)).thenReturn(false);
+    AldebaranUserPrincipal admin =
+        AldebaranUserPrincipal.builder().id(1L).platformRole("ADMIN").memberships(Map.of()).build();
+
+    assertTrue(capabilityService.withCapabilities(gymWod(101L), admin).capabilities().canPublish());
+    assertFalse(
+        capabilityService
+            .withCapabilities(gymWod(101L), member("OWNER", List.of("WOD_WRITE")))
+            .capabilities()
+            .canPublish());
+  }
+
+  @Test
   @DisplayName("canJudge: SCORE_VERIFY in the gym of a competition WOD only")
   void canJudge_CompetitionStaffOnly() {
     when(scoreRepository.existsByWodId(10L)).thenReturn(false);

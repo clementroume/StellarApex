@@ -13,16 +13,12 @@ package apex.stellar.aldebaran.dto;
  *     score on the WOD followed, required before their own score here; null when it follows none.
  * @param followingWodId A WOD the user can read that follows this one (18.2a for 18.2), offered
  *     right after the score is saved; null when none.
+ * @param canPublish Whether the user may make the WOD public or private again (platform admin).
  */
 public record WodCapabilities(
     boolean canModify,
     boolean locked,
     boolean canJudge,
     Boolean followedScored,
-    Long followingWodId) {
-
-  /** Capabilities of a WOD outside any link. */
-  public WodCapabilities(boolean canModify, boolean locked, boolean canJudge) {
-    this(canModify, locked, canJudge, null, null);
-  }
-}
+    Long followingWodId,
+    boolean canPublish) {}

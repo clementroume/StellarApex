@@ -17,4 +17,6 @@ public record WodReferenceData(
     // --- Real sizes of the weighted implements (D155) ---
     ImplementSizes implementSizes,
     // --- What makes sense in each format, keyed FOR_TIME:ROUNDS (lot E, phase 5 bis) ---
-    Map<String, FormatProfile> formatProfiles) {}
+    Map<String, FormatProfile> formatProfiles,
+    // --- Whether the current user may make a new WOD public (admin only) ---
+    boolean canPublish) {}

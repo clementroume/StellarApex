@@ -37,6 +37,7 @@ public class WodCapabilityService {
     boolean canModify = wod.standalone() && wodSecurity.canModify(wod, principal);
     boolean locked = scoreRepository.existsByWodId(wod.id());
     boolean canJudge = wodSecurity.canJudge(wod, principal);
+    boolean canPublish = wod.standalone() && wodSecurity.canPublish(principal);
     // Linked WODs (18.2 then 18.2a): the score of the first one comes before, its link after saving
     Long followed = wod.rules() == null ? null : wod.rules().followsWodId();
     Boolean followedScored =
@@ -47,6 +48,7 @@ public class WodCapabilityService {
             .findFirst()
             .orElse(null);
     return wod.withCapabilities(
-        new WodCapabilities(canModify, locked, canJudge, followedScored, following));
+        new WodCapabilities(
+            canModify, locked, canJudge, followedScored, following, canPublish));
   }
 }

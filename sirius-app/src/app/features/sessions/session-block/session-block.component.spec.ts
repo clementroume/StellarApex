@@ -49,7 +49,7 @@ describe('SessionBlockComponent', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
-    wodService.getWod.mockReturnValue(of(wod({capabilities: {canModify: false, locked: false, canJudge: false}})));
+    wodService.getWod.mockReturnValue(of(wod({capabilities: {canModify: false, locked: false, canJudge: false, canPublish: false}})));
     await TestBed.configureTestingModule({
       imports: [SessionBlockComponent],
       providers: [provideRouter([]), provideTranslateService(), provideIcons(APP_ICONS),
@@ -112,7 +112,7 @@ describe('SessionBlockComponent', () => {
   });
 
   it('should show the judge the submitted scores to verify', () => {
-    wodService.getWod.mockReturnValue(of(wod({competition: true, capabilities: {canModify: false, locked: false, canJudge: true}})));
+    wodService.getWod.mockReturnValue(of(wod({competition: true, capabilities: {canModify: false, locked: false, canJudge: true, canPublish: false}})));
     scoreService.getVerificationQueue.mockReturnValue(of([{
       id: 50, userId: 8, date: '2026-11-03', scaling: 'RX', timeCapped: false, personalRecord: false, maxWeight: 100,
       weightUnit: 'KG', loggedAt: '', wodSummary: {} as any, capabilities: {canModify: true, canVerify: true}

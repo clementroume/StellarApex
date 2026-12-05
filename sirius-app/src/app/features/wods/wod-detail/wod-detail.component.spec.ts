@@ -42,7 +42,7 @@ describe('WodDetailComponent', () => {
     isPublic: false, competition: false,
     timeCapSeconds: 600,
     modalities: ['WEIGHTLIFTING'],
-    capabilities: {canModify: true, locked: false, canJudge: false},
+    capabilities: {canModify: true, locked: false, canJudge: false, canPublish: false},
     movements: [
       {id: 12, movement: movement(2, 'Pull-up'), orderIndex: 2, repsScheme: '21-15-9'},
       {id: 11, movement: movement(1, 'Thruster'), orderIndex: 1, repsScheme: '21-15-9', weight: 43, weightUnit: 'KG'}
@@ -173,13 +173,13 @@ describe('WodDetailComponent', () => {
     });
 
     it('should hide the actions when Aldebaran refuses modification', () => {
-      init(buildWod({capabilities: {canModify: false, locked: false, canJudge: false}}));
+      init(buildWod({capabilities: {canModify: false, locked: false, canJudge: false, canPublish: false}}));
       expect(component.canModify()).toBe(false);
       expect(fixture.nativeElement.querySelector('app-detail-admin-actions')).toBeNull();
     });
 
     it('should hide the actions and show a badge when the WOD is locked', () => {
-      init(buildWod({capabilities: {canModify: true, locked: true, canJudge: false}}));
+      init(buildWod({capabilities: {canModify: true, locked: true, canJudge: false, canPublish: false}}));
       expect(component.canModify()).toBe(false);
       expect(component.isLocked()).toBe(true);
       expect(fixture.nativeElement.textContent).toContain('WOD.MESSAGES.LOCKED_BADGE');
@@ -301,7 +301,7 @@ describe('WodDetailComponent', () => {
 
     it('should refresh the WOD (lock state) after a score change', () => {
       init();
-      mockWodService.getWod.mockReturnValue(of(buildWod({capabilities: {canModify: true, locked: true, canJudge: false}})));
+      mockWodService.getWod.mockReturnValue(of(buildWod({capabilities: {canModify: true, locked: true, canJudge: false, canPublish: false}})));
 
       store().changed$.next();
       fixture.detectChanges();

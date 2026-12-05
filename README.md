@@ -242,7 +242,8 @@ Rules are enforced by the backends; Sirius only adapts its UI to what they retur
   them, an `ATHLETE` holds none.
 - **Several gyms**: a user can belong to several gyms (e.g. a physical box and a virtual programming).
   Rights are evaluated on the gym of each resource.
-- **WODs**: readable when public, from one of the user's gyms, or authored by the user. Gym WODs are
+- **WODs**: readable when public, from one of the user's gyms, or authored by the user. Only a platform
+  admin makes a WOD public (verified catalog). Gym WODs are
   written with `WOD_WRITE` on that gym; personal WODs only by their author. A WOD with logged scores
   is locked. The API returns `capabilities` (`canModify`, `locked`) for each WOD.
 - **Scores**: athletes log and manage their own scores on the WODs they can read, in one of their
