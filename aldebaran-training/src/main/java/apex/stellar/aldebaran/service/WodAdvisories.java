@@ -73,7 +73,9 @@ public final class WodAdvisories {
       if (metcon && movement != null && holdsLoad(movement, line) && !loaded(line)) {
         advisories.add(new WodAdvisory(LINE_NO_LOAD, number));
       }
-      if (line.getPercentOfRm() != null && movement != null && !movement.isLoadable()) {
+      if (line.getPercentOfRm() != null
+          && movement != null
+          && !(movement.isLoadable() && holdsLoad(movement, line))) {
         advisories.add(new WodAdvisory(PERCENT_NO_RECORD, number));
       }
       if (sameAsRx(line)) {

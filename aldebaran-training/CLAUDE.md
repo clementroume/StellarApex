@@ -145,7 +145,7 @@ anywhere else.
   `canBeCapped` / `windows`, `ScoreRequest.windowReps`), `WodCapabilities.followedScored` / `followingWodId` (18.2a),
   usual names carry `quantities` / `loadable` (a cached DTO: clear the Redis usual-names cache after changing it).
   Phase 8: the preview answers `{wod, advisories}` (`WodAdvisories`, pure: points to check, never blocking), multi-line
-  For Load sets are never `WEIGHT` (`FormatProfiles`, V22), team splits follow the team mode (`WodModelRules.splitFits`),
+  For Load sets are never `WEIGHT` (`FormatProfiles`, V22, PRs V23), team splits follow the team mode (`WodModelRules.splitFits`),
   calories / distance scores need a line counting them and the Scaled format follows the profile (`FormatProfiles`).
   Reference data sends `equipmentSlots` / `techniqueLoads` / `techniqueLoadLimits` / `techniqueExcludedEquipment` /
   `obstacleCategories` / `heightConditions` to Sirius. A catalog removal (V migration) is followed at

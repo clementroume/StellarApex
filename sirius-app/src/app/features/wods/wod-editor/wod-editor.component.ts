@@ -235,6 +235,9 @@ export class WodEditorComponent implements OnInit {
   private readonly profiles = signal<Record<string, FormatProfile> | null>(null);
   /** The title still follows the format and the movements until the writer types one (an empty field). */
   private pendingAutoTitle: string | null = null;
+  /** The score type the coach picked and the lines do not take yet (calories before the Row line): restored then. */
+  private wantedScore: string | null = null;
+  private forcingScore = false;
   /** Per line: true when the weekly balance cannot read its text (D121, warning only). */
   private readonly unreadable = signal<boolean[]>([]);
   /** WOD rules the editor does not show, kept as they were. */
@@ -516,7 +519,22 @@ export class WodEditorComponent implements OnInit {
       if (!this.profile()) return;
       const choices = this.scoreChoices();
       const score = this.form.controls.scoreType;
-      if (!choices.includes(score.value)) untracked(() => score.setValue(choices[0]));
+      const wanted = this.wantedScore;
+      untracked(() => {
+        this.forcingScore = true;
+        if (wanted != null && wanted !== score.value && choices.includes(wanted)) {
+          score.setValue(wanted);
+          this.wantedScore = null;
+        } else if (!choices.includes(score.value)) {
+          this.wantedScore = score.value;
+          score.setValue(choices[0]);
+        }
+        this.forcingScore = false;
+      });
+    });
+    // A score type the coach picks (or the format sets) is no longer waiting for its lines
+    this.form.controls.scoreType.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (!this.forcingScore) this.wantedScore = null;
     });
     // A saved title that is the generated one stays generated: it follows the format and movements again
     effect(() => {
@@ -1009,11 +1027,15 @@ export class WodEditorComponent implements OnInit {
     return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   }
 
-  /** A line's duration typed as m:ss, or as seconds when a plain number (audit 2.7); unreadable: cleared. */
-  setDuration(index: number, text: string): void {
+  /**
+   * A line's duration typed as m:ss, or as seconds when a plain number (audit 2.7); unreadable: cleared, and the
+   * field rewritten (an unchanged null value would not refresh it).
+   */
+  setDuration(index: number, text: string, input?: HTMLInputElement): void {
     const control = this.form.controls.rows.at(index).controls.durationSeconds;
     const m = /^\s*(?:(\d+)\s*:\s*([0-5]?\d)|(\d+))\s*$/.exec(text);
     control.setValue(!m ? null : m[3] != null ? Number(m[3]) : Number(m[1]) * 60 + Number(m[2]));
+    if (input) input.value = this.clock(control.value);
   }
 
   /** Equipment or techniques the row's movement allows, once loaded. */

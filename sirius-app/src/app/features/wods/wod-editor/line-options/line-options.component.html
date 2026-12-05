@@ -8,9 +8,9 @@
       <div class="flex items-center gap-1">
         <input type="number" min="0" inputmode="decimal" formControlName="repDistance" hlmInput class="h-10 w-24"
                [attr.aria-label]="'WOD.EDITOR.LINE.REP_DISTANCE' | translate"/>
-        <select appNativeSelect class="rep-distance-unit h-10 w-20" [value]="repDistanceUnit()"
+        <select appNativeSelect class="rep-distance-unit h-10 w-20"
                 (change)="setRepDistanceUnit($any($event.target).value)" [attr.aria-label]="'WOD.UNIT_TYPES.DISTANCE' | translate">
-          @for (u of repDistanceUnits; track u) { <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option> }
+          @for (u of repDistanceUnits; track u) { <option [value]="u" [selected]="u === repDistanceUnit()">{{ 'WOD.UNITS.' + u | translate }}</option> }
         </select>
       </div>
     </div>

@@ -369,7 +369,7 @@
                 <label class="flex flex-col gap-1">
                   <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.TIME_MMSS' | translate }}</span>
                   <input type="text" inputmode="numeric" maxlength="6" hlmInput class="duration-input h-10 w-24" placeholder="1:00"
-                         [value]="clock(row.controls.durationSeconds.value)" (change)="setDuration(i, $any($event.target).value)"/>
+                         [value]="clock(row.controls.durationSeconds.value)" (change)="setDuration(i, $any($event.target).value, $any($event.target))"/>
                 </label>
               }
             }
@@ -436,9 +436,9 @@
                   <input type="number" min="0" inputmode="decimal" hlmInput class="shuttle-length h-10 w-20" placeholder="25"
                          [attr.aria-label]="'WOD.QUICK.SHUTTLE_LENGTH' | translate" [value]="row.controls.kept.value.length ?? ''"
                          (change)="setShuttleLength(i, $any($event.target).value)"/>
-                  <select appNativeSelect class="shuttle-unit h-10 w-20" [value]="row.controls.kept.value.lengthUnit ?? 'METERS'"
+                  <select appNativeSelect class="shuttle-unit h-10 w-20"
                           (change)="setShuttleUnit(i, $any($event.target).value)" [attr.aria-label]="'WOD.UNIT_TYPES.DISTANCE' | translate">
-                    @for (u of shuttleUnits; track u) { <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option> }
+                    @for (u of shuttleUnits; track u) { <option [value]="u" [selected]="u === (row.controls.kept.value.lengthUnit ?? 'METERS')">{{ 'WOD.UNITS.' + u | translate }}</option> }
                   </select>
                 </div>
               </div>

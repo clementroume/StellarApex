@@ -678,6 +678,50 @@ describe('WodEditorComponent', () => {
     expect(component.buildRequest().scoreType).toBe('LOAD');
   });
 
+  it('should give back a calories score once a line counts calories (review)', () => {
+    init();
+    (component as any).profiles.set({'FOR_TIME:CHIPPER': {...PROFILES['FOR_TIME:CHIPPER'], scoreTypes: ['TIME', 'CALORIES']}});
+    component.setCategory('FOR_TIME');
+    component.setStructure('CHIPPER');
+    fixture.detectChanges();
+    component.form.controls.scoreType.setValue('CALORIES');
+    pick(0, 2);
+    fixture.detectChanges();
+    expect(component.form.controls.scoreType.value).toBe('TIME');
+
+    component.addRow();
+    pick(1, 4);
+    fixture.detectChanges();
+    expect(component.form.controls.scoreType.value).toBe('CALORIES');
+  });
+
+  it('should drop a waiting score type the coach replaced (review)', () => {
+    init();
+    (component as any).profiles.set({'FOR_TIME:CHIPPER': {...PROFILES['FOR_TIME:CHIPPER'], scoreTypes: ['TIME', 'REPS', 'CALORIES']}});
+    component.setCategory('FOR_TIME');
+    component.setStructure('CHIPPER');
+    component.form.controls.scoreType.setValue('CALORIES');
+    pick(0, 2);
+    fixture.detectChanges();
+    component.form.controls.scoreType.setValue('REPS');
+    component.addRow();
+    pick(1, 4);
+    fixture.detectChanges();
+    expect(component.form.controls.scoreType.value).toBe('REPS');
+  });
+
+  it('should rewrite an unreadable duration as empty (review)', () => {
+    init();
+    pick(0, 2);
+    const input = document.createElement('input');
+    input.value = '2min';
+    component.setDuration(0, input.value, input);
+    expect(input.value).toBe('');
+    input.value = '90';
+    component.setDuration(0, input.value, input);
+    expect(input.value).toBe('1:30');
+  });
+
   it('should write a line distance in its unit, a duration as m:ss and a % of an N RM (2.5-2.7)', () => {
     init();
     pick(0, 6);

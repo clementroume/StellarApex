@@ -10,6 +10,7 @@ import apex.stellar.aldebaran.model.entities.WodScaledLine;
 import apex.stellar.aldebaran.model.enums.Category;
 import apex.stellar.aldebaran.model.enums.Equipment;
 import apex.stellar.aldebaran.model.enums.PerformedBy;
+import apex.stellar.aldebaran.model.enums.Technique;
 import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
 import apex.stellar.aldebaran.model.entities.Wod.WodStructure;
 import apex.stellar.aldebaran.model.entities.Wod.WodType;
@@ -79,6 +80,22 @@ class WodAdvisoriesTest {
     pullUp.setPercentOfRm(80.0);
     assertThat(codes(wod(WodType.FOR_LOAD, WodStructure.SETS, pullUp)))
         .containsExactly(WodAdvisories.PERCENT_NO_RECORD);
+    // A movement that may be weighted: the line decides (review)
+    Movement weightable =
+        Movement.builder()
+            .id(3L)
+            .name("Strict Pull-up")
+            .category(Category.PULLING)
+            .techniques(new HashSet<>(Set.of(Technique.WEIGHTED)))
+            .build();
+    WodMovement plain = line(weightable, "5");
+    plain.setPercentOfRm(80.0);
+    assertThat(codes(wod(WodType.FOR_LOAD, WodStructure.SETS, plain)))
+        .containsExactly(WodAdvisories.PERCENT_NO_RECORD);
+    WodMovement weighted = line(weightable, "5");
+    weighted.setPercentOfRm(80.0);
+    weighted.setTechniques(new HashSet<>(Set.of("WEIGHTED")));
+    assertThat(codes(wod(WodType.FOR_LOAD, WodStructure.SETS, weighted))).isEmpty();
   }
 
   @Test
