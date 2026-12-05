@@ -67,8 +67,12 @@ export class WodFormComponent implements OnInit {
     const gymId = this.originalWod()?.gymId;
     return this.accessService.memberships().find(m => m.gymId === gymId)?.gymName ?? null;
   });
-  /** Competitions exist in physical boxes only: never in a personal WOD nor a program. */
+  /**
+   * Competitions exist in physical boxes only: never in a personal WOD nor a program. A public WOD cannot become one
+   * without the right to unpublish it.
+   */
   readonly canBeCompetition = computed(() => {
+    if (this.originalWod()?.isPublic && !this.canPublish()) return false;
     const v = {...this.publication.getRawValue(), ...this.publicationValue()};
     if (v.visibility !== 'GYM') return false;
     const gymId = this.originalWod()?.gymId ?? v.gymId;

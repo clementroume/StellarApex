@@ -152,6 +152,13 @@ describe('WodFormComponent', () => {
       expect(component.withPublication(request).isPublic).toBe(true);
     });
 
+    it('should not offer competition on a public WOD the user cannot unpublish', async () => {
+      wodService.getWod.mockReturnValue(of({...existingWod, isPublic: true}));
+      await setup('8');
+      expect(component.canBeCompetition()).toBe(false);
+      expect(component.withPublication(request)).toMatchObject({isPublic: true, competition: false});
+    });
+
     it('should explain that a WOD with scores is locked (409)', async () => {
       await setup('8');
       wodService.updateWod.mockReturnValue(throwError(() => ({status: 409, error: {detail: 'Locked'}})));

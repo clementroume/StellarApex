@@ -772,6 +772,31 @@ public class WodService {
   }
 
   /**
+   * A public WOD stays public while others rely on it: a session of another box or user uses it, or
+   * a WOD follows it from outside its owner (or is public itself, {@link #checkFollows}).
+   *
+   * @param wod The public WOD about to be made private.
+   * @throws DataConflictException if it is used (409).
+   */
+  private void checkUnpublishable(Wod wod) {
+    boolean used =
+        sessionBlockRepository.findSessionsUsingWod(wod.getId()).stream()
+                .anyMatch(s -> !sameOwner(wod, s.getGymId(), s.getAuthorId()))
+            || wodRepository.findAllById(wodRepository.findIdsFollowing(wod.getId())).stream()
+                .anyMatch(f -> f.isPublic() || !sameOwner(wod, f.getGymId(), f.getAuthorId()));
+    if (used) {
+      throw new DataConflictException("error.wod.publication.used");
+    }
+  }
+
+  /** The same box, or for a personal WOD a personal resource of the same author. */
+  private static boolean sameOwner(Wod wod, Long gymId, Long authorId) {
+    return wod.getGymId() != null
+        ? wod.getGymId().equals(gymId)
+        : gymId == null && Objects.equals(wod.getAuthorId(), authorId);
+  }
+
+  /**
    * Gives a catalog WOD its stable code, once: a public WOD without gym that a platform admin
    * creates or publishes as its author (D191). An admin editing someone else's public WOD never
    * turns it into a catalog WOD. The code never changes afterwards; any other WOD has none.
@@ -804,6 +829,9 @@ public class WodService {
     // 3. Update Scalar Fields (the family stays the admin's: catalog WODs, D200)
     if (request.isPublic() != existingWod.isPublic()) {
       checkPublisher();
+      if (existingWod.isPublic()) {
+        checkUnpublishable(existingWod);
+      }
     }
     WodCategory category = existingWod.getCategory();
     wodMapper.updateEntity(request, existingWod);

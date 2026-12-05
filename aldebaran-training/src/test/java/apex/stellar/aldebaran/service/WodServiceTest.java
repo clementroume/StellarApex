@@ -14,6 +14,7 @@ import apex.stellar.aldebaran.dto.WodMovementResponse;
 import apex.stellar.aldebaran.dto.WodRequest;
 import apex.stellar.aldebaran.dto.WodResponse;
 import apex.stellar.aldebaran.dto.WodSummaryResponse;
+import apex.stellar.aldebaran.exception.DataConflictException;
 import apex.stellar.aldebaran.exception.InvalidWodException;
 import apex.stellar.aldebaran.exception.InvalidWodMovementException;
 import apex.stellar.aldebaran.exception.ResourceNotFoundException;
@@ -139,6 +140,24 @@ class WodServiceTest {
         assertThrows(AccessDeniedException.class, () -> wodService.updateWod(1L, wodRequest));
 
     assertEquals("error.wod.publication.admin", denied.getMessage());
+    verify(wodRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("updateWod: a public WOD followed by another box's WOD cannot be made private")
+  void testUpdateWod_unpublishUsed() {
+    wod.setPublic(true);
+    wod.setGymId(10L);
+    when(wodRepository.findByIdWithMovements(1L)).thenReturn(Optional.of(wod));
+    when(securityService.isCurrentUserAdmin()).thenReturn(true);
+    when(wodRepository.findIdsFollowing(1L)).thenReturn(List.of(2L));
+    when(wodRepository.findAllById(List.of(2L)))
+        .thenReturn(List.of(Wod.builder().id(2L).gymId(11L).build()));
+
+    DataConflictException used =
+        assertThrows(DataConflictException.class, () -> wodService.updateWod(1L, wodRequest));
+
+    assertEquals("error.wod.publication.used", used.getMessageKey());
     verify(wodRepository, never()).save(any());
   }
 

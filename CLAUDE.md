@@ -81,7 +81,8 @@ and a virtual programming); there is no "active gym" in requests.
 - WOD with logged scores is locked (409 on update/delete). Ownership (`gymId`, `authorId`) is ignored
   on update (`WodMapper.updateEntity`).
 - Publication: a public WOD is the verified catalog, so only a platform admin sets `isPublic = true` on creation or
-  changes it on update (`WodService.checkPublisher`, 403, preview aside); copies and session WODs are never public.
+  changes it on update (`WodService.checkPublisher`, 403, preview aside); copies and session WODs are never public. Unpublishing is
+  refused (409) while a session or a follower WOD outside its owner relies on it.
   Sirius offers the switch on `capabilities.canPublish` (new WOD: `WodReferenceData.canPublish`).
 - Score entry (lot S, D140-D155): level RX (no change, 400 otherwise) or SCALED with `score_lines` (lines done otherwise:
   variant, reps, real load); `scaledOfficial` (follows the WOD's official Scaled version `wod_scaled_lines`, the only

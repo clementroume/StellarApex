@@ -245,7 +245,7 @@ Rules are enforced by the backends; Sirius only adapts its UI to what they retur
 - **WODs**: readable when public, from one of the user's gyms, or authored by the user. Only a platform
   admin makes a WOD public (verified catalog). Gym WODs are
   written with `WOD_WRITE` on that gym; personal WODs only by their author. A WOD with logged scores
-  is locked. The API returns `capabilities` (`canModify`, `locked`) for each WOD.
+  is locked. The API returns `capabilities` (`canModify`, `locked`, `canPublish`) for each WOD.
 - **Scores**: athletes log and manage their own scores on the WODs they can read, in one of their
   gyms; `SCORE_VERIFY` on that gym lets staff correct or delete their athletes' scores.
   A score is RX (as prescribed) or Scaled, detailed line by line (movement done, reps, real load);

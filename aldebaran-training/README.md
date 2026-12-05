@@ -95,7 +95,9 @@ of them:
   change on update.
 * **WOD publication**: a public WOD is the verified catalog: only a platform admin creates one
   (`isPublic = true`) or changes `isPublic` on update, in either direction (403
-  `error.wod.publication.admin`). Copies and session WODs are always private. `capabilities.canPublish`
+  `error.wod.publication.admin`). Copies and session WODs are always private. Unpublishing is refused
+  (409 `error.wod.publication.used`) while a session of another box or user uses the WOD, or a WOD follows
+  it from outside its owner (or is public itself). `capabilities.canPublish`
   (and `canPublish` in `GET /reference-data`, for a new WOD) tells the client.
 * **Scores**: athletes log scores for themselves on the WODs they can read and manage their own.
   Each score records the gym where it was performed (`gymId`): the WOD's gym for a gym WOD, else one
