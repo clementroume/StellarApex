@@ -23,21 +23,21 @@
   <div class="flex flex-wrap justify-center gap-3 text-xs text-muted-foreground">
     <span class="flex items-center gap-1"><i class="inline-block size-2.5 rounded-sm bg-primary"></i>{{ 'PROGRAMMING.RADAR.FULL_WEEK' | translate }}</span>
     @if (compare()) {
-      <span class="flex items-center gap-1"><i class="inline-block size-2.5 rounded-sm bg-secondary"></i>{{ 'PROGRAMMING.RADAR.PROFILE' | translate }}</span>
+      <span class="flex items-center gap-1"><i class="inline-block size-2.5 rounded-[3px] bg-secondary"></i>{{ 'PROGRAMMING.RADAR.PROFILE' | translate }}</span>
     }
   </div>
   <div class="flex flex-wrap justify-center gap-1.5" role="group" [attr.aria-label]="'PROGRAMMING.RADAR.DETAILS' | translate">
     @for (axis of spokes(); track axis.axis) {
-      <button type="button" class="rounded-full border px-2.5 py-1 text-xs aria-pressed:border-primary aria-pressed:bg-primary/15"
-              [class.text-secondary]="axis.alert" [attr.aria-pressed]="selected() === axis.axis" (click)="toggle(axis.axis)">
+      <button type="button" hlmBtn variant="chip" size="xs" class="h-7 px-2.5"
+              [class.text-warning]="axis.alert" [attr.aria-pressed]="selected() === axis.axis" (click)="toggle(axis.axis)">
         {{ 'MOVEMENT.PATTERNS.AXES.' + axis.axis | translate }}
       </button>
     }
   </div>
   @if (panel(); as p) {
-    <div class="flex flex-col gap-1.5 border-t pt-2 text-xs" data-slot="radar-panel">
+    <div class="flex flex-col gap-1.5 border-t border-foreground/10 pt-2 text-xs" data-slot="radar-panel">
       <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <span class="text-sm font-semibold">{{ 'MOVEMENT.PATTERNS.AXES.' + p.axis | translate }}</span>
+        <span class="text-sm font-bold">{{ 'MOVEMENT.PATTERNS.AXES.' + p.axis | translate }}</span>
         <span class="text-muted-foreground">
           {{ 'PROGRAMMING.RADAR.FULL_WEEK' | translate }} {{ p.fullText }}
           @if (compare()) { · {{ 'PROGRAMMING.RADAR.PROFILE' | translate }} {{ p.text }} }
@@ -49,13 +49,13 @@
       @for (row of p.rows; track row.pattern) {
         <div class="grid items-center gap-2" style="grid-template-columns: 6.5rem 1fr 3.25rem">
           <span>{{ 'MOVEMENT.PATTERNS.' + row.pattern | translate }}</span>
-          <div class="relative h-3.5 overflow-hidden rounded bg-muted">
+          <div class="relative h-3.5 overflow-hidden rounded-md bg-track">
             <span class="absolute left-0 top-0 h-1.5 bg-primary" [style.width.%]="row.fullWidth"></span>
             @if (compare()) {
               <span class="absolute bottom-0 left-0 h-1.5 bg-secondary" [style.width.%]="row.width"></span>
             }
           </div>
-          <span class="text-right tabular-nums leading-tight">{{ row.fullText }}@if (compare()) {<br><span class="text-secondary">{{ row.text }}</span>}</span>
+          <span class="text-right tabular-nums leading-tight">{{ row.fullText }}@if (compare()) {<br><span class="text-muted-foreground">{{ row.text }}</span>}</span>
         </div>
       } @empty {
         <p class="text-muted-foreground">{{ 'PROGRAMMING.RADAR.EXAMPLES.' + p.axis | translate }}</p>

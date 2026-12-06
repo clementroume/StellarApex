@@ -104,7 +104,7 @@ describe('ProgrammingBalanceComponent', () => {
     await setup(() => of(balanceOf()));
     // Sizes 3 and 4 are listed; 5 comes with no profile (the backend decides, the page explains)
     expect(el('[data-slot="sizes-note"]')!.textContent).toContain('PROGRAMMING.PROFILES.SIZES_NOTE');
-    expect(all('[data-slot="regions"] .rounded-full.bg-muted')).toHaveLength(2);
+    expect(all('[data-slot="regions"] .rounded-full.bg-track')).toHaveLength(2);
     expect(el('[data-slot="partial"]')).toBeNull();
   });
 

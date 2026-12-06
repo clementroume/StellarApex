@@ -1,28 +1,28 @@
 <app-page [title]="'PROGRAMMING.ORDER.TITLE' | translate" [subtitle]="'PROGRAMMING.ORDER.INTRO' | translate">
   <div class="flex flex-col gap-4">
-    <a class="self-start text-sm text-primary" routerLink="/box/programming" [queryParams]="backParams()">‹ {{ 'PROGRAMMING.ORDER.BACK' | translate }}</a>
+    <a class="self-start text-sm font-semibold text-primary hover:underline" routerLink="/box/programming" [queryParams]="backParams()">‹ {{ 'PROGRAMMING.ORDER.BACK' | translate }}</a>
     <app-staff-gym-picker [candidates]="gym.candidates()" [value]="gym.gymId()" (valueChange)="gym.select($event)"/>
 
     <!-- What may move, the strength-day option -->
-    <section class="flex flex-col gap-3 rounded-xl border bg-card p-4" [attr.aria-label]="'PROGRAMMING.ORDER.SETTINGS' | translate">
+    <section class="flex flex-col gap-3 rounded-3xl bg-card shadow-card p-4" [attr.aria-label]="'PROGRAMMING.ORDER.SETTINGS' | translate">
       <div class="flex flex-col gap-1.5">
-        <span class="text-sm font-medium" id="order-mode">{{ 'PROGRAMMING.ORDER.MODE' | translate }}</span>
-        <div class="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="order-mode">
+        <span class="text-sm font-bold" id="order-mode">{{ 'PROGRAMMING.ORDER.MODE' | translate }}</span>
+        <div class="choice-track grid sm:grid-cols-3" role="radiogroup" aria-labelledby="order-mode">
           @for (m of modes; track m) {
-            <button type="button" role="radio" class="flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left aria-checked:border-primary aria-checked:bg-primary/10"
+            <button type="button" role="radio" hlmBtn variant="choice" class="h-auto flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left"
                     [attr.aria-checked]="mode() === m" (click)="mode.set(m)" [attr.data-mode]="m">
-              <span class="text-sm font-semibold">{{ 'PROGRAMMING.ORDER.MODES.' + m | translate }}</span>
-              <span class="text-xs text-muted-foreground">{{ 'PROGRAMMING.ORDER.MODES.' + m + '_DESC' | translate }}</span>
+              <span class="text-sm font-bold">{{ 'PROGRAMMING.ORDER.MODES.' + m | translate }}</span>
+              <span class="text-xs font-semibold text-muted-foreground">{{ 'PROGRAMMING.ORDER.MODES.' + m + '_DESC' | translate }}</span>
             </button>
           }
         </div>
       </div>
       @if (skillsMove()) {
         <div class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium" id="order-heavy">{{ 'PROGRAMMING.ORDER.HEAVY' | translate }}</span>
-          <div class="inline-flex self-start overflow-hidden rounded-md border" role="radiogroup" aria-labelledby="order-heavy">
+          <span class="text-sm font-bold" id="order-heavy">{{ 'PROGRAMMING.ORDER.HEAVY' | translate }}</span>
+          <div class="choice-track self-start" role="radiogroup" aria-labelledby="order-heavy">
             @for (h of heavyOptions; track h) {
-              <button type="button" role="radio" class="px-3 py-2 text-sm not-first:border-l aria-checked:bg-primary aria-checked:text-primary-content"
+              <button type="button" role="radio" hlmBtn variant="choice" size="sm"
                       [attr.aria-checked]="heavy() === h" (click)="heavy.set(h)">{{ 'PROGRAMMING.ORDER.HEAVY_' + h | translate }}</button>
             }
           </div>
@@ -43,9 +43,9 @@
     } @else if (proposal(); as p) {
       <div class="flex flex-col gap-4" [class.opacity-60]="isLoading()">
         <!-- Before / after on the whole cycle -->
-        <section class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4" data-slot="order-summary">
+        <section class="flex flex-wrap items-center justify-between gap-3 rounded-3xl bg-card shadow-card p-4" data-slot="order-summary">
           <div class="flex flex-col gap-0.5">
-            <span class="text-base font-semibold">
+            <span class="text-base font-bold">
               {{ 'PROGRAMMING.ORDER.SUMMARY' | translate: {before: p.before.profilesInAlert, after: p.after.profilesInAlert} }}
             </span>
             <span class="text-xs text-muted-foreground">
@@ -62,9 +62,9 @@
         </section>
 
         @for (w of weekViews(); track w.monday) {
-          <section class="flex flex-col gap-3 rounded-xl border bg-card p-4" [attr.aria-label]="w.title" data-slot="order-week">
+          <section class="flex flex-col gap-3 rounded-3xl bg-card shadow-card p-4" [attr.aria-label]="w.title" data-slot="order-week">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-base font-semibold">{{ w.title }}</h2>
+              <h2 class="text-lg font-bold">{{ w.title }}</h2>
               @if (w.changed) {
                 <label class="flex items-center gap-2 text-sm">
                   <input type="checkbox" [checked]="kept().includes(w.monday)" (change)="toggleKeep(w.monday)" data-slot="order-keep"/>
@@ -76,8 +76,8 @@
             </div>
             <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
               @for (d of w.days; track d.key) {
-                <div class="flex min-w-0 flex-col gap-1.5 rounded-lg border p-2" [class.bg-muted]="d.locked" data-slot="order-day">
-                  <div class="flex items-center justify-between gap-1 text-xs font-semibold">
+                <div class="flex min-w-0 flex-col gap-1.5 rounded-2xl p-2" [class]="d.locked ? 'bg-track' : 'bg-sunken'" data-slot="order-day">
+                  <div class="flex items-center justify-between gap-1 text-xs font-bold">
                     <span>{{ d.name }} <span class="font-normal text-muted-foreground">{{ d.date }}</span></span>
                     @if (d.locked) {
                       <ng-icon name="heroLockClosed" size="0.9rem" [attr.aria-label]="'PROGRAMMING.ORDER.LOCKED' | translate"/>
@@ -85,10 +85,10 @@
                   </div>
                   @for (c of [d.skill, d.wod]; track $index) {
                     @if (c) {
-                      <div class="flex items-start justify-between gap-1 rounded px-1.5 py-1 text-xs" [class.bg-secondary/15]="c.moved"
+                      <div class="flex items-start justify-between gap-1 rounded-lg px-1.5 py-1 text-xs" [class.bg-primary/10]="c.moved"
                            [attr.data-moved]="c.moved || null">
                         <span class="min-w-0 break-words">
-                          <span class="block text-[0.65rem] uppercase text-muted-foreground">
+                          <span class="block text-[0.65rem] font-bold uppercase tracking-wider text-muted-foreground">
                             {{ ($index === 0 ? 'PROGRAMMING.ORDER.SKILL' : 'PROGRAMMING.ORDER.WOD') | translate }}
                             @if (c.moved) { · {{ 'PROGRAMMING.ORDER.FROM' | translate: {day: c.from} }} }
                           </span>

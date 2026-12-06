@@ -2,6 +2,7 @@ import {ChangeDetectionStrategy, Component, computed, input, output} from '@angu
 import {TranslatePipe} from '@ngx-translate/core';
 import {AxisShare, DetailShare, PatternAxis} from '../../api/aldebaran/models/programming.model';
 import {AXES, detailsOf, percent, radarPoint, radarScale} from './programming.utils';
+import {HlmButton} from '@spartan-ng/helm/button';
 
 const CENTRE = 150;
 const RADIUS = 88;
@@ -14,7 +15,7 @@ const RADIUS = 88;
 @Component({
   selector: 'app-pattern-radar',
   standalone: true,
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, HlmButton],
   templateUrl: './pattern-radar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })

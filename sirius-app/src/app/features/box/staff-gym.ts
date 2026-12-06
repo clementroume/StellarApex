@@ -52,7 +52,7 @@ let nextId = 0;
   template: `
     @if (candidates().length > 1) {
       <label class="flex flex-col gap-1.5 md:w-72">
-        <span class="text-sm font-medium">{{ 'BOX.STAFF_GYM' | translate }}</span>
+        <span class="text-sm font-bold">{{ 'BOX.STAFF_GYM' | translate }}</span>
         <select appNativeSelect [id]="selectId" (change)="onChange($event)">
           @for (m of candidates(); track m.gymId) {
             <option [value]="m.gymId" [selected]="m.gymId === value()">
