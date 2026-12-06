@@ -1,10 +1,10 @@
 <div class="container mx-auto max-w-5xl pb-12 mt-8">
-  <div class="mb-6 flex items-center gap-4">
-    <a routerLink="/movements" hlmBtn variant="ghost" size="icon-lg" class="rounded-full"
+  <div class="mb-6 flex items-center gap-3">
+    <a routerLink="/movements" hlmBtn variant="outline" size="icon" class="shrink-0"
        [attr.aria-label]="'GLOBAL.BACK' | translate">
-      <ng-icon name="hugeCircleArrowLeft02" size="1.75em"></ng-icon>
+      <ng-icon name="heroChevronLeft" size="1.25rem" aria-hidden="true"></ng-icon>
     </a>
-    <h1 class="text-2xl font-bold">
+    <h1 class="text-[1.625rem] md:text-3xl font-extrabold tracking-tight leading-tight">
       {{ (isEditMode() ? 'MOVEMENT.TITLES.EDIT' : 'MOVEMENT.TITLES.ADD') | translate }}
     </h1>
   </div>
@@ -12,8 +12,7 @@
   <form [formGroup]="movementForm" (ngSubmit)="onSubmit()" class="flex flex-col gap-8">
     <div class="no-scrollbar flex gap-2 overflow-x-auto" role="group" [attr.aria-label]="'MOVEMENT.SECTIONS.NAV' | translate">
       @for (t of tabs; track t) {
-        <button type="button" hlmBtn variant="outline" size="sm"
-                class="shrink-0 rounded-full aria-pressed:border-secondary aria-pressed:bg-secondary/15 aria-pressed:text-secondary"
+        <button type="button" hlmBtn variant="chip" size="sm" class="shrink-0"
                 [attr.aria-pressed]="tab() === t" (click)="tab.set(t)">{{ 'MOVEMENT.TABS.' + t | translate }}</button>
       }
     </div>
@@ -23,12 +22,12 @@
         <h2 hlmCardTitle class="text-lg flex items-center gap-2 mb-4">{{ 'MOVEMENT.SECTIONS.BASIC' | translate }}</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
           <label class="flex flex-col gap-1.5 w-full md:col-span-2">
-            <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.NAME' | translate }} *</span>
+            <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.NAME' | translate }} *</span>
             <input type="text" formControlName="name" hlmInput class="h-11 md:h-10"
                    [placeholder]="'MOVEMENT.PLACEHOLDERS.NAME' | translate"/>
           </label>
           <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.ABBREVIATION' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.ABBREVIATION' | translate }}</span>
             <input type="text" formControlName="nameAbbreviation" hlmInput class="h-11 md:h-10"
                    [placeholder]="'MOVEMENT.PLACEHOLDERS.ABBREVIATION' | translate"/>
           </label>
@@ -36,7 +35,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
           <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.CATEGORY' | translate }} *</span>
+            <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.CATEGORY' | translate }} *</span>
             <select formControlName="category" appNativeSelect class="w-full">
               <option value="" disabled>{{ 'MOVEMENT.ACTIONS.SELECT_CATEGORY' | translate }}</option>
               @for (group of categoryGroups(); track group.modality) {
@@ -58,24 +57,24 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div class="flex flex-col gap-4">
             <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.DESC_FR' | translate }}</span>
+              <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.DESC_FR' | translate }}</span>
               <textarea formControlName="descriptionFr" hlmTextarea class="h-24"
                         [placeholder]="'MOVEMENT.PLACEHOLDERS.DESC_FR' | translate"></textarea>
             </label>
             <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.COACHING_CUES_FR' | translate }}</span>
+              <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.COACHING_CUES_FR' | translate }}</span>
               <textarea formControlName="coachingCuesFr" hlmTextarea class="h-20"
                         [placeholder]="'MOVEMENT.PLACEHOLDERS.COACHING_CUES_FR' | translate"></textarea>
             </label>
           </div>
           <div class="flex flex-col gap-4">
             <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.DESC_EN' | translate }}</span>
+              <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.DESC_EN' | translate }}</span>
               <textarea formControlName="descriptionEn" hlmTextarea class="h-24"
                         [placeholder]="'MOVEMENT.PLACEHOLDERS.DESC_EN' | translate"></textarea>
             </label>
             <label class="flex flex-col gap-1.5 w-full">
-              <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.COACHING_CUES_EN' | translate }}</span>
+              <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.COACHING_CUES_EN' | translate }}</span>
               <textarea formControlName="coachingCuesEn" hlmTextarea class="h-20"
                         [placeholder]="'MOVEMENT.PLACEHOLDERS.COACHING_CUES_EN' | translate"></textarea>
             </label>
@@ -89,12 +88,12 @@
         <h2 hlmCardTitle class="text-lg flex items-center gap-2 mb-4">{{ 'MOVEMENT.SECTIONS.MEDIA' | translate }}</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.IMAGE_URL' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.IMAGE_URL' | translate }}</span>
             <input type="url" formControlName="imageUrl" hlmInput class="h-11 md:h-10"
                    placeholder="https://..."/>
           </label>
           <label class="flex flex-col gap-1.5 w-full">
-            <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.VIDEO_URL' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.VIDEO_URL' | translate }}</span>
             <input type="url" formControlName="videoUrl" hlmInput class="h-11 md:h-10"
                    placeholder="https://..."/>
           </label>
@@ -117,7 +116,7 @@
                 <div class="flex flex-col gap-2 items-start">
                   @for (eq of group.items; track eq) {
                     <button type="button"
-                            hlmBadge variant="outline" class="cursor-pointer transition-colors text-left py-3 h-auto leading-tight w-full justify-start aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-content"
+                            hlmBadge class="cursor-pointer transition-colors text-left py-3 h-auto leading-tight w-full justify-start aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-content"
                             [attr.aria-pressed]="isItemSelected('equipment', eq)"
                             (click)="toggleSelection('equipment', eq)">
                       {{ 'MOVEMENT.EQUIPMENT.' + eq | translate }}
@@ -139,7 +138,7 @@
                 </h4>
                 <div class="flex flex-wrap gap-2">
                   @for (tech of group.items; track tech) {
-                    <button type="button" hlmBadge variant="outline" class="cursor-pointer transition-colors aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-secondary-content"
+                    <button type="button" hlmBadge class="cursor-pointer transition-colors aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-secondary-content"
                             [attr.aria-pressed]="isItemSelected('techniques', tech)"
                             (click)="toggleSelection('techniques', tech)">
                       {{ 'MOVEMENT.TECHNIQUES.' + tech | translate }}
@@ -172,7 +171,7 @@
 
             <div [formGroupName]="i" class="flex flex-col sm:flex-row gap-4 items-end bg-muted p-4 rounded-xl">
               <label class="flex flex-col gap-1.5 w-full sm:w-1/3">
-                <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.MUSCLE' | translate }}</span>
+                <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.MUSCLE' | translate }}</span>
                 <select formControlName="muscleId" appNativeSelect class="w-full">
                   <option [ngValue]="null" disabled>-</option>
                   @for (m of availableMuscles(); track m.id) {
@@ -184,7 +183,7 @@
               </label>
 
               <label class="flex flex-col gap-1.5 w-full sm:w-1/3">
-                <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.ROLE' | translate }}</span>
+                <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.ROLE' | translate }}</span>
                 <select formControlName="role" appNativeSelect class="w-full">
                   @for (r of muscleRoles(); track r) {
                     <option [value]="r">{{ 'MUSCLE.ROLES.' + r | translate }}</option>
@@ -205,7 +204,7 @@
       <div hlmCardContent class="flex flex-col gap-4 pt-6">
         <h2 hlmCardTitle class="text-lg">{{ 'MOVEMENT.SECTIONS.RULES' | translate }}</h2>
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.IMPLIED_EQUIPMENT' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.IMPLIED_EQUIPMENT' | translate }}</span>
           <select formControlName="impliedEquipment" appNativeSelect class="w-full">
             <option [ngValue]="null">—</option>
             @for (eq of movementForm.controls.equipment.value; track eq) {
@@ -218,7 +217,7 @@
           {{ 'MOVEMENT.FIELDS.IMPLIED_REQUIRES_POSITION' | translate }}
         </label>
         <div role="group" [attr.aria-label]="'MOVEMENT.FIELDS.REQUIRED_RULES' | translate">
-          <div class="mb-2 text-sm font-medium">{{ 'MOVEMENT.FIELDS.REQUIRED_RULES' | translate }}</div>
+          <div class="mb-2 text-sm font-bold">{{ 'MOVEMENT.FIELDS.REQUIRED_RULES' | translate }}</div>
           <div class="flex flex-wrap gap-2">
             @for (rule of requiredRuleValues; track rule) {
               <button type="button" hlmBtn variant="outline" size="xs" class="aria-pressed:border-secondary aria-pressed:bg-secondary/15"
@@ -229,17 +228,17 @@
           </div>
         </div>
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.DUMBBELL_BASES' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.DUMBBELL_BASES' | translate }}</span>
           <input type="text" formControlName="dumbbellBases" hlmInput class="h-11 md:h-10" placeholder="FRONT_RACK=2, OVERHEAD=1, =2"/>
         </label>
         <!-- Prescription sheet (lot E, 5 ter): what a WOD line of the movement may prescribe -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.QUANTITIES' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.QUANTITIES' | translate }}</span>
             <input type="text" formControlName="quantities" hlmInput class="h-11 md:h-10" placeholder="REPS TIME"/>
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">{{ 'MOVEMENT.FIELDS.HEIGHT_KIND' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'MOVEMENT.FIELDS.HEIGHT_KIND' | translate }}</span>
             <select formControlName="heightKind" appNativeSelect class="w-full">
               <option [ngValue]="null">—</option>
               <option ngValue="BOX">{{ 'MOVEMENT.HEIGHT_KINDS.BOX' | translate }}</option>
@@ -395,8 +394,8 @@
     }
 
     <div class="mt-8 flex justify-end gap-4">
-      <a routerLink="/movements" hlmBtn variant="ghost" size="lg">{{ 'GLOBAL.CANCEL' | translate }}</a>
-      <button type="submit" hlmBtn size="lg" [disabled]="movementForm.invalid || isLoading()">
+      <a routerLink="/movements" hlmBtn variant="ghost">{{ 'GLOBAL.CANCEL' | translate }}</a>
+      <button type="submit" hlmBtn [disabled]="movementForm.invalid || isLoading()">
         @if (isLoading()) {
           <hlm-spinner/>
         }
@@ -410,7 +409,7 @@
 <!-- Value of one set, unit by unit (weekly balance, D126); shared by the movement and its usual names -->
 <ng-template #perSetFields let-group="group">
   <fieldset [formGroup]="group" class="flex flex-col gap-1.5">
-    <legend class="text-sm font-medium">{{ 'MOVEMENT.PER_SET.TITLE' | translate }}</legend>
+    <legend class="text-sm font-bold">{{ 'MOVEMENT.PER_SET.TITLE' | translate }}</legend>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
       @for (unit of perSetUnits; track unit) {
         <input type="number" min="1" [formControlName]="unit" hlmInput class="h-11 md:h-10"
@@ -423,7 +422,7 @@
 <!-- Movement patterns of the programming radar (lot D', D177); shared by the movement and its usual names -->
 <ng-template #patternFields let-control="control" let-hint="hint">
   <fieldset class="flex flex-col gap-1.5">
-    <legend class="text-sm font-medium">{{ 'MOVEMENT.PATTERNS.TITLE' | translate }}</legend>
+    <legend class="text-sm font-bold">{{ 'MOVEMENT.PATTERNS.TITLE' | translate }}</legend>
     <p class="text-xs text-muted-foreground">{{ hint | translate }}</p>
     <div class="flex flex-col gap-1.5">
       @for (group of patternAxes; track group.axis) {

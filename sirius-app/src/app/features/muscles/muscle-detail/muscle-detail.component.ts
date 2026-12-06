@@ -30,10 +30,10 @@ import {HlmButton} from '@spartan-ng/helm/button';
     .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
     .tile {
       display: flex; flex-direction: column; align-items: center; gap: 0.25rem; width: 4.5rem; padding: 0.25rem;
-      border: 2px solid var(--sa-base-300); border-radius: 0.625rem; background: var(--sa-base-100);
-      font-size: 0.6875rem; font-weight: 500; line-height: 1.2; text-align: center;
+      border: 2px solid transparent; border-radius: 1rem; background: var(--card); box-shadow: var(--card-shadow);
+      font-size: 0.6875rem; font-weight: 600; line-height: 1.2; text-align: center;
     }
-    .tile[aria-current='page'] { border-color: var(--sa-secondary); }
+    .tile[aria-current='page'] { border-color: var(--selected); background: var(--thumb); color: var(--selected-content); font-weight: 800; }
     @media (min-width: 768px) { .tile { width: 5.25rem; } }
   `
 })

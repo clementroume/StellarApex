@@ -48,18 +48,26 @@ export interface LinePill {
 }
 
 /**
- * The prescription of a WOD as written on the box whiteboard (lot E, mockup v4): format and time pastille,
- * yellow badges (team, partition, carried load), then framed lines (buy-in, blocks, relay groups, the linked
+ * The prescription of a WOD as written on the box whiteboard (lot E, mockup v4; lot U charter "Lagon"): format and
+ * orange time pastille, neutral badges (team, partition, carried load), then sunken zones of lines (buy-in, blocks, relay groups, the linked
  * WOD before this one, cash-out), each line with its quantity, name in CrossFit English, men/women values and
  * pastilles (Unbroken, Cut-off, +2 / round...). RX / Scaled switch for a WOD with an official Scaled version.
- * Used by the WOD detail and by each block of a session.
+ * Used by the WOD detail (`hero`: the featured card, white on the hero gradient) and by each block of a session.
  */
 @Component({
   selector: 'app-wod-whiteboard',
   standalone: true,
   imports: [NgTemplateOutlet, RouterLink, TranslatePipe, HlmButton],
   templateUrl: './wod-whiteboard.component.html',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    .hero { color: #fff; }
+    .hero .text-muted-foreground { color: rgb(255 255 255 / 0.78); }
+    .hero .bg-sunken, .hero .bg-track, .hero .choice-track { background: rgb(255 255 255 / 0.12); }
+    .hero .zone-line { border-color: rgb(255 255 255 / 0.16); }
+    .hero .board-link { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+    .hero .border-dashed { border-color: rgb(255 255 255 / 0.6); }
+  `
 })
 export class WodWhiteboardComponent {
   // --- INJECTIONS ---
@@ -71,6 +79,8 @@ export class WodWhiteboardComponent {
   readonly wod = input.required<WodResponse>();
   /** A title written before the format on the same line ("Fran · For Time"), e.g. in a session block. */
   readonly heading = input<string | null>(null);
+  /** The featured WOD of the screen: drawn as the hero card (one per screen). */
+  readonly hero = input(false);
 
   // --- STATE (SIGNALS & VARIABLES) ---
   /** The user's records, loaded only for a WOD prescribing loads as a percentage (D58). */

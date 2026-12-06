@@ -149,7 +149,7 @@ describe('MovementListComponent', () => {
     component.activeTab.set('WEIGHTLIFTING');
     fixture.detectChanges();
     const cards = [...fixture.nativeElement.querySelectorAll('[data-slot="movement-card"]')] as HTMLElement[];
-    expect(cards.map(c => c.querySelector('.font-semibold')?.textContent)).toEqual(['Back Squat', 'Front Squat']);
+    expect(cards.map(c => c.querySelector('.font-bold')?.textContent)).toEqual(['Back Squat', 'Front Squat']);
     expect(component.cards()[0]).toMatchObject({variantCount: 1, preview: 'Pause Squat'});
     expect(cards[0].querySelector('[data-slot="card-record"]')?.textContent).toContain('90 kg');
     expect(cards[1].querySelector('[data-slot="card-record"]')).toBeNull();

@@ -438,7 +438,7 @@ describe('WodWhiteboardComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('[data-slot="scheme"]')).toBeNull();
     const row = el.querySelector('li')!;
-    expect(row.querySelector('span.font-bold')!.textContent!.trim()).toBe('5RM');
+    expect(row.querySelector('span.font-extrabold')!.textContent!.trim()).toBe('5RM');
     expect(row.querySelector('.movement-name')!.textContent!.trim()).toBe('Thruster');
     // A total of maxes: each line its own N
     const total = buildWod({wodType: 'FOR_LOAD', structure: 'MAX', scoreType: 'LOAD', repMax: null, repScheme: undefined,

@@ -22,10 +22,9 @@ import {HlmButton} from '@spartan-ng/helm/button';
 import {HlmInput} from '@spartan-ng/helm/input';
 import {HlmTextarea} from '@spartan-ng/helm/textarea';
 import {HlmCardImports} from '@spartan-ng/helm/card';
-import {heroPlus, heroTrash, heroXMark} from '@ng-icons/heroicons/outline';
-import {hugeCircleArrowLeft02} from '@ng-icons/huge-icons';
+import {heroChevronLeft, heroPlus, heroTrash, heroXMark} from '@ng-icons/heroicons/outline';
 @Component({
-  viewProviders: [provideIcons({heroPlus, heroTrash, heroXMark, hugeCircleArrowLeft02})],
+  viewProviders: [provideIcons({heroChevronLeft, heroPlus, heroTrash, heroXMark})],
   selector: 'app-movement-form',
   standalone: true,
   imports: [MovementComboboxComponent, VariantPickerComponent, HlmCardImports, HlmTextarea, HlmInput, HlmButton, HlmBadge, NativeSelectDirective, HlmSpinner, CommonModule, ReactiveFormsModule, RouterModule, TranslatePipe, NgIconComponent],

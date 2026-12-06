@@ -1,11 +1,8 @@
-<div class="container mx-auto max-w-3xl px-4 pb-12 mt-8">
-  <div class="mb-6 flex items-center gap-4">
-    <a [routerLink]="originalWod() ? ['/wods', originalWod()!.id] : '/wods'" hlmBtn variant="ghost" size="icon-lg" class="rounded-full"
-       [attr.aria-label]="'GLOBAL.BACK' | translate">
-      <ng-icon name="hugeCircleArrowLeft02" size="1.75em"></ng-icon>
-    </a>
-    <h1 class="text-2xl font-bold">{{ (isEditMode() ? 'WOD.TITLES.EDIT' : 'WOD.TITLES.ADD') | translate }}</h1>
-  </div>
+<app-page class="block pb-12" width="max-w-3xl" [title]="(isEditMode() ? 'WOD.TITLES.EDIT' : 'WOD.TITLES.ADD') | translate">
+  <a pageBack [routerLink]="originalWod() ? ['/wods', originalWod()!.id] : '/wods'" hlmBtn variant="outline" size="icon" class="shrink-0"
+     [attr.aria-label]="'GLOBAL.BACK' | translate">
+    <ng-icon name="heroChevronLeft" size="1.25rem" aria-hidden="true"></ng-icon>
+  </a>
 
   @if (isLoading()) {
     <div class="flex justify-center py-16"><hlm-spinner class="text-3xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
@@ -13,8 +10,8 @@
     <app-wod-editor [initial]="originalWod()" submitLabel="GLOBAL.SAVE" [busy]="isSaving()" [gymId]="linkGymId()"
                     (submitted)="save($event)" (cancelled)="cancel()">
       <!-- Who the WOD belongs to, in the editor's WOD tab -->
-      <section publication [formGroup]="publication" class="flex flex-col gap-3 rounded-xl border p-3" id="wod-publication">
-        <h2 class="text-sm font-semibold">{{ 'WOD.SECTIONS.VISIBILITY' | translate }}</h2>
+      <section publication [formGroup]="publication" class="flex flex-col gap-3 rounded-2xl bg-sunken p-4" id="wod-publication">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'WOD.SECTIONS.VISIBILITY' | translate }}</h2>
         <div class="flex flex-col md:flex-row md:items-center gap-3">
           <label class="flex items-center gap-3 cursor-pointer">
             <input type="radio" class="size-5 accent-(--color-secondary)" formControlName="visibility" value="PRIVATE"/>
@@ -62,4 +59,4 @@
       </section>
     </app-wod-editor>
   }
-</div>
+</app-page>

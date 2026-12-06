@@ -1,8 +1,10 @@
-<div class="container mx-auto pb-12">
-  <div class="mt-8 mb-6 text-center md:text-left">
-    <h1 class="text-3xl font-bold">{{ 'WOD.TITLE' | translate }}</h1>
-    <p class="mt-1 text-muted-foreground">{{ 'WOD.CATALOGUE_SUBTITLE' | translate }}</p>
-  </div>
+<app-page class="block pb-12" [title]="'WOD.TITLE' | translate" [subtitle]="'WOD.CATALOGUE_SUBTITLE' | translate">
+  @if (isAdmin()) {
+    <a pageActions routerLink="/wods/new" hlmBtn>
+      <ng-icon name="heroPlus" size="1.25rem"></ng-icon>
+      {{ 'WOD.ACTIONS.ADD_PUBLIC' | translate }}
+    </a>
+  }
 
   <app-search-input
     [placeholder]="'WOD.ACTIONS.SEARCH' | translate"
@@ -14,36 +16,36 @@
   <div class="flex flex-col gap-2 mb-6">
     <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'WOD.FIELDS.CATEGORY' | translate">
       <button type="button" id="family-ALL"
-              class="family-chip h-8 px-3 rounded-full border text-sm hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+              hlmBtn variant="chip" size="sm" class="family-chip"
               [attr.aria-pressed]="categoryFilter() === ''" (click)="onCategoryChange('')">
-        {{ 'WOD.ACTIONS.ALL_CATEGORIES' | translate }} · {{ allCount() }}
+        {{ 'WOD.ACTIONS.ALL_CATEGORIES' | translate }} <span class="opacity-60">{{ allCount() }}</span>
       </button>
       @for (family of families(); track family.category) {
         <button type="button" [id]="'family-' + family.category"
-                class="family-chip h-8 px-3 rounded-full border text-sm hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                hlmBtn variant="chip" size="sm" class="family-chip"
                 [attr.aria-pressed]="categoryFilter() === family.category" (click)="onCategoryChange(family.category)">
-          {{ 'WOD.CATEGORIES.' + family.category | translate }} · {{ family.count }}
+          {{ 'WOD.CATEGORIES.' + family.category | translate }} <span class="opacity-60">{{ family.count }}</span>
         </button>
       }
     </div>
     <div class="flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="'WOD.FIELDS.FORMAT' | translate">
       <button type="button" id="format-ALL"
-              class="h-8 px-3 rounded-full border text-sm hover:bg-muted aria-pressed:border-secondary aria-pressed:bg-secondary/20 aria-pressed:font-semibold"
+              hlmBtn variant="chip" size="sm"
               [attr.aria-pressed]="typeFilter() === ''" (click)="onTypeChange('')">
         {{ 'WOD.ACTIONS.ALL_FORMATS' | translate }}
       </button>
       @for (type of wodTypes(); track type) {
         <button type="button" [id]="'format-' + type"
-                class="h-8 px-3 rounded-full border text-sm hover:bg-muted aria-pressed:border-secondary aria-pressed:bg-secondary/20 aria-pressed:font-semibold"
+                hlmBtn variant="chip" size="sm"
                 [attr.aria-pressed]="typeFilter() === type" (click)="onTypeChange(type)">
           {{ 'WOD.WOD_TYPES.' + type | translate }}
         </button>
       }
       @if (typeFilter() && structures().length > 1) {
-        <span class="w-px h-6 bg-border mx-1" aria-hidden="true"></span>
+        <span class="w-px h-6 bg-foreground/15 mx-1" aria-hidden="true"></span>
         @for (st of structures(); track st) {
           <button type="button" [id]="'structure-' + st"
-                  class="structure-chip h-8 px-3 rounded-full border border-dashed text-sm hover:bg-muted aria-pressed:border-solid aria-pressed:border-secondary aria-pressed:bg-secondary/20 aria-pressed:font-semibold"
+                  hlmBtn variant="chip" size="sm" class="structure-chip"
                   [attr.aria-pressed]="structureFilter() === st" (click)="onStructureChange(st)">
             {{ 'WOD.STRUCTURES.' + typeFilter() + '.' + st | translate }}
           </button>
@@ -64,19 +66,19 @@
     </p>
     <div class="flex flex-col gap-4">
       @for (group of groups(); track group.heading) {
-        <section class="bg-card border border-border rounded-xl" [attr.aria-label]="group.heading">
+        <section class="bg-card rounded-3xl shadow-card overflow-hidden" [attr.aria-label]="group.heading">
           @if (group.heading) {
-            <h2 class="catalogue-group px-4 pt-3 pb-1 text-sm font-semibold text-muted-foreground">{{ group.heading }}</h2>
+            <h2 class="catalogue-group px-4 pt-4 pb-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ group.heading }}</h2>
           }
           <ul class="divide-y divide-border">
             @for (wod of group.wods; track wod.id) {
               <li>
-                <a [routerLink]="['/wods', wod.id]" class="catalogue-row flex items-start gap-3 px-4 py-3 hover:bg-muted/50 transition-colors">
+                <a [routerLink]="['/wods', wod.id]" class="catalogue-row flex items-start gap-3 px-4 py-3 hover:bg-sunken transition-colors">
                   <div class="flex-1 min-w-0">
                     <div class="flex flex-wrap items-center gap-2">
-                      <span class="font-semibold">{{ wod.title }}</span>
+                      <span class="font-bold">{{ wod.title }}</span>
                       @if (wod.category && !categoryFilter()) {
-                        <span hlmBadge variant="outline" class="text-xs">{{ 'WOD.CATEGORIES.' + wod.category | translate }}</span>
+                        <span hlmBadge>{{ 'WOD.CATEGORIES.' + wod.category | translate }}</span>
                       }
                     </div>
                     @if (preview(wod); as movements) {
@@ -84,7 +86,7 @@
                     }
                   </div>
                   <div class="text-right text-sm shrink-0">
-                    <div>{{ 'WOD.WOD_TYPES.' + wod.wodType | translate }}</div>
+                    <div class="font-semibold">{{ 'WOD.WOD_TYPES.' + wod.wodType | translate }}</div>
                     @if (wod.structure) {
                       <div class="text-muted-foreground">{{ 'WOD.STRUCTURES.' + wod.wodType + '.' + wod.structure | translate }}</div>
                     }
@@ -121,13 +123,4 @@
       </nav>
     }
   </app-list-state>
-
-  <div class="pt-8 flex flex-col md:flex-row justify-end gap-4">
-    @if (isAdmin()) {
-      <a routerLink="/wods/new" hlmBtn size="lg" class="min-w-36">
-        <ng-icon name="heroPlus" size="1.5rem"></ng-icon>
-        {{ 'WOD.ACTIONS.ADD_PUBLIC' | translate }}
-      </a>
-    }
-  </div>
-</div>
+</app-page>
