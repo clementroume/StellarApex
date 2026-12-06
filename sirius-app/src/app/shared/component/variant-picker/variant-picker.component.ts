@@ -23,11 +23,11 @@ export function toggleVariant(selected: string[], value: string, exclusiveSets: 
       @for (group of shown(); track group.type) {
         <div role="group" [attr.aria-label]="group.title ? (group.label | translate) : null">
           @if (group.title) {
-            <div class="text-xs text-muted-foreground mb-1">{{ group.label | translate }}</div>
+            <div class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">{{ group.label | translate }}</div>
           }
           <div class="flex flex-wrap gap-2">
             @for (value of group.values; track value) {
-              <button type="button" hlmBtn variant="outline" size="xs" class="aria-pressed:border-secondary aria-pressed:bg-secondary/15 aria-pressed:text-secondary"
+              <button type="button" hlmBtn variant="chip" size="sm"
                       [attr.aria-pressed]="selected().includes(value)" (click)="toggled.emit(value)">
                 {{ prefix() + value | translate }}
               </button>

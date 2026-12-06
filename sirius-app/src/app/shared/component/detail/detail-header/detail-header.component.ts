@@ -4,30 +4,30 @@ import {NgIcon, provideIcons} from '@ng-icons/core';
 import {HlmButton} from '@spartan-ng/helm/button';
 import {HlmBadge} from '@spartan-ng/helm/badge';
 import {TranslatePipe} from '@ngx-translate/core';
-import {hugeCircleArrowLeft02} from '@ng-icons/huge-icons';
+import {heroChevronLeft} from '@ng-icons/heroicons/outline';
 @Component({
-  viewProviders: [provideIcons({hugeCircleArrowLeft02})],
+  viewProviders: [provideIcons({heroChevronLeft})],
   selector: 'app-detail-header',
   standalone: true,
   imports: [NgIcon, HlmButton, HlmBadge, TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="mb-8 flex flex-col md:flex-row items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <button hlmBtn variant="ghost" size="icon-lg" class="rounded-full" (click)="back.emit()"
+    <div class="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button hlmBtn variant="outline" size="icon" class="shrink-0" (click)="back.emit()"
                 [attr.aria-label]="'GLOBAL.BACK' | translate">
-          <ng-icon name="hugeCircleArrowLeft02" size="1.75em" aria-hidden="true"/>
+          <ng-icon name="heroChevronLeft" size="1.25rem" aria-hidden="true"/>
         </button>
-        <h1 class="text-3xl font-bold">
+        <h1 class="text-[1.625rem] md:text-3xl font-extrabold tracking-tight leading-tight min-w-0">
           {{ title() }}
           @if (subtitle()) {
-            <span class="text-xl text-muted-foreground font-normal ml-2">{{ plainSubtitle() ? subtitle() : '(' + subtitle() + ')' }}</span>
+            <span class="text-lg text-muted-foreground font-semibold ml-1">{{ plainSubtitle() ? subtitle() : '(' + subtitle() + ')' }}</span>
           }
         </h1>
       </div>
-      <div class="flex items-center gap-2 empty:hidden">
+      <div class="flex flex-wrap items-center gap-2 empty:hidden">
         @if (badgeText()) {
-          <span hlmBadge class="h-7 px-3 text-sm bg-accent/15 text-accent">{{ badgeText() }}</span>
+          <span hlmBadge>{{ badgeText() }}</span>
         }
         <!-- Optional right-hand content (e.g. a link to related content) -->
         <ng-content></ng-content>

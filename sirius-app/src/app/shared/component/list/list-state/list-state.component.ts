@@ -17,11 +17,11 @@ import {heroMagnifyingGlass} from '@ng-icons/heroicons/outline';
         <hlm-spinner class="text-3xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/>
       </div>
     } @else if (isRawEmpty()) {
-      <div hlmEmpty class="bg-card border">
+      <div hlmEmpty class="bg-card shadow-card">
         <p hlmEmptyDescription>{{ emptyMessage() }}</p>
       </div>
     } @else if (isFilteredEmpty()) {
-      <div hlmEmpty class="bg-card border border-dashed">
+      <div hlmEmpty class="bg-card shadow-card">
         <ng-icon hlmEmptyMedia variant="icon" name="heroMagnifyingGlass" aria-hidden="true"/>
         <p hlmEmptyTitle>{{ emptySearchMessage() }}</p>
       </div>

@@ -225,16 +225,6 @@
   }
 }
 
-/* Controls joined side by side (e.g. men/women load + unit): shared borders, outer corners only. */
-@utility field-group {
-  display: flex;
-  & > * { border-radius: 0; }
-  & > *:not(:first-child) { margin-inline-start: -1px; }
-  & > *:first-child { border-start-start-radius: var(--radius-md); border-end-start-radius: var(--radius-md); }
-  & > *:last-child { border-start-end-radius: var(--radius-md); border-end-end-radius: var(--radius-md); }
-  & > *:focus-visible { position: relative; z-index: 1; }
-}
-
 /* Native checkbox drawn as a spartan switch (keeps formControlName / change bindings); add role="switch". */
 @utility switch {
   appearance: none;

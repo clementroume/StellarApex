@@ -12,6 +12,8 @@ const badgeVariants = cva(
 				secondary: 'bg-track text-foreground/80 [a]:hover:text-foreground',
 				highlight: 'bg-secondary text-secondary-content font-bold',
 				chrono: 'bg-chrono text-chrono-content font-bold',
+				/* a status to look at (unverified...): the soft orange of the alerts */
+				warning: 'bg-chrono text-chrono-content font-bold',
 				destructive: 'bg-destructive/10 [a]:hover:bg-destructive/20 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 text-destructive dark:bg-destructive/20',
 				outline: 'bg-track text-foreground/80 [a]:hover:text-foreground',
 				ghost: 'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',

@@ -13,11 +13,11 @@ import {heroPencilSquare, heroTrash} from '@ng-icons/heroicons/outline';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="pt-8 flex flex-col md:flex-row justify-end gap-3">
-      <button hlmBtn variant="destructive" size="lg" class="min-w-36" (click)="delete.emit()">
+      <button hlmBtn variant="destructive" (click)="delete.emit()">
         <ng-icon name="heroTrash" aria-hidden="true"/>
         {{ 'GLOBAL.DELETE' | translate }}
       </button>
-      <a hlmBtn size="lg" class="min-w-36" [routerLink]="editLink()">
+      <a hlmBtn [routerLink]="editLink()">
         <ng-icon name="heroPencilSquare" aria-hidden="true"/>
         {{ 'GLOBAL.EDIT' | translate }}
       </a>
