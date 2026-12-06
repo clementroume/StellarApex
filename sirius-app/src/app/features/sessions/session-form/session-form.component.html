@@ -6,13 +6,13 @@
   <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4" novalidate>
 
     <!-- Session: gym, type, day (a week for a specialty), visibility on one line -->
-    <section class="rounded-xl border bg-card p-4 md:p-6 flex flex-col gap-3">
+    <section class="rounded-3xl bg-card shadow-card p-4 md:p-6 flex flex-col gap-3">
       @if (!personal() && !isEdit()) {
         <app-staff-gym-picker [candidates]="staffGym.candidates()" [value]="staffGym.gymId()" (valueChange)="staffGym.select($event)"/>
       }
-      <div class="field-group w-full" role="group" [attr.aria-label]="'SESSION.FIELDS.TYPE' | translate">
+      <div class="choice-track w-full" role="group" [attr.aria-label]="'SESSION.FIELDS.TYPE' | translate">
         @for (t of types; track t) {
-          <button type="button" hlmBtn variant="outline" class="flex-1 h-11 aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:font-semibold"
+          <button type="button" hlmBtn variant="choice" class="flex-1"
                   [id]="'type-' + t" [attr.aria-pressed]="value().type === t" [disabled]="form.controls.type.disabled" (click)="form.controls.type.setValue(t)">
             {{ 'SESSION.TYPES.' + t | translate }}
           </button>
@@ -24,7 +24,7 @@
       }
       <div class="grid gap-3 sm:grid-cols-2">
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ (isSpecialty() ? 'SESSION.FIELDS.WEEK' : 'SESSION.FIELDS.DATE') | translate }}</span>
+          <span class="text-sm font-bold">{{ (isSpecialty() ? 'SESSION.FIELDS.WEEK' : 'SESSION.FIELDS.DATE') | translate }}</span>
           <input type="date" id="session-date" formControlName="date" hlmInput class="h-11 md:h-10"/>
           @if (weekHint()) {
             <span class="text-xs text-muted-foreground">{{ weekHint() }}</span>
@@ -32,7 +32,7 @@
         </label>
         @if (isSpecialty()) {
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">{{ 'SESSION.FIELDS.DISCIPLINE' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'SESSION.FIELDS.DISCIPLINE' | translate }}</span>
             <select appNativeSelect id="session-discipline" formControlName="discipline">
               @for (d of disciplines; track d) {
                 @if (d !== 'CROSSFIT') {
@@ -46,9 +46,9 @@
 
       @if (gymId() != null) {
         @if (showVisibility()) {
-          <div class="flex flex-col gap-2 rounded-lg border p-3">
+          <div class="flex flex-col gap-2 rounded-2xl bg-sunken p-3">
             <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-medium">{{ 'SESSION.FIELDS.VISIBILITY' | translate }}</span>
+              <span class="text-sm font-bold">{{ 'SESSION.FIELDS.VISIBILITY' | translate }}</span>
               <select appNativeSelect id="session-visibility" formControlName="visibilityPolicy">
                 <option value="">{{ 'SESSION.POLICIES.DEFAULT_OF' | translate: {policy: defaultPolicyLabel()} }}</option>
                 @for (p of policies(); track p) {
@@ -61,7 +61,7 @@
             }
             @if (needsInstant()) {
               <label class="flex flex-col gap-1.5">
-                <span class="text-sm font-medium">{{ 'SESSION.FIELDS.VISIBLE_AT' | translate }}</span>
+                <span class="text-sm font-bold">{{ 'SESSION.FIELDS.VISIBLE_AT' | translate }}</span>
                 <input type="datetime-local" id="session-visible-at" formControlName="contentVisibleAt" hlmInput class="h-11 md:h-10"/>
               </label>
             }
@@ -77,12 +77,12 @@
 
       @if (showMore()) {
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ 'SESSION.FIELDS.TITLE' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'SESSION.FIELDS.TITLE' | translate }}</span>
           <input type="text" id="session-title" formControlName="title" maxlength="100" hlmInput class="h-11 md:h-10"
                  [placeholder]="'SESSION.PLACEHOLDERS.TITLE' | translate"/>
         </label>
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ 'SESSION.FIELDS.DESCRIPTION' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'SESSION.FIELDS.DESCRIPTION' | translate }}</span>
           <textarea [formControlName]="primaryFr() ? 'descriptionFr' : 'descriptionEn'" rows="2" hlmTextarea maxlength="4000"
                     [placeholder]="'SESSION.PLACEHOLDERS.DESCRIPTION' | translate"></textarea>
         </label>
@@ -97,9 +97,9 @@
     <ol formArrayName="blocks" class="flex flex-col gap-3" [attr.aria-label]="'SESSION.FORM.BLOCKS' | translate">
       @for (block of blockControls(); track block; let i = $index) {
         @let kind = block.controls.kind.value;
-        <li [formGroupName]="i" class="session-block-editor rounded-xl border bg-card p-4 flex flex-col gap-3">
+        <li [formGroupName]="i" class="session-block-editor rounded-3xl bg-card shadow-card p-4 flex flex-col gap-3">
           <div class="flex items-center justify-between gap-2">
-            <h3 class="font-semibold">
+            <h3 class="font-bold">
               {{ 'SESSION.KINDS.' + kind | translate }}
               @if (kind === 'ACCESSORY' || kind === 'FINISHER') {
                 <label class="ms-2 inline-flex items-center gap-1.5 text-sm font-normal text-muted-foreground cursor-pointer">
@@ -134,13 +134,13 @@
                       [placeholder]="'SESSION.PLACEHOLDERS.TEXT' | translate"></textarea>
           } @else {
             <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-medium">{{ 'SESSION.FIELDS.THEME' | translate }}
+              <span class="text-sm font-bold">{{ 'SESSION.FIELDS.THEME' | translate }}
                 <span class="font-normal text-xs text-muted-foreground">· {{ 'SESSION.FORM.THEME_HINT' | translate }}</span></span>
               <input type="text" [formControlName]="primaryFr() ? 'themeFr' : 'themeEn'" maxlength="80" hlmInput class="h-11 md:h-10"
                      [placeholder]="'SESSION.PLACEHOLDERS.THEME_' + kind | translate"/>
             </label>
             @if (block.controls.wod.value; as w) {
-              <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-muted px-3 py-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-sunken px-3 py-2">
                 <span class="flex flex-col min-w-0">
                   <span class="font-medium truncate">{{ w.title }}</span>
                   <span class="text-xs text-muted-foreground">{{ (w.mode === 'own' ? 'SESSION.FORM.WOD_OWN' : 'SESSION.BORROWED') | translate }}</span>
@@ -190,11 +190,11 @@
       }
     </div>
 
-    <div class="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 -mx-4 px-4 py-3 bg-background/95 backdrop-blur border-t flex justify-end gap-2">
-      <a hlmBtn variant="ghost" size="lg" [routerLink]="isEdit() ? [personal() ? '/training/sessions' : '/box/sessions', id()] : [personal() ? '/training/journal' : '/box/sessions']">
+    <div class="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-0 -mx-4 px-4 py-3 bg-background/95 backdrop-blur border-t border-foreground/10 flex justify-end gap-2">
+      <a hlmBtn variant="ghost" [routerLink]="isEdit() ? [personal() ? '/training/sessions' : '/box/sessions', id()] : [personal() ? '/training/journal' : '/box/sessions']">
         {{ 'GLOBAL.CANCEL' | translate }}
       </a>
-      <button type="submit" hlmBtn size="lg" id="save-session" [disabled]="isSaving() || form.controls.blocks.length === 0">
+      <button type="submit" hlmBtn id="save-session" [disabled]="isSaving() || form.controls.blocks.length === 0">
         @if (isSaving()) {
           <hlm-spinner/>
         }
@@ -211,7 +211,7 @@
        [attr.aria-label]="'SESSION.FORM.WRITE_WOD' | translate" (keydown.escape)="closeWodEditor($event)">
     <div class="absolute inset-0 bg-black/50" aria-hidden="true" (click)="editingWod.set(null)"></div>
     <div cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
-         class="relative z-10 w-full sm:max-w-2xl max-h-dvh sm:max-h-[90dvh] overflow-y-auto bg-background sm:rounded-xl shadow-lg p-4 md:p-6">
+         class="relative z-10 w-full sm:max-w-2xl max-h-dvh sm:max-h-[90dvh] overflow-y-auto bg-background sm:rounded-3xl shadow-lift p-4 md:p-6">
       <h2 class="text-lg font-bold mb-3">{{ 'SESSION.FORM.WRITE_WOD' | translate }} · {{ 'SESSION.KINDS.' + editingKind() | translate }}</h2>
       <app-wod-editor [initial]="wodToEdit()" [defaultFormat]="defaultFormat()" [gymId]="gymId()"
                           (submitted)="setOwnWod(editingWod()!, $event)" (cancelled)="editingWod.set(null)"/>
@@ -225,7 +225,7 @@
        aria-labelledby="borrow-title" (keydown.escape)="borrowing.set(null)">
     <div class="absolute inset-0 bg-black/50" aria-hidden="true" (click)="borrowing.set(null)"></div>
     <div cdkTrapFocus [cdkTrapFocusAutoCapture]="true"
-         class="relative z-10 w-full sm:max-w-lg max-h-[85dvh] overflow-y-auto bg-popover text-popover-foreground border rounded-t-2xl sm:rounded-xl shadow-lg p-4 flex flex-col gap-3">
+         class="relative z-10 w-full sm:max-w-lg max-h-[85dvh] overflow-y-auto bg-popover text-popover-foreground rounded-t-3xl sm:rounded-3xl shadow-lift p-4 flex flex-col gap-3">
       <div class="flex items-center justify-between gap-2">
         <h2 id="borrow-title" class="text-lg font-bold">{{ 'SESSION.FORM.BORROW_WOD' | translate }}</h2>
         <button type="button" hlmBtn variant="ghost" size="sm" (click)="borrowing.set(null)" [attr.aria-label]="'GLOBAL.CLOSE' | translate">
@@ -237,7 +237,7 @@
       <ul class="divide-y">
         @for (wod of borrowResults(); track wod.id) {
           <li>
-            <button type="button" class="w-full text-left py-3 px-2 hover:bg-muted rounded-md flex flex-col" (click)="borrow(wod)">
+            <button type="button" class="w-full text-left py-3 px-2 hover:bg-sunken rounded-xl flex flex-col" (click)="borrow(wod)">
               <span class="font-medium">{{ wod.title }}</span>
               <span class="text-xs text-muted-foreground">{{ 'WOD.WOD_TYPES.' + wod.wodType | translate }}
                 @if (wod.category) { · {{ 'WOD.CATEGORIES.' + wod.category | translate }} }</span>

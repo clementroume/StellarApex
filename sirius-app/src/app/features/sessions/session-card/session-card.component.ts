@@ -20,11 +20,11 @@ import {heroCheckCircle, heroLockClosed} from '@ng-icons/heroicons/outline';
   imports: [RouterLink, TranslatePipe, NgIcon, HlmBadge],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <article class="flex flex-col gap-3 rounded-xl border bg-card p-4">
+    <article class="flex flex-col gap-3 rounded-3xl bg-card shadow-card p-4 transition-shadow hover:shadow-lift">
       <a [routerLink]="link()" class="flex flex-col gap-2 group">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="min-w-0">
-            <h3 class="font-semibold group-hover:text-primary transition-colors">{{ heading() }}</h3>
+            <h3 class="font-bold group-hover:text-primary transition-colors">{{ heading() }}</h3>
             <p class="text-sm text-muted-foreground">
               @if (showDate()) {
                 {{ dateLabel() }} ·
@@ -37,12 +37,12 @@ import {heroCheckCircle, heroLockClosed} from '@ng-icons/heroicons/outline';
           </div>
           <div class="flex flex-wrap gap-1">
             @if (session().loggedByMe) {
-              <span hlmBadge class="bg-success/15 text-success gap-1">
+              <span hlmBadge class="gap-1">
                 <ng-icon name="heroCheckCircle" aria-hidden="true"/>{{ 'SESSION.DONE' | translate }}
               </span>
             }
             @if (!session().contentVisible) {
-              <span hlmBadge variant="outline" class="gap-1" [title]="'SESSION.HIDDEN_HINT' | translate">
+              <span hlmBadge class="gap-1" [title]="'SESSION.HIDDEN_HINT' | translate">
                 <ng-icon name="heroLockClosed" aria-hidden="true"/>{{ 'SESSION.HIDDEN' | translate }}
               </span>
             }
@@ -51,7 +51,7 @@ import {heroCheckCircle, heroLockClosed} from '@ng-icons/heroicons/outline';
         <ul class="flex flex-col gap-1 text-sm">
           @for (block of blocks(); track $index) {
             <li class="flex gap-2" [class.text-muted-foreground]="block.optional">
-              <span class="font-medium shrink-0">{{ 'SESSION.KINDS.' + block.kind | translate }}</span>
+              <span class="font-bold shrink-0">{{ 'SESSION.KINDS.' + block.kind | translate }}</span>
               @if (theme(block); as t) {
                 <span class="truncate">{{ t }}</span>
               }

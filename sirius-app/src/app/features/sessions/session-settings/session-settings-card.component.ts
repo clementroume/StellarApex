@@ -30,7 +30,7 @@ const ALL_POLICIES: VisibilityPolicy[] = ['ADVANCE', 'DAY_OF', 'AFTER', 'AFTER_P
       </div>
       <div hlmCardContent class="flex flex-col gap-4">
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ 'SESSION.SETTINGS.DEFAULT' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'SESSION.SETTINGS.DEFAULT' | translate }}</span>
           <select appNativeSelect formControlName="defaultVisibility">
             @for (p of policies(); track p) {
               <option [value]="p">{{ 'SESSION.POLICIES.' + p + '.LABEL' | translate }}</option>
@@ -39,7 +39,7 @@ const ALL_POLICIES: VisibilityPolicy[] = ['ADVANCE', 'DAY_OF', 'AFTER', 'AFTER_P
           <span class="text-xs text-muted-foreground">{{ 'SESSION.POLICIES.' + form.controls.defaultVisibility.value + '.HINT' | translate }}</span>
         </label>
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-medium">{{ 'SESSION.SETTINGS.TIME_ZONE' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'SESSION.SETTINGS.TIME_ZONE' | translate }}</span>
           <input hlmInput class="h-11 md:h-10" formControlName="timeZone" list="session-time-zones" autocomplete="off"/>
           <datalist id="session-time-zones">
             @for (zone of zones; track zone) {

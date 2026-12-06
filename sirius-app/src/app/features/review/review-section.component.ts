@@ -11,8 +11,8 @@ import {TranslatePipe} from '@ngx-translate/core';
   imports: [TranslatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="rounded-xl border bg-card p-4 flex flex-col gap-3" [attr.aria-labelledby]="headingId()">
-      <h2 class="text-base font-semibold" [id]="headingId()">{{ heading() | translate }}</h2>
+    <section class="rounded-3xl bg-card shadow-card p-5 flex flex-col gap-3" [attr.aria-labelledby]="headingId()">
+      <h2 class="text-lg font-bold" [id]="headingId()">{{ heading() | translate }}</h2>
       <ng-content/>
     </section>
   `

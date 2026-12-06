@@ -6,6 +6,7 @@ import {MuscleBalance} from '../../api/aldebaran/models/balance.model';
 import {BodyMapComponent} from '../../shared/component/body-map/body-map.component';
 import {ReviewSectionComponent} from './review-section.component';
 import {level, MuscleTab, muscleName, REGIONS, setsOf, sumBy, zoneSets} from './review.utils';
+import {HlmButton} from '@spartan-ng/helm/button';
 
 /** A bar of a region or of one of its muscles. */
 interface Bar {
@@ -25,7 +26,7 @@ interface Bar {
 @Component({
   selector: 'app-review-muscles',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, HlmAccordionImports, BodyMapComponent, ReviewSectionComponent],
+  imports: [RouterLink, TranslatePipe, HlmAccordionImports, BodyMapComponent, ReviewSectionComponent, HlmButton],
   templateUrl: './review-muscles.component.html',
   styleUrl: './review-muscles.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -41,7 +41,7 @@ const PAGE_SIZE = 20;
             <div class="flex justify-center py-6"><hlm-spinner class="text-2xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
           } @else if (hasMore()) {
             <div class="flex justify-center pt-4">
-              <button hlmBtn variant="outline" size="lg" (click)="loadMore()">{{ 'TRAINING.JOURNAL.MORE' | translate }}</button>
+              <button hlmBtn variant="outline" (click)="loadMore()">{{ 'TRAINING.JOURNAL.MORE' | translate }}</button>
             </div>
           }
         </div>

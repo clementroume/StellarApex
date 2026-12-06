@@ -1,22 +1,22 @@
 <app-page [title]="'TODAY.TITLE' | translate"
           [subtitle]="'TODAY.GREETING' | translate: {name: firstName(), date: todayLabel()}">
-  <a pageActions hlmBtn size="lg" routerLink="/wods">
+  <a pageActions hlmBtn routerLink="/wods">
     <ng-icon name="heroPlus" aria-hidden="true"/>
     {{ 'TODAY.LOG_SCORE' | translate }}
   </a>
 
   <div class="grid gap-4 md:gap-6 md:grid-cols-2">
-    <section hlmCard class="md:col-span-2">
-      <div hlmCardHeader>
-        <h2 hlmCardTitle class="flex items-center gap-2">
+    <section class="md:col-span-2 flex flex-col gap-3">
+      <div>
+        <h2 class="text-lg font-bold flex items-center gap-2">
           <ng-icon name="heroCalendarDays" class="text-primary" aria-hidden="true"/>
           {{ 'TODAY.SESSION.TITLE' | translate }}
           @if (displayGym.membership(); as gym) {
-            <span hlmBadge variant="secondary">{{ gym.gymName }}</span>
+            <span hlmBadge>{{ gym.gymName }}</span>
           }
         </h2>
       </div>
-      <div hlmCardContent>
+      <div>
         @if (sessionsLoading()) {
           <div hlmSkeleton class="h-24 w-full" aria-hidden="true"></div>
         } @else {
@@ -34,7 +34,7 @@
                 }
               </app-session-card>
             } @empty {
-              <div class="md:col-span-2 flex flex-col items-center gap-3 py-6 text-center">
+              <div class="md:col-span-2 flex flex-col items-center gap-3 rounded-3xl bg-card shadow-card p-6 text-center">
                 <p class="text-sm text-muted-foreground">{{ 'TODAY.SESSION.EMPTY' | translate }}</p>
                 <div class="flex flex-wrap justify-center gap-2">
                   <a hlmBtn variant="outline" routerLink="/box/sessions">{{ 'TODAY.SESSION.SEE_WEEK' | translate }}</a>
@@ -64,7 +64,7 @@
         } @else if (hasError()) {
           <p class="text-sm text-destructive">{{ 'TODAY.SCORES.ERROR' | translate }}</p>
         } @else {
-          <ul class="divide-y">
+          <ul class="divide-y divide-foreground/10">
             @for (score of latestScores(); track score.id) {
               <li>
                 <app-score-row [score]="score"/>
@@ -80,7 +80,7 @@
     <section hlmCard>
       <div hlmCardHeader>
         <h2 hlmCardTitle class="flex items-center gap-2">
-          <ng-icon name="heroTrophy" class="text-secondary" aria-hidden="true"/>
+          <ng-icon name="heroTrophy" class="text-primary" aria-hidden="true"/>
           {{ 'TODAY.RECORDS.TITLE' | translate }}
         </h2>
       </div>
@@ -92,7 +92,7 @@
             }
           </div>
         } @else {
-          <ul class="divide-y">
+          <ul class="divide-y divide-foreground/10">
             @for (score of latestRecords(); track score.id) {
               <li>
                 <app-score-row [score]="score"/>

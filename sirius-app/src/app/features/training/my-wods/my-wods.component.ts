@@ -25,7 +25,7 @@ const PAGE_SIZE = 20;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-page [title]="'TRAINING.WODS.TITLE' | translate" [subtitle]="'TRAINING.WODS.SUBTITLE' | translate">
-      <a pageActions hlmBtn size="lg" id="new-wod" routerLink="/training/wods/new">
+      <a pageActions hlmBtn id="new-wod" routerLink="/training/wods/new">
         <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'TRAINING.WODS.NEW' | translate }}
       </a>
       <section hlmCard>
@@ -43,7 +43,7 @@ const PAGE_SIZE = 20;
             <div class="flex justify-center py-6"><hlm-spinner class="text-2xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
           } @else if (hasMore()) {
             <div class="flex justify-center pt-4">
-              <button hlmBtn variant="outline" size="lg" (click)="load()">{{ 'TRAINING.JOURNAL.MORE' | translate }}</button>
+              <button hlmBtn variant="outline" (click)="load()">{{ 'TRAINING.JOURNAL.MORE' | translate }}</button>
             </div>
           }
         </div>
