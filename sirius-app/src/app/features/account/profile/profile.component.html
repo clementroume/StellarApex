@@ -28,9 +28,9 @@
             <dd class="flex items-center gap-2 text-lg">
               <span class="font-medium break-all">{{ user.email }}</span>
               @if (user.emailVerified) {
-                <span hlmBadge variant="outline" class="text-success border-success/40">{{ 'PROFILE.VERIFIED' | translate }}</span>
+                <span hlmBadge class="text-success border-success/40">{{ 'PROFILE.VERIFIED' | translate }}</span>
               } @else {
-                <span hlmBadge variant="outline" class="text-warning border-warning/40">{{ 'PROFILE.NOT_VERIFIED' | translate }}</span>
+                <span hlmBadge variant="warning">{{ 'PROFILE.NOT_VERIFIED' | translate }}</span>
               }
             </dd>
             @if (!user.emailVerified) {
@@ -67,8 +67,8 @@
           </app-form-field>
 
           <div class="flex flex-col-reverse sm:flex-row justify-end gap-2 mt-2">
-            <button hlmBtn variant="ghost" size="lg" type="button" (click)="onCancel()">{{ 'GLOBAL.CANCEL' | translate }}</button>
-            <button hlmBtn size="lg" type="submit" [disabled]="profileForm.invalid || profileForm.pristine">
+            <button hlmBtn variant="ghost" type="button" (click)="onCancel()">{{ 'GLOBAL.CANCEL' | translate }}</button>
+            <button hlmBtn type="submit" [disabled]="profileForm.invalid || profileForm.pristine">
               {{ 'GLOBAL.SAVE' | translate }}
             </button>
           </div>

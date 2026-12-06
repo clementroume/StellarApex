@@ -9,17 +9,17 @@
       </div>
       <div class="flex flex-col md:flex-row gap-8 mb-6">
         <div class="flex-1 w-full flex flex-col gap-8">
-          <div class="w-full h-80 bg-muted rounded-xl"></div>
-          <div class="w-full h-48 bg-muted rounded-xl"></div>
+          <div class="w-full h-80 bg-muted rounded-3xl"></div>
+          <div class="w-full h-48 bg-muted rounded-3xl"></div>
         </div>
         <div class="flex-1 w-full flex flex-col gap-8">
-          <div class="w-full h-48 bg-muted rounded-xl"></div>
-          <div class="w-full h-80 bg-muted rounded-xl"></div>
+          <div class="w-full h-48 bg-muted rounded-3xl"></div>
+          <div class="w-full h-80 bg-muted rounded-3xl"></div>
         </div>
       </div>
       <div class="flex justify-end gap-4">
-        <div class="w-36 h-12 bg-muted rounded-lg"></div>
-        <div class="w-36 h-12 bg-muted rounded-lg"></div>
+        <div class="w-28 h-10 bg-muted rounded-full"></div>
+        <div class="w-28 h-10 bg-muted rounded-full"></div>
       </div>
     </div>
 
@@ -38,7 +38,7 @@
             @if (usualNames().length > 0) {
               <div class="flex gap-2 overflow-x-auto pb-1 md:flex-wrap md:overflow-visible md:pb-0" role="group" [attr.aria-label]="'MOVEMENT.USUAL.TITLE' | translate">
                 @for (u of usualNames(); track u.nameEn) {
-                  <button type="button" hlmBtn variant="outline" size="xs" class="shrink-0 rounded-full aria-pressed:border-secondary aria-pressed:bg-secondary/15"
+                  <button type="button" hlmBtn variant="chip" size="sm" class="shrink-0"
                           [attr.aria-pressed]="isUsualNameOn(u)" (click)="applyUsualName(u)">
                     {{ (activeLang() === 'fr' ? u.nameFr : null) || u.nameEn }}
                   </button>
@@ -84,11 +84,11 @@
                 @for (role of roles; track role) {
                   @if (musclesOf(role).length > 0) {
                     <div>
-                      <h3 class="mb-2 text-sm font-semibold text-muted-foreground">{{ 'MUSCLE.ROLES.' + role | translate }}</h3>
+                      <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'MUSCLE.ROLES.' + role | translate }}</h3>
                       <div class="flex flex-wrap gap-2">
                         @for (m of musclesOf(role); track m.muscleId) {
-                          <a [routerLink]="['/muscles', m.muscleId]" hlmBadge variant="outline"
-                             [class.border-primary]="role === 'AGONIST'" [class.border-secondary]="role === 'SYNERGIST'">{{ variantMuscleName(m) }}</a>
+                          <a [routerLink]="['/muscles', m.muscleId]" hlmBadge class="hover:text-primary"
+                             [class.font-extrabold]="role === 'AGONIST'">{{ variantMuscleName(m) }}</a>
                         }
                       </div>
                     </div>
@@ -111,13 +111,13 @@
           }
           <app-detail-card [title]="'MOVEMENT.SECTIONS.HOW_TO' | translate">
             @if (mov.imageUrl) {
-              <div class="relative w-full aspect-video overflow-hidden rounded bg-muted">
+              <div class="relative w-full aspect-video overflow-hidden rounded-2xl bg-sunken">
                 <img [ngSrc]="mov.imageUrl" [alt]="displayName()" fill class="object-cover"/>
               </div>
             }
             @if (variant()?.videoUrl ?? mov.videoUrl; as video) {
-              <a [href]="video" target="_blank" rel="noopener" hlmBtn size="lg" class="w-full">
-                <ng-icon name="heroPlay" size="1.5rem" aria-hidden="true"></ng-icon>
+              <a [href]="video" target="_blank" rel="noopener" hlmBtn variant="outline" class="w-full">
+                <ng-icon name="heroPlay" size="1.25rem" aria-hidden="true"></ng-icon>
                 {{ 'GLOBAL.VIDEO' | translate }}
               </a>
             }
@@ -126,7 +126,7 @@
             </p>
             @if (getLocalizedCues(mov)) {
               <div>
-                <h3 class="mb-2 text-sm font-semibold text-muted-foreground">{{ 'MOVEMENT.FIELDS.COACHING_CUES' | translate }}</h3>
+                <h3 class="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'MOVEMENT.FIELDS.COACHING_CUES' | translate }}</h3>
                 <p class="leading-relaxed text-sm md:text-base whitespace-pre-line">{{ getLocalizedCues(mov) }}</p>
               </div>
             }

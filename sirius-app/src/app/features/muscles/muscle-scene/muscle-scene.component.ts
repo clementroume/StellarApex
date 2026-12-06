@@ -27,8 +27,8 @@ import {heroEye} from '@ng-icons/heroicons/outline';
              [class.opacity-0]="viewerReady()" (error)="brokenPoster.set(url)"/>
       } @else if (!viewerReady()) {
         <div class="flex size-full flex-col items-center justify-center bg-card" data-slot="muscle-scene-empty">
-          <ng-icon name="heroEye" class="mb-2 text-4xl text-secondary/50" aria-hidden="true"/>
-          <span class="font-bold text-secondary">{{ 'GLOBAL.NO_IMAGE' | translate }}</span>
+          <ng-icon name="heroEye" class="mb-2 text-4xl text-muted-foreground" aria-hidden="true"/>
+          <span class="font-bold text-muted-foreground">{{ 'GLOBAL.NO_IMAGE' | translate }}</span>
         </div>
       }
       @if (viewerEntry(); as entry) {

@@ -6,9 +6,9 @@
   @if (settings(); as s) {
     <div class="flex flex-col gap-6">
       @if (s.status === 'PENDING_APPROVAL') {
-        <div hlmAlert class="border-warning/40 text-warning">
+        <div hlmAlert variant="warning">
           <ng-icon name="heroClock" aria-hidden="true"/>
-          <p hlmAlertDescription class="text-warning">{{ 'BOX.SETTINGS.PENDING_APPROVAL' | translate }}</p>
+          <p hlmAlertDescription>{{ 'BOX.SETTINGS.PENDING_APPROVAL' | translate }}</p>
         </div>
       }
 
@@ -27,7 +27,7 @@
             <label hlmLabel for="settings-description">{{ 'CREATE_GYM.DESCRIPTION' | translate }}</label>
             <textarea hlmTextarea id="settings-description" formControlName="description" rows="3" maxlength="1000"></textarea>
           </div>
-          <button type="submit" hlmBtn class="h-11 md:h-10 sm:self-end" [disabled]="isSaving() || identityForm.pristine">
+          <button type="submit" hlmBtn class="sm:self-end" [disabled]="isSaving() || identityForm.pristine">
             {{ 'GLOBAL.SAVE' | translate }}
           </button>
         </div>
@@ -49,11 +49,11 @@
               </app-form-field>
             </div>
             <div class="flex gap-2 sm:mb-6">
-              <button type="button" hlmBtn variant="outline" class="h-11 md:h-10 flex-1" (click)="copy(s.enrollmentCode)">
+              <button type="button" hlmBtn variant="outline" class="flex-1" (click)="copy(s.enrollmentCode)">
                 <ng-icon name="heroClipboardDocument" size="1rem" aria-hidden="true"/>
                 {{ 'GLOBAL.COPY' | translate }}
               </button>
-              <button type="button" hlmBtn variant="outline" class="h-11 md:h-10 flex-1" (click)="openDialog('regenerate')">
+              <button type="button" hlmBtn variant="outline" class="flex-1" (click)="openDialog('regenerate')">
                 <ng-icon name="heroArrowPath" size="1rem" aria-hidden="true"/>
                 {{ 'BOX.SETTINGS.REGENERATE' | translate }}
               </button>
@@ -69,7 +69,7 @@
             </span>
           </label>
 
-          <button type="submit" hlmBtn class="h-11 md:h-10 sm:self-end" [disabled]="isSaving() || enrollmentForm.pristine">
+          <button type="submit" hlmBtn class="sm:self-end" [disabled]="isSaving() || enrollmentForm.pristine">
             {{ 'GLOBAL.SAVE' | translate }}
           </button>
 
@@ -78,7 +78,7 @@
             <div class="flex flex-col sm:flex-row gap-2">
               <input hlmInput id="settings-invite" class="flex-1 h-11 md:h-10 font-mono text-xs" readonly [value]="inviteLink()"
                      aria-describedby="settings-invite-hint"/>
-              <button type="button" hlmBtn variant="outline" class="h-11 md:h-10" (click)="copy(inviteLink())">
+              <button type="button" hlmBtn variant="outline" (click)="copy(inviteLink())">
                 <ng-icon name="heroLink" size="1rem" aria-hidden="true"/>
                 {{ 'GLOBAL.COPY' | translate }}
               </button>
@@ -104,12 +104,12 @@
           </div>
           <div hlmCardContent class="flex flex-col gap-6">
             <div class="flex flex-col gap-2">
-              <h3 class="font-semibold">{{ (s.isProgramming ? 'BOX.SETTINGS.TRANSFER_TITLE_PROG' : 'BOX.SETTINGS.TRANSFER_TITLE_BOX') | translate }}</h3>
+              <h3 class="font-bold">{{ (s.isProgramming ? 'BOX.SETTINGS.TRANSFER_TITLE_PROG' : 'BOX.SETTINGS.TRANSFER_TITLE_BOX') | translate }}</h3>
               <p class="text-sm text-muted-foreground">{{ (s.isProgramming ? 'BOX.SETTINGS.TRANSFER_DESC_PROG' : 'BOX.SETTINGS.TRANSFER_DESC_BOX') | translate }}</p>
               @if (transferCandidates().length > 0) {
                 <div class="flex flex-col sm:flex-row sm:items-end gap-2">
                   <label class="flex flex-col gap-1.5 flex-1">
-                    <span class="text-sm font-medium">{{ 'BOX.SETTINGS.TRANSFER_TO' | translate }}</span>
+                    <span class="text-sm font-bold">{{ 'BOX.SETTINGS.TRANSFER_TO' | translate }}</span>
                     <select appNativeSelect (change)="onTransferTo($any($event.target).value)">
                       <option value="" [selected]="transferTo() === null">{{ 'BOX.SETTINGS.TRANSFER_PICK' | translate }}</option>
                       @for (m of transferCandidates(); track m.id) {
@@ -117,7 +117,7 @@
                       }
                     </select>
                   </label>
-                  <button type="button" hlmBtn variant="outline" class="h-11 md:h-10" [disabled]="!transferTarget() || isSaving()"
+                  <button type="button" hlmBtn variant="outline" [disabled]="!transferTarget() || isSaving()"
                           (click)="openDialog('transfer')">
                     <ng-icon name="heroArrowsRightLeft" size="1rem" aria-hidden="true"/>
                     {{ 'BOX.SETTINGS.TRANSFER' | translate }}
@@ -130,7 +130,7 @@
 
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t pt-4">
               <span class="text-sm text-muted-foreground">{{ 'BOX.SETTINGS.DELETE_DESC' | translate }}</span>
-              <button type="button" hlmBtn variant="destructive" class="h-11 md:h-10" [disabled]="isSaving()" (click)="openDialog('delete')">
+              <button type="button" hlmBtn variant="destructive" [disabled]="isSaving()" (click)="openDialog('delete')">
                 <ng-icon name="heroTrash" size="1rem" aria-hidden="true"/>
                 {{ 'BOX.SETTINGS.DELETE' | translate }}
               </button>

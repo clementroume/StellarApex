@@ -8,8 +8,8 @@
         <div class="h-10 bg-muted rounded w-1/3"></div>
       </div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-6">
-        <div class="w-full h-96 bg-muted rounded-xl"></div>
-        <div class="w-full h-96 bg-muted rounded-xl"></div>
+        <div class="w-full h-96 bg-muted rounded-3xl"></div>
+        <div class="w-full h-96 bg-muted rounded-3xl"></div>
       </div>
     </div>
 
@@ -18,7 +18,7 @@
 
       <app-detail-header [title]="w.title" [subtitle]="w.sourceWodId ? (gymName() ?? undefined) : undefined" (back)="goBack()">
         @if (w.sourceWodId) {
-          <a id="source-wod" [routerLink]="['/wods', w.sourceWodId]" class="hover:underline text-sm flex items-center gap-1">
+          <a id="source-wod" [routerLink]="['/wods', w.sourceWodId]" class="text-primary font-semibold hover:underline text-sm flex items-center gap-1">
             <ng-icon name="heroDocumentDuplicate"></ng-icon>{{ 'WOD.MESSAGES.COPIED_FROM' | translate }}
           </a>
         } @else if (canProgram()) {
@@ -31,46 +31,46 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start mb-8">
 
-        <!-- The WOD: whiteboard (format, time cap, movements), then badges, score type and texts -->
+        <!-- The WOD: whiteboard as the hero card (format, time cap, movements), then badges, score type and texts -->
+        <div class="flex flex-col gap-6 min-w-0">
+        <app-wod-whiteboard [wod]="w" [hero]="true"/>
         <app-detail-card gapClass="gap-6">
-          <app-wod-whiteboard [wod]="w"/>
-
-          <div class="flex flex-col gap-6 border-t border-border pt-6">
+          <div class="flex flex-col gap-6">
             <div class="flex flex-wrap gap-2">
               @switch (visibility()) {
                 @case ('PUBLIC') {
-                  <div hlmBadge class="bg-success/15 text-success h-7 px-3 text-sm gap-1">
+                  <div hlmBadge class="gap-1">
                     <ng-icon name="heroGlobeAlt"></ng-icon>
                     {{ 'WOD.VISIBILITY.PUBLIC' | translate }}
                   </div>
                 }
                 @case ('GYM') {
-                  <div hlmBadge class="bg-info/15 text-info h-7 px-3 text-sm gap-1">
+                  <div hlmBadge class="gap-1">
                     <ng-icon name="heroBuildingOffice"></ng-icon>
                     {{ gymName() ?? ('WOD.VISIBILITY.GYM' | translate) }}
                   </div>
                 }
                 @case ('PRIVATE') {
-                  <div hlmBadge variant="outline" class="gap-1">
+                  <div hlmBadge class="gap-1">
                     <ng-icon name="heroLockClosed"></ng-icon>
                     {{ 'WOD.VISIBILITY.PRIVATE' | translate }}
                   </div>
                 }
               }
               @if (w.competition) {
-                <div id="competition-badge" hlmBadge class="bg-warning/15 text-warning h-7 px-3 text-sm gap-1" [title]="'WOD.MESSAGES.COMPETITION_HINT' | translate">
+                <div id="competition-badge" hlmBadge class="gap-1" [title]="'WOD.MESSAGES.COMPETITION_HINT' | translate">
                   <ng-icon name="heroTrophy"></ng-icon>
                   {{ 'WOD.FIELDS.COMPETITION' | translate }}
                 </div>
               }
               @if (w.category) {
-                <div hlmBadge class="bg-secondary/15 text-secondary h-7 px-3 text-sm">{{ 'WOD.CATEGORIES.' + w.category | translate }}</div>
+                <div hlmBadge>{{ 'WOD.CATEGORIES.' + w.category | translate }}</div>
               }
               @for (modality of w.modalities; track modality) {
-                <div hlmBadge class="bg-primary/15 text-primary h-7 px-3 text-sm">{{ 'MOVEMENT.MODALITIES.' + modality | translate }}</div>
+                <div hlmBadge>{{ 'MOVEMENT.MODALITIES.' + modality | translate }}</div>
               }
               @if (isLocked()) {
-                <div hlmBadge class="bg-warning/15 text-warning h-7 px-3 text-sm gap-1" [title]="'WOD.MESSAGES.LOCKED' | translate">
+                <div hlmBadge class="gap-1" [title]="'WOD.MESSAGES.LOCKED' | translate">
                   <ng-icon name="heroExclamationTriangle"></ng-icon>
                   {{ 'WOD.MESSAGES.LOCKED_BADGE' | translate }}
                 </div>
@@ -78,36 +78,37 @@
             </div>
 
             <dl class="text-sm md:text-base">
-              <dt class="font-semibold text-muted-foreground">{{ 'WOD.FIELDS.SCORE_TYPE' | translate }}</dt>
-              <dd>{{ 'WOD.SCORE_TYPES.' + w.scoreType | translate }}</dd>
+              <dt class="text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'WOD.FIELDS.SCORE_TYPE' | translate }}</dt>
+              <dd class="font-semibold">{{ 'WOD.SCORE_TYPES.' + w.scoreType | translate }}</dd>
             </dl>
 
 
             @if (description()) {
               <div>
-                <h4 class="text-sm font-semibold text-muted-foreground mb-2">{{ 'GLOBAL.DESCRIPTION' | translate }}</h4>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">{{ 'GLOBAL.DESCRIPTION' | translate }}</h4>
                 <p class="leading-relaxed text-sm md:text-base whitespace-pre-line">{{ description() }}</p>
               </div>
             }
             @if (notes()) {
               <div>
-                <h4 class="text-sm font-semibold text-muted-foreground mb-2">{{ 'WOD.FIELDS.NOTES' | translate }}</h4>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">{{ 'WOD.FIELDS.NOTES' | translate }}</h4>
                 <p class="leading-relaxed text-sm md:text-base whitespace-pre-line">{{ notes() }}</p>
               </div>
             }
             @if (tiebreak()) {
               <div id="tiebreak">
-                <h4 class="text-sm font-semibold text-muted-foreground mb-2">{{ 'WOD.FIELDS.TIEBREAK' | translate }}</h4>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">{{ 'WOD.FIELDS.TIEBREAK' | translate }}</h4>
                 <p class="leading-relaxed text-sm md:text-base whitespace-pre-line">{{ tiebreak() }}</p>
               </div>
             }
           </div>
         </app-detail-card>
+        </div>
 
         <!-- Scores: personal summary, leaderboard, own history -->
         <app-detail-card gapClass="gap-6">
-          <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border">
-            <h3 class="font-semibold text-lg">{{ 'SCORE.TITLE' | translate }}</h3>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-lg">{{ 'SCORE.TITLE' | translate }}</h3>
             <button type="button" id="log-score" hlmBtn size="sm" (click)="scoresStore.openNew()">
               <ng-icon name="heroPlus"></ng-icon>
               {{ 'SCORE.ACTIONS.LOG' | translate }}
@@ -121,7 +122,7 @@
           <app-score-best id="best-score" class="block"></app-score-best>
           <app-score-leaderboard class="block"></app-score-leaderboard>
           @if (scoresStore.scores().length > 0) {
-            <details id="score-history" class="group border border-border rounded-xl">
+            <details id="score-history" class="group bg-sunken rounded-2xl">
               <summary class="cursor-pointer select-none px-4 py-3 marker:text-muted-foreground text-sm font-semibold text-muted-foreground">
                 {{ 'SCORE.HISTORY' | translate }} ({{ scoresStore.scores().length }})
               </summary>

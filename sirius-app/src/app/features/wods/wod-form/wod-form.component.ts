@@ -5,8 +5,7 @@ import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {ActivatedRoute, Router, RouterModule} from '@angular/router';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {NgIconComponent, provideIcons} from '@ng-icons/core';
-import {heroBuildingOffice, heroGlobeAlt, heroLockClosed, heroTrophy} from '@ng-icons/heroicons/outline';
-import {hugeCircleArrowLeft02} from '@ng-icons/huge-icons';
+import {heroBuildingOffice, heroChevronLeft, heroGlobeAlt, heroLockClosed, heroTrophy} from '@ng-icons/heroicons/outline';
 import {HlmBadge} from '@spartan-ng/helm/badge';
 import {HlmButton} from '@spartan-ng/helm/button';
 import {HlmSpinner} from '@spartan-ng/helm/spinner';
@@ -17,6 +16,7 @@ import {AccessService} from '../../../core/services/access.service';
 import {NotificationService} from '../../../core/services/notification.service';
 import {ProblemDetail} from '../../../core/models/problem-detail.model';
 import {WodEditorComponent} from '../wod-editor/wod-editor.component';
+import {PageComponent} from '../../../shared/component/page/page.component';
 
 export type WodFormVisibility = 'PRIVATE' | 'GYM';
 
@@ -28,9 +28,9 @@ export type WodFormVisibility = 'PRIVATE' | 'GYM';
 @Component({
   selector: 'app-wod-form',
   standalone: true,
-  viewProviders: [provideIcons({heroBuildingOffice, heroGlobeAlt, heroLockClosed, heroTrophy, hugeCircleArrowLeft02})],
+  viewProviders: [provideIcons({heroBuildingOffice, heroGlobeAlt, heroLockClosed, heroTrophy, heroChevronLeft})],
   imports: [ReactiveFormsModule, RouterModule, TranslatePipe, NgIconComponent, HlmBadge, HlmButton, HlmSpinner, NativeSelectDirective,
-    WodEditorComponent],
+    WodEditorComponent, PageComponent],
   templateUrl: './wod-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })

@@ -21,7 +21,7 @@ import {heroEnvelope} from '@ng-icons/heroicons/outline';
   imports: [TranslatePipe, NgIcon, HlmAlertImports, HlmButton],
   template: `
     @if (unverified()) {
-      <div hlmAlert class="mb-4 border-warning/40" data-slot="email-verification-notice">
+      <div hlmAlert variant="warning" class="mb-4" data-slot="email-verification-notice">
         <!-- The alert forces its icon to text-current: inline colour -->
         <ng-icon name="heroEnvelope" style="color: var(--color-warning)" aria-hidden="true"/>
         <p hlmAlertTitle>{{ 'EMAIL_VERIFICATION.TITLE' | translate }}</p>

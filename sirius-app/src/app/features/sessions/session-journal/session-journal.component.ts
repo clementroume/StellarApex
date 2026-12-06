@@ -49,7 +49,7 @@ const PERSONAL_PAST_DAYS = 14;
         <ul class="divide-y">
           @for (log of logs(); track log.id) {
             <li>
-              <a [routerLink]="link(log)" class="flex items-center justify-between gap-3 py-3 px-2 -mx-2 rounded-md hover:bg-muted/50">
+              <a [routerLink]="link(log)" class="flex items-center justify-between gap-3 py-3 px-2 -mx-2 rounded-xl hover:bg-sunken">
                 <span class="min-w-0">
                   <span class="block font-medium truncate">{{ log.sessionTitle || ('SESSION.TYPES.' + log.sessionType | translate) }}</span>
                   <span class="block text-xs text-muted-foreground first-letter:uppercase">
@@ -57,9 +57,9 @@ const PERSONAL_PAST_DAYS = 14;
                   </span>
                 </span>
                 <span class="flex items-center gap-2 shrink-0">
-                  <span hlmBadge variant="secondary">{{ 'SESSION.JOURNAL.BLOCKS' | translate: {done: doneCount(log), total: log.blocks.length} }}</span>
+                  <span hlmBadge>{{ 'SESSION.JOURNAL.BLOCKS' | translate: {done: doneCount(log), total: log.blocks.length} }}</span>
                   @if (log.scores.length > 0) {
-                    <span hlmBadge class="bg-primary/15 text-primary">{{ 'SESSION.JOURNAL.SCORES' | translate: {count: log.scores.length} }}</span>
+                    <span hlmBadge>{{ 'SESSION.JOURNAL.SCORES' | translate: {count: log.scores.length} }}</span>
                   }
                 </span>
               </a>

@@ -18,6 +18,7 @@ import {RecordService} from '../../../api/aldebaran/services/record.service';
 import {MovementRecords} from '../../../api/aldebaran/models/record.model';
 import {UnitService} from '../../../core/services/unit.service';
 import {LiftSummary, liftSummary} from '../../records/record.utils';
+import {PageComponent} from '../../../shared/component/page/page.component';
 
 import {heroPlus} from '@ng-icons/heroicons/outline';
 import {hugeCardiogram02, hugeDumbbell01, hugeGymnastic} from '@ng-icons/huge-icons';
@@ -37,7 +38,7 @@ const PREVIEW_SIZE = 4;
   viewProviders: [provideIcons({heroPlus, hugeCardiogram02, hugeDumbbell01, hugeGymnastic})],
   selector: 'app-movement-list',
   standalone: true,
-  imports: [HlmButton, HlmBadge, CommonModule, RouterModule, TranslatePipe, FormsModule, NgIcon, SearchInputComponent, ListStateComponent],
+  imports: [HlmButton, HlmBadge, CommonModule, RouterModule, TranslatePipe, FormsModule, NgIcon, SearchInputComponent, ListStateComponent, PageComponent],
   templateUrl: './movement-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `

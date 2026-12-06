@@ -1,29 +1,29 @@
 @let title = (inSession() ? 'SCORE.LEADERBOARD.SESSION_TITLE' : 'SCORE.LEADERBOARD.TITLE') | translate;
 <section class="flex flex-col gap-3" [attr.aria-label]="title">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <h4 class="text-sm font-semibold text-muted-foreground flex items-center gap-1">
+    <h4 class="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
       <ng-icon name="heroTrophy"></ng-icon>
       {{ title }}
     </h4>
     <div class="flex flex-wrap items-center gap-2">
       @if (scalingLevels().length > 1) {
-        <div class="field-group" role="group" [attr.aria-label]="'SCORE.FIELDS.SCALING' | translate">
+        <div class="choice-track" role="group" [attr.aria-label]="'SCORE.FIELDS.SCALING' | translate">
           @for (level of scalingLevels(); track level) {
-            <button type="button" hlmBtn variant="outline" size="sm" class="aria-pressed:bg-muted aria-pressed:font-semibold" [attr.aria-pressed]="scaling() === level"
+            <button type="button" hlmBtn variant="choice" size="sm" class="flex-1" [attr.aria-pressed]="scaling() === level"
                     (click)="onScalingChange(level)">{{ (level === 'RX' ? 'SCORE.SCALING.RX' : 'SCORE.SCALING.OFFICIAL') | translate }}</button>
           }
         </div>
       }
-      <div class="field-group" role="group" [attr.aria-label]="'DIVISION.LABEL' | translate" data-slot="division-filter">
-        <button type="button" hlmBtn variant="outline" size="sm" class="aria-pressed:bg-muted aria-pressed:font-semibold"
+      <div class="choice-track" role="group" [attr.aria-label]="'DIVISION.LABEL' | translate" data-slot="division-filter">
+        <button type="button" hlmBtn variant="choice" size="sm" class="flex-1"
                 [attr.aria-pressed]="division() === null" (click)="onDivisionChange(null)">{{ 'DIVISION.ALL' | translate }}</button>
         @for (d of divisions(); track d) {
-          <button type="button" hlmBtn variant="outline" size="sm" class="aria-pressed:bg-muted aria-pressed:font-semibold"
+          <button type="button" hlmBtn variant="choice" size="sm" class="flex-1"
                   [attr.aria-pressed]="division() === d" (click)="onDivisionChange(d)">{{ 'DIVISION.' + d | translate }}</button>
         }
       </div>
       @if (!store.wod()?.teamSize) {
-        <select appNativeSelect class="h-8 md:h-8 w-auto max-w-40" data-slot="age-group-filter"
+        <select appNativeSelect class="h-10 w-auto max-w-40" data-slot="age-group-filter"
                 [attr.aria-label]="'AGE_GROUP.LABEL' | translate" (change)="onAgeGroupChange($any($event.target).value)">
           <option value="" [selected]="ageGroup() === null">{{ 'AGE_GROUP.ALL' | translate }}</option>
           @for (group of ageGroups; track group) {
@@ -32,21 +32,21 @@
         </select>
       }
       @if (isCompetition()) {
-        <label class="flex items-center gap-2 cursor-pointer text-sm">
+        <label class="flex items-center gap-2 cursor-pointer text-sm font-semibold">
           <input id="leaderboard-verified" type="checkbox" class="size-4 accent-(--color-success)"
                  [checked]="verifiedOnly()" (change)="onVerifiedOnlyChange($any($event.target).checked)"/>
           {{ 'SCORE.LEADERBOARD.VERIFIED_ONLY' | translate }}
         </label>
       }
       @if (boxes().length > 0) {
-        <label class="flex items-center gap-2 cursor-pointer text-sm">
+        <label class="flex items-center gap-2 cursor-pointer text-sm font-semibold">
           <input id="leaderboard-my-boxes" type="checkbox" class="size-4 accent-(--color-primary)"
                  [checked]="myBoxes()" (change)="onMyBoxesChange($any($event.target).checked)"/>
           {{ (boxes().length > 1 ? 'SCORE.LEADERBOARD.MY_BOXES' : 'SCORE.LEADERBOARD.MY_BOX') | translate }}
         </label>
       }
       @if (progs().length > 0) {
-        <label class="flex items-center gap-2 cursor-pointer text-sm">
+        <label class="flex items-center gap-2 cursor-pointer text-sm font-semibold">
           <input id="leaderboard-my-progs" type="checkbox" class="size-4 accent-(--color-secondary)"
                  [checked]="myProgs()" (change)="onMyProgsChange($any($event.target).checked)"/>
           {{ (progs().length > 1 ? 'SCORE.LEADERBOARD.MY_PROGS' : 'SCORE.LEADERBOARD.MY_PROG') | translate }}
@@ -60,18 +60,19 @@
       {{ (isLoading() ? 'SCORE.LEADERBOARD.LOADING' : 'SCORE.LEADERBOARD.EMPTY') | translate }}
     </p>
   } @else {
-    <ol class="flex flex-col divide-y divide-border">
+    <ol class="flex flex-col">
       @for (score of rows(); track score.id; let i = $index) {
-        <li class="py-2 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2" [class.bg-primary/10]="score.userId === myId()"
+        <li class="py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-2 border-foreground/10 not-first:border-t aria-[current=true]:border-transparent aria-[current=true]:bg-primary/10"
             [attr.aria-current]="score.userId === myId() ? 'true' : null">
-          <span class="w-8 text-right font-bold tabular-nums">{{ i + 1 }}</span>
-          <span class="flex-1 min-w-24 truncate" [class.italic]="!names()[score.userId]">{{ name(score) }}</span>
+          <span class="grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold tabular-nums"
+                [class]="i === 0 ? 'bg-secondary text-secondary-content' : 'bg-track'">{{ i + 1 }}</span>
+          <span class="flex-1 min-w-24 truncate font-semibold" [class.italic]="!names()[score.userId]">{{ name(score) }}</span>
           @if (score.verifiedAt) {
-            <span class="text-success" [title]="'SCORE.VERIFIED' | translate" [attr.aria-label]="'SCORE.VERIFIED' | translate">
+            <span class="text-primary" [title]="'SCORE.VERIFIED' | translate" [attr.aria-label]="'SCORE.VERIFIED' | translate">
               <ng-icon name="heroCheckBadge"></ng-icon>
             </span>
           }
-          <span class="font-semibold">{{ value(score) }}</span>
+          <span class="font-extrabold tabular-nums">{{ value(score) }}</span>
           @if (tiebreak(score); as tb) {
             <span class="text-sm text-muted-foreground">{{ 'SCORE.TIEBREAK_SHORT' | translate: {time: tb} }}</span>
           }
@@ -84,7 +85,7 @@
                     <ng-icon name="heroXMark"></ng-icon>
                   </button>
                 } @else {
-                  <button type="button" hlmBtn variant="outline" size="xs" class="border-success/40 text-success hover:bg-success/10" (click)="store.setVerified(score, true)">
+                  <button type="button" hlmBtn variant="outline" size="xs" (click)="store.setVerified(score, true)">
                     <ng-icon name="heroCheckBadge"></ng-icon>{{ 'SCORE.ACTIONS.VERIFY' | translate }}
                   </button>
                 }

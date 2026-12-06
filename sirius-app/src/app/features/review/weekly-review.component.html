@@ -1,7 +1,7 @@
 <app-page [title]="'TRAINING.REVIEW.TITLE' | translate" [subtitle]="'REVIEW.SUBTITLE' | translate">
   <hlm-dialog pageTitleAside>
     <button hlmDialogTrigger type="button" data-slot="review-help"
-            class="flex size-7 flex-none items-center justify-center rounded-full border text-sm font-bold text-muted-foreground hover:bg-muted"
+            class="flex size-8 flex-none items-center justify-center rounded-full bg-card shadow-card text-sm font-extrabold text-muted-foreground hover:text-foreground"
             [attr.aria-label]="'REVIEW.HELP.OPEN' | translate">?</button>
     <hlm-dialog-content *hlmDialogPortal="let ctx" class="max-h-[85dvh] overflow-y-auto gap-4 sm:max-w-lg"
                         [closeLabel]="'GLOBAL.CLOSE' | translate">
@@ -12,7 +12,7 @@
       <dl class="flex flex-col gap-3" data-slot="review-help-text">
         @for (part of helpParts; track part) {
           <div>
-            <dt class="font-semibold">{{ 'REVIEW.' + part + '.TITLE' | translate }}</dt>
+            <dt class="font-bold">{{ 'REVIEW.' + part + '.TITLE' | translate }}</dt>
             <dd class="text-muted-foreground">{{ 'REVIEW.HELP.' + part | translate }}</dd>
           </div>
         }
@@ -26,10 +26,10 @@
         <ng-icon name="heroChevronLeft"/>
       </button>
       <div class="flex flex-1 flex-col items-center">
-        <span class="flex items-center gap-2 font-semibold">
+        <span class="flex items-center gap-2 font-bold">
           {{ weekText() }}
           @if (isCurrent()) {
-            <span hlmBadge class="bg-primary/15 text-primary">{{ 'REVIEW.CURRENT' | translate }}</span>
+            <span hlmBadge>{{ 'REVIEW.CURRENT' | translate }}</span>
           }
         </span>
         @if (windowText()) {

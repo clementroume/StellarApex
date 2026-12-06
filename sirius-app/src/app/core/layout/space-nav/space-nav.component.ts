@@ -13,12 +13,12 @@ import {SpacesService} from '../spaces.service';
   template: `
     @if (spacesService.current(); as space) {
       @if (space.children.length > 1) {
-        <nav class="border-b bg-background" [attr.aria-label]="space.label | translate">
+        <nav class="bg-background" [attr.aria-label]="space.label | translate">
           <ul class="mx-auto flex max-w-7xl gap-1 overflow-x-auto no-scrollbar px-3 md:px-6">
             @for (link of space.children; track link.link) {
               <li class="shrink-0">
-                <a [routerLink]="link.link" routerLinkActive="border-primary text-foreground" ariaCurrentWhenActive="page"
-                   class="flex items-center gap-2 h-11 px-3 border-b-2 border-transparent text-sm font-medium text-muted-foreground hover:text-foreground">
+                <a [routerLink]="link.link" routerLinkActive="" ariaCurrentWhenActive="page"
+                   class="relative flex items-center gap-2 h-11 px-3 text-sm font-semibold text-muted-foreground hover:text-foreground after:absolute after:inset-x-3 after:bottom-1 after:h-[3px] after:rounded-full aria-[current=page]:text-foreground aria-[current=page]:font-bold aria-[current=page]:after:bg-primary">
                   <ng-icon [name]="link.icon" size="1.1rem" aria-hidden="true"/>
                   {{ link.label | translate }}
                 </a>

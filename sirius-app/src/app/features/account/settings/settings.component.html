@@ -1,21 +1,21 @@
 <section hlmCard>
   <div hlmCardHeader>
     <h2 hlmCardTitle class="flex items-center gap-2 text-xl">
-      <ng-icon name="heroCog8Tooth" size="1.5rem" class="text-accent" aria-hidden="true"/>
+      <ng-icon name="heroCog8Tooth" size="1.5rem" class="text-primary" aria-hidden="true"/>
       {{ 'SETTINGS.TITLE' | translate }}
     </h2>
   </div>
 
   <div hlmCardContent class="flex flex-col gap-6">
     @if (isSupportSession()) {
-      <div hlmAlert class="border-warning/40 text-warning">
+      <div hlmAlert variant="warning">
         <ng-icon name="heroExclamationTriangle" aria-hidden="true"/>
-        <p hlmAlertDescription class="text-warning">{{ 'ADMIN.SUPPORT.ACCOUNT_LOCKED' | translate }}</p>
+        <p hlmAlertDescription>{{ 'ADMIN.SUPPORT.ACCOUNT_LOCKED' | translate }}</p>
       </div>
     } @else {
       <form (ngSubmit)="onSubmit()" [formGroup]="passwordForm">
-        <fieldset class="flex flex-col gap-4 rounded-lg border p-4">
-          <legend class="px-1 text-sm font-semibold">{{ 'SETTINGS.PASSWORD_SUBTITLE' | translate }}</legend>
+        <fieldset class="flex flex-col gap-4 rounded-2xl bg-sunken p-4">
+          <legend class="float-left mb-1 w-full text-sm text-muted-foreground">{{ 'SETTINGS.PASSWORD_SUBTITLE' | translate }}</legend>
 
           <app-form-field for="currentPassword" icon="heroKey" [label]="'SETTINGS.CURRENT_PASSWORD' | translate">
             <input hlmInputGroupInput id="currentPassword" formControlName="currentPassword" type="password"
@@ -38,7 +38,7 @@
           </app-form-field>
 
           <div class="flex justify-end">
-            <button hlmBtn size="lg" type="submit" [disabled]="passwordForm.invalid">
+            <button hlmBtn type="submit" [disabled]="passwordForm.invalid">
               {{ 'SETTINGS.CHANGE_PASSWORD_BTN' | translate }}
             </button>
           </div>
@@ -46,11 +46,11 @@
       </form>
     }
 
-    <fieldset class="flex flex-col gap-2 rounded-lg border p-4">
-      <legend class="px-1 text-sm font-semibold">{{ 'SETTINGS.LANGUAGE_TITLE' | translate }}</legend>
+    <fieldset class="flex flex-col gap-2 rounded-2xl bg-sunken p-4">
+      <legend class="float-left mb-1 w-full text-base font-bold">{{ 'SETTINGS.LANGUAGE_TITLE' | translate }}</legend>
       <label hlmLabel for="languageSelect">{{ 'SETTINGS.LANGUAGE_LABEL' | translate }}</label>
       <div class="relative">
-        <ng-icon name="heroGlobeAlt" class="absolute left-3 top-1/2 -translate-y-1/2 z-10 text-accent pointer-events-none"
+        <ng-icon name="heroGlobeAlt" class="absolute left-3 top-1/2 -translate-y-1/2 z-10 text-primary pointer-events-none"
                  aria-hidden="true"/>
         <hlm-native-select selectId="languageSelect" class="w-full" selectClass="h-11 md:h-10 pl-9"
                            [value]="translate.currentLang()" (valueChange)="changeLanguage($event)">
@@ -60,14 +60,14 @@
       </div>
     </fieldset>
 
-    <fieldset class="flex flex-col gap-2 rounded-lg border p-4">
-      <legend class="px-1 text-sm font-semibold">{{ 'SETTINGS.APPEARANCE_TITLE' | translate }}</legend>
+    <fieldset class="flex flex-col gap-2 rounded-2xl bg-sunken p-4">
+      <legend class="float-left mb-1 w-full text-base font-bold">{{ 'SETTINGS.APPEARANCE_TITLE' | translate }}</legend>
       <p class="text-sm text-muted-foreground mb-2">{{ 'SETTINGS.PALETTE_HINT' | translate }}</p>
       <app-palette-picker/>
     </fieldset>
 
-    <fieldset class="flex flex-col gap-2 rounded-lg border p-4">
-      <legend class="px-1 text-sm font-semibold">{{ 'SETTINGS.PRIVACY_TITLE' | translate }}</legend>
+    <fieldset class="flex flex-col gap-2 rounded-2xl bg-sunken p-4">
+      <legend class="float-left mb-1 w-full text-base font-bold">{{ 'SETTINGS.PRIVACY_TITLE' | translate }}</legend>
       <div class="flex items-start gap-3">
         <hlm-switch class="mt-1" inputId="public-leaderboard-name" [checked]="publicLeaderboardName()"
                     [disabled]="isSupportSession()" aria-describedby="public-leaderboard-name-hint"
@@ -82,8 +82,8 @@
     </fieldset>
 
     @if (!isSupportSession()) {
-      <fieldset class="flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4">
-        <legend class="px-1 text-sm font-semibold text-destructive flex items-center gap-2">
+      <fieldset class="flex flex-col gap-3 rounded-2xl bg-destructive/10 p-4">
+        <legend class="float-left mb-1 w-full text-base font-bold text-destructive flex items-center gap-2">
           <ng-icon name="heroExclamationTriangle" size="1.25rem" aria-hidden="true"/>
           {{ 'SETTINGS.DANGER_ZONE_TITLE' | translate }}
         </legend>

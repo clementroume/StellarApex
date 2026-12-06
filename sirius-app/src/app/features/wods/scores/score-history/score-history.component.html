@@ -1,36 +1,36 @@
 @if (store.scores().length === 0) {
   <p class="italic text-muted-foreground">{{ 'SCORE.MESSAGES.EMPTY' | translate }}</p>
 } @else {
-  <ul class="flex flex-col divide-y divide-border">
+  <ul class="flex flex-col divide-y divide-foreground/10">
     @for (score of store.scores(); track score.id) {
       <li class="py-3 flex flex-wrap items-start justify-between gap-2">
         <div class="flex flex-col gap-1">
           <div class="flex flex-wrap items-center gap-2">
             <span class="text-sm text-muted-foreground">{{ date(score) }}</span>
-            <span class="font-bold">{{ value(score) }}</span>
-            <span hlmBadge variant="secondary">{{ levelKey(score) | translate }}</span>
+            <span class="font-extrabold tabular-nums">{{ value(score) }}</span>
+            <span hlmBadge>{{ levelKey(score) | translate }}</span>
             @if (score.tiebreakSeconds) {
               <span class="text-sm text-muted-foreground" [title]="'SCORE.FIELDS.TIEBREAK' | translate">
                 {{ 'SCORE.TIEBREAK_SHORT' | translate: {time: duration(score.tiebreakSeconds)} }}
               </span>
             }
             @if (score.personalRecord) {
-              <span hlmBadge class="bg-warning/15 text-warning gap-1">
+              <span hlmBadge variant="highlight" class="gap-1">
                 <ng-icon name="heroTrophy"></ng-icon>{{ 'SCORE.PR' | translate }}
               </span>
             }
             @if (score.teamMemberIds?.length) {
-              <span hlmBadge variant="outline" class="team-badge gap-1">
+              <span hlmBadge class="team-badge gap-1">
                 <ng-icon name="heroUsers"></ng-icon>{{ 'SCORE.TEAM_OF' | translate: {count: score.teamMemberIds?.length} }}
               </span>
             }
             @if (score.verifiedAt) {
-              <span hlmBadge class="bg-success/15 text-success gap-1">
+              <span hlmBadge class="gap-1">
                 <ng-icon name="heroCheckBadge"></ng-icon>{{ 'SCORE.VERIFIED_BY' | translate: {name: staffName(score.verifiedBy)} }}
               </span>
             }
             @else if (score.verificationRequested) {
-              <span hlmBadge class="bg-info/15 text-info gap-1">
+              <span hlmBadge class="gap-1">
                 <ng-icon name="heroClock"></ng-icon>{{ 'SCORE.SUBMITTED' | translate }}
               </span>
             }
@@ -54,7 +54,7 @@
                     [attr.aria-label]="'GLOBAL.EDIT' | translate" [title]="'GLOBAL.EDIT' | translate">
               <ng-icon name="heroPencilSquare"></ng-icon>
             </button>
-            <button type="button" hlmBtn variant="ghost" size="icon-sm" class="text-error" (click)="store.delete(score)"
+            <button type="button" hlmBtn variant="ghost" size="icon-sm" class="text-destructive" (click)="store.delete(score)"
                     [attr.aria-label]="'GLOBAL.DELETE' | translate" [title]="'GLOBAL.DELETE' | translate">
               <ng-icon name="heroTrash"></ng-icon>
             </button>

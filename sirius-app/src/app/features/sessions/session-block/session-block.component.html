@@ -1,4 +1,4 @@
-<article class="flex flex-col gap-4 rounded-xl border bg-card p-4 md:p-6" [attr.aria-labelledby]="'block-' + block().id">
+<article class="flex flex-col gap-4 rounded-3xl bg-card shadow-card p-4 md:p-6" [attr.aria-labelledby]="'block-' + block().id">
   <header class="flex flex-wrap items-start justify-between gap-3">
     <div class="min-w-0 flex flex-col gap-1">
       <h2 [id]="'block-' + block().id" class="text-lg font-bold flex flex-wrap items-baseline gap-2">
@@ -12,13 +12,13 @@
       }
       <div class="flex flex-wrap gap-1">
         @if (block().competition) {
-          <span hlmBadge class="bg-warning/15 text-warning gap-1"><ng-icon name="heroTrophy" aria-hidden="true"/>{{ 'WOD.FIELDS.COMPETITION' | translate }}</span>
+          <span hlmBadge class="gap-1"><ng-icon name="heroTrophy" aria-hidden="true"/>{{ 'WOD.FIELDS.COMPETITION' | translate }}</span>
         }
         @if (block().stimulus) {
-          <span hlmBadge variant="secondary">{{ 'SESSION.STIMULI.' + block().stimulus | translate }}</span>
+          <span hlmBadge>{{ 'SESSION.STIMULI.' + block().stimulus | translate }}</span>
         }
         @if (block().plannedMinutes) {
-          <span hlmBadge variant="outline" class="gap-1"><ng-icon name="heroClock" aria-hidden="true"/>{{ 'SESSION.MINUTES' | translate: {count: block().plannedMinutes} }}</span>
+          <span hlmBadge variant="chrono" class="gap-1"><ng-icon name="heroClock" aria-hidden="true"/>{{ 'SESSION.MINUTES' | translate: {count: block().plannedMinutes} }}</span>
         }
       </div>
     </div>
@@ -26,7 +26,7 @@
       <label class="flex items-center gap-2 cursor-pointer select-none">
         <input type="checkbox" class="size-6 accent-(--color-success)" [checked]="done()" (change)="toggleDone($event)"
                [attr.aria-label]="'SESSION.BLOCK_DONE' | translate: {kind: ('SESSION.KINDS.' + block().kind | translate)}"/>
-        <span class="text-sm">{{ 'SESSION.BLOCK_DONE_SHORT' | translate }}</span>
+        <span class="text-sm font-semibold">{{ 'SESSION.BLOCK_DONE_SHORT' | translate }}</span>
       </label>
     }
   </header>
@@ -40,16 +40,16 @@
       <!-- The title goes on the whiteboard's format line ("Fran · For Time", lot E mockup v4) -->
       <p class="text-sm text-muted-foreground flex flex-wrap items-center gap-2">
         @if (block().borrowed) {
-          <span hlmBadge variant="outline">{{ 'SESSION.BORROWED' | translate }}</span>
+          <span hlmBadge>{{ 'SESSION.BORROWED' | translate }}</span>
         }
-        <a [routerLink]="['/wods', w.id]" class="text-primary hover:underline">{{ 'SESSION.LEADERBOARD' | translate }}</a>
+        <a [routerLink]="['/wods', w.id]" class="font-semibold text-primary hover:underline">{{ 'SESSION.LEADERBOARD' | translate }}</a>
       </p>
       <app-wod-whiteboard [wod]="w" [heading]="w.title || null"/>
     </div>
 
-    <section class="flex flex-col gap-3 border-t pt-4" [attr.aria-label]="'SCORE.TITLE' | translate">
+    <section class="flex flex-col gap-3 border-t border-foreground/10 pt-4" [attr.aria-label]="'SCORE.TITLE' | translate">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="font-semibold">{{ 'SESSION.MY_SCORE' | translate }}</h3>
+        <h3 class="font-bold">{{ 'SESSION.MY_SCORE' | translate }}</h3>
         @if (canLogScore()) {
           <button type="button" hlmBtn size="sm" class="log-score" (click)="store.openNew()">
             <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'SCORE.ACTIONS.LOG' | translate }}
@@ -61,7 +61,7 @@
       }
       @if (wod()) {
         <app-score-history class="block"/>
-        <button type="button" class="session-leaderboard-toggle self-start text-sm text-primary hover:underline"
+        <button type="button" class="session-leaderboard-toggle self-start text-sm font-semibold text-primary hover:underline"
                 [attr.aria-expanded]="showLeaderboard()" (click)="showLeaderboard.set(!showLeaderboard())">
           {{ 'SESSION.SESSION_LEADERBOARD' | translate }} {{ showLeaderboard() ? '▴' : '▾' }}
         </button>
@@ -72,12 +72,12 @@
     </section>
 
     @if (canJudge()) {
-      <section class="flex flex-col gap-2 border-t pt-4 verification-queue" [attr.aria-label]="'SESSION.QUEUE.TITLE' | translate">
-        <h3 class="font-semibold">{{ 'SESSION.QUEUE.TITLE' | translate }}</h3>
-        <ul class="divide-y">
+      <section class="flex flex-col gap-2 border-t border-foreground/10 pt-4 verification-queue" [attr.aria-label]="'SESSION.QUEUE.TITLE' | translate">
+        <h3 class="font-bold">{{ 'SESSION.QUEUE.TITLE' | translate }}</h3>
+        <ul class="divide-y divide-foreground/10">
           @for (score of queue(); track score.id) {
             <li class="py-2 flex flex-wrap items-center justify-between gap-2">
-              <span><span class="font-medium">{{ athleteName(score) }}</span> · <span class="tabular-nums">{{ scoreValue(score) }}</span>
+              <span><span class="font-bold">{{ athleteName(score) }}</span> · <span class="font-extrabold tabular-nums">{{ scoreValue(score) }}</span>
                 · {{ levelKey(score) | translate }}
                 @for (line of changedLines(score); track $index) {
                   <span class="block text-sm text-muted-foreground">{{ line }}</span>

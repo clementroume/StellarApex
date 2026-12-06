@@ -1,6 +1,6 @@
 <app-page [title]="'BOX.SESSIONS.TITLE' | translate" [subtitle]="'SESSION.WEEK.SUBTITLE' | translate">
   @if (canCreate()) {
-    <a pageActions hlmBtn size="lg" routerLink="/box/sessions/new" [queryParams]="{date: monday() > today ? monday() : today}">
+    <a pageActions hlmBtn routerLink="/box/sessions/new" [queryParams]="{date: monday() > today ? monday() : today}">
       <ng-icon name="heroPlus" aria-hidden="true"/>
       {{ 'SESSION.ACTIONS.NEW' | translate }}
     </a>
@@ -12,7 +12,7 @@
       <ng-icon name="heroChevronLeft"/>
     </button>
     <div class="flex flex-col items-center">
-      <span id="week-label" class="font-semibold">{{ weekLabel() }}</span>
+      <span id="week-label" class="font-bold">{{ weekLabel() }}</span>
       @if (!isCurrentWeek()) {
         <button type="button" class="text-sm text-primary hover:underline" (click)="thisWeek()">{{ 'SESSION.WEEK.THIS_WEEK' | translate }}</button>
       }
@@ -30,7 +30,7 @@
   } @else {
     @if (specialties().length > 0) {
       <section class="mb-6 flex flex-col gap-3" aria-labelledby="specialties-title">
-        <h2 id="specialties-title" class="text-lg font-semibold">{{ 'SESSION.WEEK.SPECIALTIES' | translate }}</h2>
+        <h2 id="specialties-title" class="text-lg font-bold">{{ 'SESSION.WEEK.SPECIALTIES' | translate }}</h2>
         <div class="grid gap-3 md:grid-cols-2">
           @for (session of specialties(); track session.id) {
             <app-session-card [session]="session" [showDate]="false"/>
@@ -42,7 +42,7 @@
     <ol class="flex flex-col gap-4">
       @for (d of days(); track d.day) {
         <li class="flex flex-col gap-2" [attr.aria-current]="d.isToday ? 'date' : null">
-          <h2 class="text-sm font-semibold uppercase tracking-wide first-letter:uppercase"
+          <h2 class="text-xs font-bold uppercase tracking-wider"
               [class.text-primary]="d.isToday" [class.text-muted-foreground]="!d.isToday">
             {{ d.label }}
           </h2>

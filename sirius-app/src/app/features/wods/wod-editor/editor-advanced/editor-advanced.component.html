@@ -1,13 +1,13 @@
 @let g = group();
 <div [formGroup]="g" class="flex flex-col gap-3" [attr.data-revision]="revision()">
   @for (name of switches(); track name) {
-    <div class="rounded-xl border" [attr.data-advanced]="name">
+    <div class="rounded-3xl bg-card shadow-card" [attr.data-advanced]="name">
       <label class="flex items-center justify-between gap-3 p-3 cursor-pointer">
         <span class="flex flex-col">
-          <span class="text-sm font-medium flex flex-wrap items-center gap-2">
+          <span class="text-sm font-bold flex flex-wrap items-center gap-2">
             {{ 'WOD.EDITOR.ADVANCED.' + name + '.TITLE' | translate }}
             @if (name === 'partitioned') {
-              <span class="rounded-full border border-secondary px-2 text-xs text-secondary">{{ 'WOD.BOARD.PARTITIONED' | translate }}</span>
+              <span class="rounded-full bg-track px-2 text-xs font-bold">{{ 'WOD.BOARD.PARTITIONED' | translate }}</span>
             }
           </span>
           <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.ADVANCED.' + name + '.HINT' | translate }}</span>
@@ -22,7 +22,7 @@
             @case ('blocksOn') {
               <ol formArrayName="blocks" class="flex flex-col gap-2">
                 @for (block of g.controls.blocks.controls; track block; let i = $index) {
-                  <li [formGroupName]="i" class="editor-block flex flex-wrap items-end gap-2 rounded-xl border border-primary/40 p-2">
+                  <li [formGroupName]="i" class="editor-block flex flex-wrap items-end gap-2 rounded-2xl bg-sunken p-3">
                     <span class="font-bold pb-2 w-full sm:w-auto">{{ 'WOD.BOARD.BLOCK' | translate: {index: i + 1} }}</span>
                     <label class="flex flex-col gap-1 w-20">
                       <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.ROUNDS' | translate }}</span>
@@ -128,7 +128,7 @@
                 @if (results().length > 0) {
                   <ul class="flex flex-col divide-y rounded-md border" id="follows-results">
                     @for (wod of results(); track wod.id) {
-                      <li><button type="button" class="w-full px-3 py-2 text-left text-sm hover:bg-muted" (click)="pickFollowed(wod)">{{ wod.title }}</button></li>
+                      <li><button type="button" class="w-full px-3 py-2 text-left text-sm hover:bg-sunken" (click)="pickFollowed(wod)">{{ wod.title }}</button></li>
                     }
                   </ul>
                 }

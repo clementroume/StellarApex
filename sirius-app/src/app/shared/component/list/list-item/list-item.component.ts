@@ -14,9 +14,9 @@ import {heroChevronRight} from '@ng-icons/heroicons/outline';
   template: `
     <li>
       <a [routerLink]="link()"
-         class="w-full flex items-center justify-between gap-4 p-4 hover:bg-muted/60 transition-colors group">
+         class="w-full flex items-center justify-between gap-4 px-4 py-3 hover:bg-sunken transition-colors group">
         <div class="flex items-center gap-4 min-w-0">
-          <div class="size-12 shrink-0 rounded-lg overflow-hidden bg-muted text-muted-foreground flex items-center justify-center">
+          <div class="size-12 shrink-0 rounded-2xl overflow-hidden bg-sunken text-muted-foreground flex items-center justify-center">
             @if (imageUrl()) {
               <img [ngSrc]="imageUrl()!" [alt]="title()" width="48" height="48" class="object-cover size-full"/>
             } @else {
@@ -24,10 +24,10 @@ import {heroChevronRight} from '@ng-icons/heroicons/outline';
             }
           </div>
           <div class="flex flex-col min-w-0">
-            <div class="font-semibold text-lg flex items-center gap-2">
+            <div class="font-bold flex items-center gap-2">
               <span class="truncate">{{ title() }}</span>
               @if (badge()) {
-                <span hlmBadge variant="secondary" class="font-normal">{{ badge() }}</span>
+                <span hlmBadge>{{ badge() }}</span>
               }
             </div>
             @if (subtitle()) {

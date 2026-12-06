@@ -77,8 +77,8 @@ describe('WodListComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(lastFilters()).toEqual({scope: 'PUBLIC', search: undefined, type: undefined, structure: undefined, category: undefined});
     expect((mockWodService.getWods.mock.lastCall as any[])[4]).toBe('title,asc');
-    const chips = [...el.querySelectorAll('.family-chip')].map(c => c.textContent?.trim());
-    expect(chips).toEqual(['WOD.ACTIONS.ALL_CATEGORIES · 74', 'WOD.CATEGORIES.GIRLS · 28', 'WOD.CATEGORIES.OPEN · 46']);
+    const chips = [...el.querySelectorAll('.family-chip')].map(c => c.textContent?.trim().replace(/\s+/g, ' '));
+    expect(chips).toEqual(['WOD.ACTIONS.ALL_CATEGORIES 74', 'WOD.CATEGORIES.GIRLS 28', 'WOD.CATEGORIES.OPEN 46']);
     expect(el.querySelectorAll('.catalogue-row').length).toBe(2);
     expect(el.textContent).toContain('Thruster · Pull-up');
     expect(component.range()).toEqual({from: 1, to: 20, total: 45});

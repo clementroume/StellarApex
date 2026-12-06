@@ -30,6 +30,7 @@
     "@angular/platform-browser": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@angular/service-worker": "^22.3.0",
+    "@fontsource-variable/manrope": "^5.3.2",
     "@ng-icons/core": "^36.2.0",
     "@ng-icons/heroicons": "^36.2.0",
     "@ng-icons/huge-icons": "^36.2.0",

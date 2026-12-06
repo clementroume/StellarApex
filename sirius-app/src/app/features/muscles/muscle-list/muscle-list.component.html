@@ -1,14 +1,11 @@
-<div class="container mx-auto pb-12 px-2 sm:px-0">
-  <div class="head">
-    <h1 class="text-3xl font-bold">{{ 'MUSCLE.TITLE' | translate }}</h1>
-    <div class="search">
-      <app-search-input
-        [compact]="true"
-        [placeholder]="'MUSCLE.ACTIONS.SEARCH' | translate"
-        [value]="searchQuery()"
-        (valueChange)="onSearchChange($event)">
-      </app-search-input>
-    </div>
+<app-page class="block pb-12" [title]="'MUSCLE.TITLE' | translate" width="max-w-6xl">
+  <div pageActions class="search">
+    <app-search-input
+      [compact]="true"
+      [placeholder]="'MUSCLE.ACTIONS.SEARCH' | translate"
+      [value]="searchQuery()"
+      (valueChange)="onSearchChange($event)">
+    </app-search-input>
   </div>
 
   <app-list-state
@@ -23,7 +20,7 @@
     } @else {
       <div #regions class="regions mb-4" role="group" data-slot="regions" [attr.aria-label]="'MUSCLE.FIELDS.REGION' | translate">
         @for (region of regionKeys(); track region) {
-          <button hlmBtn variant="outline" size="sm" type="button" class="rounded-full aria-pressed:border-secondary aria-pressed:bg-secondary/15"
+          <button hlmBtn variant="chip" size="sm" type="button"
                   [attr.aria-pressed]="activeRegion() === region" (click)="activeRegion.set(region)">
             {{ 'MUSCLE.REGIONS.' + region | translate }}
           </button>
@@ -37,7 +34,7 @@
     }
 
     <ng-template #rows>
-      <ul class="list-none p-0" data-slot="muscle-rows">
+      <ul class="list-none bg-card rounded-3xl shadow-card px-4 py-1" data-slot="muscle-rows">
         @for (row of shownRows(); track row.muscle.id) {
           <li [class.member]="row.isMember">
             <a class="row hover:text-primary" [routerLink]="['/muscles', row.muscle.id]">
@@ -47,7 +44,7 @@
                 <span class="thumb flex items-center justify-center text-xl font-bold text-muted-foreground" aria-hidden="true">{{ getLocalizedName(row.muscle).charAt(0) }}</span>
               }
               <span class="min-w-0 flex-1">
-                <span class="block truncate font-semibold">{{ getLocalizedName(row.muscle) }}</span>
+                <span class="block truncate font-bold">{{ getLocalizedName(row.muscle) }}</span>
                 @if (isSearching() && getLocalizedName(row.muscle) !== row.muscle.medicalName) {
                   <span class="block truncate text-sm text-muted-foreground">{{ row.muscle.medicalName }}</span>
                 }
@@ -70,10 +67,10 @@
 
   @if (isAdmin()) {
     <div class="pt-8 flex flex-col md:flex-row justify-end gap-4">
-      <a hlmBtn size="lg" routerLink="/muscles/new" class="min-w-36">
+      <a hlmBtn routerLink="/muscles/new">
         <ng-icon name="heroPlus" aria-hidden="true"></ng-icon>
         {{ 'MUSCLE.ACTIONS.ADD' | translate }}
       </a>
     </div>
   }
-</div>
+</app-page>

@@ -14,9 +14,9 @@ import {formatScore, levelKey} from '../score.utils';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a [routerLink]="['/wods', score().wodSummary.id]"
-       class="flex items-center justify-between gap-3 py-3 px-2 -mx-2 rounded-md hover:bg-muted/50">
+       class="flex items-center justify-between gap-3 py-3 px-2 -mx-2 rounded-xl hover:bg-sunken">
       <span class="min-w-0">
-        <span class="block font-medium truncate">{{ score().wodSummary.title }}</span>
+        <span class="block font-bold truncate">{{ score().wodSummary.title }}</span>
         <span class="block text-xs text-muted-foreground">
           {{ date() }}
           · {{ levelKey(score()) | translate }}
@@ -27,9 +27,9 @@ import {formatScore, levelKey} from '../score.utils';
       </span>
       <span class="flex items-center gap-2 shrink-0">
         @if (score().personalRecord) {
-          <span hlmBadge class="bg-secondary/20 text-secondary">{{ 'TODAY.PR' | translate }}</span>
+          <span hlmBadge variant="highlight">{{ 'TODAY.PR' | translate }}</span>
         }
-        <span class="font-semibold tabular-nums">{{ display() }}</span>
+        <span class="font-extrabold tabular-nums">{{ display() }}</span>
       </span>
     </a>
   `

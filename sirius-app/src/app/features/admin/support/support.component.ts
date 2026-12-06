@@ -13,6 +13,7 @@ import {AdminGymResponse} from '../../../api/antares/models/gym.model';
 import {SupportSessionService} from '../../../core/services/support-session.service';
 import {NotificationService} from '../../../core/services/notification.service';
 import {ProblemDetail} from '../../../core/models/problem-detail.model';
+import {PageComponent} from '../../../shared/component/page/page.component';
 import {SearchInputComponent} from '../../../shared/component/search-input/search-input.component';
 
 export const USER_SEARCH_DEBOUNCE_MS = 300;
@@ -36,7 +37,7 @@ import {heroBuildingOffice, heroCheckCircle, heroExclamationTriangle, heroXMark}
   viewProviders: [provideIcons({heroBuildingOffice, heroCheckCircle, heroExclamationTriangle, heroXMark})],
   selector: 'app-support',
   standalone: true,
-  imports: [HlmTextarea, HlmCardImports, HlmButton, HlmBadge, HlmAlertImports, NativeSelectDirective, HlmSpinner, ReactiveFormsModule, NgTemplateOutlet, TranslatePipe, NgIcon, SearchInputComponent],
+  imports: [HlmTextarea, HlmCardImports, HlmButton, HlmBadge, HlmAlertImports, NativeSelectDirective, HlmSpinner, ReactiveFormsModule, NgTemplateOutlet, TranslatePipe, NgIcon, SearchInputComponent, PageComponent],
   templateUrl: './support.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {'(document:keydown.escape)': 'clearSelection()'}

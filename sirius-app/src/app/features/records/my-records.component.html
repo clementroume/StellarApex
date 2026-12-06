@@ -7,29 +7,35 @@
     } @else {
       @if (usedFamilies().length > 1) {
         <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'RECORDS.FAMILY' | translate" data-slot="families">
-          <button type="button" hlmBtn variant="outline" size="sm" class="rounded-full aria-pressed:bg-secondary/20 aria-pressed:border-secondary"
+          <button type="button" hlmBtn variant="chip" size="sm"
                   [attr.aria-pressed]="family() === null" (click)="onFamily(null)">{{ 'RECORDS.FAMILIES.ALL' | translate }}</button>
           @for (f of usedFamilies(); track f) {
-            <button type="button" hlmBtn variant="outline" size="sm" class="rounded-full aria-pressed:bg-secondary/20 aria-pressed:border-secondary"
+            <button type="button" hlmBtn variant="chip" size="sm"
                     [attr.aria-pressed]="family() === f" (click)="onFamily(f)">{{ 'RECORDS.FAMILIES.' + f | translate }}</button>
           }
         </div>
       }
 
       @if (total(); as t) {
-        <section class="rounded-xl bg-secondary/15 px-4 py-3 flex flex-col gap-2" data-slot="crossfit-total">
+        <!-- CrossFit Total: data colours separated by 2 px of the card, dotted legend (charter "Lagon") -->
+        <section class="rounded-3xl bg-card shadow-card px-5 py-4 flex flex-col gap-3" data-slot="crossfit-total">
           <div class="flex items-baseline justify-between gap-2">
-            <h2 class="font-semibold">{{ 'RECORDS.TOTAL' | translate }}</h2>
-            <span class="text-2xl font-bold">{{ unitService.formatScoreLoad(t.kg, 'KG') }}</span>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'RECORDS.TOTAL' | translate }}</h2>
+            <span class="text-3xl font-extrabold tracking-tight tabular-nums">{{ unitService.formatScoreLoad(t.kg, 'KG') }}</span>
           </div>
-          <div class="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+          <div class="flex h-3 gap-0.5 overflow-hidden rounded-full bg-card" aria-hidden="true">
             @for (p of t.parts; track p.name; let i = $index) {
-              <div class="h-full" [style.flex]="p.kg" [class]="i === 0 ? 'bg-secondary' : i === 1 ? 'bg-secondary/20' : 'bg-secondary/10'"></div>
+              <div class="h-full" [style.flex]="p.kg" [class]="i === 0 ? 'bg-primary' : i === 1 ? 'bg-secondary' : 'bg-accent'"></div>
             }
           </div>
-          <div class="flex justify-between text-xs text-muted-foreground">
-            @for (p of t.parts; track p.name) {
-              <span>{{ p.name }} {{ value(p.kg, false) }}</span>
+          <div class="grid grid-cols-3 gap-2 text-xs text-muted-foreground">
+            @for (p of t.parts; track p.name; let i = $index) {
+              <span class="flex flex-col">
+                <span class="flex items-center gap-1.5 font-semibold">
+                  <span class="inline-block size-2.5 rounded-[3px]" [class]="i === 0 ? 'bg-primary' : i === 1 ? 'bg-secondary' : 'bg-accent'"></span>{{ p.name }}
+                </span>
+                <span class="text-base font-extrabold text-foreground tabular-nums">{{ value(p.kg, false) }}</span>
+              </span>
             }
           </div>
         </section>
@@ -41,11 +47,11 @@
             @let s = tile.summary;
             <li>
               <a [routerLink]="['/training/records', tile.movementId]" [queryParams]="tile.variantKey ? {variant: tile.variantKey} : {}" data-slot="lift-tile"
-                 class="flex h-full flex-col gap-0.5 rounded-xl border bg-card px-3 py-2.5 transition-colors hover:border-secondary">
-                <span class="truncate text-xs text-muted-foreground">{{ tile.movementName }}</span>
-                <span class="text-2xl font-bold" [class.text-muted-foreground]="s.estimated">
+                 class="flex h-full flex-col gap-0.5 rounded-3xl bg-card shadow-card px-4 py-3 transition-shadow hover:shadow-lift">
+                <span class="truncate text-xs font-bold text-muted-foreground">{{ tile.movementName }}</span>
+                <span class="text-2xl font-extrabold tracking-tight tabular-nums" [class.text-muted-foreground]="s.estimated">
                   @if (s.estimated) {≈ }{{ value(s.kg, s.estimated) }}
-                  <span class="text-xs font-normal text-muted-foreground">{{ unitService.massUnit() === 'KG' ? 'kg' : 'lb' }}</span>
+                  <span class="text-xs font-bold text-muted-foreground">{{ unitService.massUnit() === 'KG' ? 'kg' : 'lb' }}</span>
                 </span>
                 <span class="flex items-center justify-between gap-1 text-xs text-muted-foreground">
                   @if (s.estimated) {
@@ -54,7 +60,7 @@
                     <span>{{ 'RECORDS.RM' | translate: {reps: s.reps} }} · {{ day(s.record!.date) }}</span>
                   }
                   @if (s.recent && !s.estimated) {
-                    <span hlmBadge class="bg-secondary/20 text-foreground px-1.5" data-slot="gain">
+                    <span hlmBadge variant="highlight" class="px-1.5" data-slot="gain">
                       {{ gain(s) ? '+' + gain(s) : ('RECORDS.PR' | translate) }}
                     </span>
                   }
@@ -64,22 +70,22 @@
           }
         </ul>
       } @else {
-        <p class="rounded-xl border px-4 py-8 text-center text-sm text-muted-foreground">{{ 'RECORDS.EMPTY' | translate }}</p>
+        <p class="rounded-3xl bg-card shadow-card px-4 py-8 text-center text-sm text-muted-foreground">{{ 'RECORDS.EMPTY' | translate }}</p>
       }
 
       @if (untested().length > 0) {
-        <details class="rounded-xl border px-4 py-3" data-slot="untested">
+        <details class="rounded-3xl bg-card shadow-card px-4 py-3" data-slot="untested">
           <summary class="flex cursor-pointer items-center justify-between gap-2 text-sm">
             <span class="text-muted-foreground">{{ 'RECORDS.UNTESTED' | translate: {count: untested().length} }}</span>
-            <span class="font-medium text-primary">{{ 'RECORDS.TO_TEST' | translate }}</span>
+            <span class="font-bold text-primary">{{ 'RECORDS.TO_TEST' | translate }}</span>
           </summary>
-          <ul class="flex flex-col divide-y pt-2">
+          <ul class="flex flex-col divide-y divide-foreground/10 pt-2">
             @for (row of untested(); track row.movementName) {
               <li class="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span class="text-sm font-medium">{{ row.movementName }}</span>
+                <span class="text-sm font-bold">{{ row.movementName }}</span>
                 <span class="flex flex-wrap gap-1">
                   @for (lift of row.lifts; track lift.wodId) {
-                    <a [routerLink]="['/wods', lift.wodId]" hlmBadge variant="outline" class="hover:bg-muted">{{ 'RECORDS.RM' | translate: {reps: lift.repMax} }}</a>
+                    <a [routerLink]="['/wods', lift.wodId]" hlmBadge class="hover:text-primary">{{ 'RECORDS.RM' | translate: {reps: lift.repMax} }}</a>
                   }
                 </span>
               </li>

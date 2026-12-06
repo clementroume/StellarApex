@@ -11,7 +11,7 @@ import {heroMagnifyingGlass} from '@ng-icons/heroicons/outline';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="flex justify-center w-full" [class.mb-8]="!compact()">
-      <div hlmInputGroup class="w-full max-w-md h-11 md:h-10 bg-card">
+      <div hlmInputGroup class="w-full max-w-md h-11 rounded-full border-transparent bg-card shadow-card">
         <div hlmInputGroupAddon>
           <ng-icon name="heroMagnifyingGlass" aria-hidden="true"/>
         </div>

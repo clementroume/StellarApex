@@ -1,7 +1,7 @@
 <app-review-section heading="REVIEW.MUSCLES.TITLE" headingId="review-muscles">
-  <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" [attr.aria-label]="'REVIEW.MUSCLES.TITLE' | translate">
+  <div class="choice-track grid grid-cols-2" role="group" [attr.aria-label]="'REVIEW.MUSCLES.TITLE' | translate">
     @for (t of tabs; track t) {
-      <button type="button" class="rounded-md py-1.5 text-sm font-semibold text-muted-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm"
+      <button type="button" hlmBtn variant="choice" size="sm"
               [attr.aria-pressed]="tab() === t" (click)="pickTab(t)">
         {{ (t === 'moving' ? 'REVIEW.MUSCLES.MOVING' : 'REVIEW.MUSCLES.HOLDING') | translate }}
       </button>

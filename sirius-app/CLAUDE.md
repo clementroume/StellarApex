@@ -37,7 +37,7 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
   `*-content` for text on them); in helm code, spartan's subtle `secondary`/`accent` are `muted`.
 - App pieces: `app-page` (page template, `[pageTitleAside]` slot next to the title), `app-form-field` (label + input group + error),
   `appNativeSelect` (native select keeping `ngValue`), `app-section-divider`,
-  `app-coming-soon` / `SpacePlaceholderComponent` (route data), `field-group` and `switch` CSS
+  `app-coming-soon` / `SpacePlaceholderComponent` (route data), `choice-track`, `hero-card` and `switch` CSS
   utilities. Toggle filters are buttons with `aria-pressed`; dialogs trap focus (CDK), close on Escape
   and give focus back.
 - Add a component: `npm i -D @spartan-ng/cli@<brain version>`, `npx ng g @spartan-ng/cli:ui <name>`
@@ -49,8 +49,48 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
 
 - `ThemeService` sets `data-theme` (light/dark) and `data-palette` (`ocean` default, `chalk`, `volt`,
   `rig`; Antares preference `palette`) on `<html>`. Colours live only in `src/palettes.css` as
-  `--sa-*` variables, read by `spartan.css`. Never hard-code a colour: use the theme utilities
+  `--sa-*` variables, read by `spartan.css`. The Lagon tokens (`track`, `sunken`, `thumb`, `selected`,
+  `selected-content`, `chrono`, `chrono-content`, `nav-thumb`, `nav-pill`, shadows `card` / `lift` / `thumb` / `hero`)
+  are set by Ocean (`--sa-track`...) and derived from the palette colours for the others. Never hard-code a colour: use the theme utilities
   (`bg-card`, `bg-background`, `text-muted-foreground`, `border`, `text-primary`, `bg-secondary/15`...).
+
+## UI grammar (lot U, charter "Lagon", D225-D230)
+
+Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block in light and dark). Rules:
+
+- Colour roles, nothing else coloured: `primary` = action (one filled button per zone, links, the underline of the
+  current sub-page); the active choice = the thumb (`bg-thumb`, `border-selected`, `text-selected-content`: white
+  thumb with blue frame in light, yellow in dark); `chrono` = an imposed time (time cap, duration, window:
+  `hlmBadge variant="chrono"`, pale orange); `secondary` filled = highlight (PR, Toi, Nouveau, first place:
+  `variant="highlight"`, navy text); `destructive` = danger; charts keep `primary` / `secondary` / `accent`
+  separated by 2 px of the card colour, with a dotted legend. Never `text-secondary` or `text-accent` as text.
+- Surfaces make the hierarchy: `bg-background` page, `hlmCard` (rounded-3xl, `shadow-card`, no border), `bg-sunken`
+  zones inside a card (never a card in a card), `hero-card` for the featured WOD only (one per screen).
+- Choices (single choice of 2 to 6 options, segments, formats, tabs): a `choice-track` container holding
+  `hlmBtn variant="choice"` buttons with `aria-pressed` (or `aria-selected` / `aria-current`); equal widths
+  (`grid grid-cols-N` or `flex-1`), at most 3 per row on a phone, an incomplete row centred. Many options or counts:
+  `variant="chip"` pills, left aligned and wrapping. Spartan tabs (`hlmTabsList`) are drawn the same way.
+- Choice buttons are chosen on `aria-pressed`, `aria-selected`, `aria-current="page"` or `aria-checked` (`role="radio"` in a
+  `radiogroup`); state is always driven by an `aria-*` attribute, never by swapping classes. Radio tiles (units, gym type):
+  `rounded-2xl bg-sunken border border-transparent has-checked:border-selected has-checked:bg-thumb has-checked:shadow-thumb`.
+- Buttons are pills: default (filled action), `outline` (soft raised: secondary actions), `ghost` (Cancel, row
+  actions), `link`, `destructive`; round icon buttons with an accessible label.
+- Badges: neutral by default (category, role, permission, Public), `highlight`, `chrono`, `warning` (to check, unverified),
+  `destructive`; a badge is a status, never an action. Alerts: default (information, pale primary), `warning` (pale
+  orange), `destructive`.
+- Lists: rows inside one card (`rounded-3xl bg-card shadow-card divide-y divide-foreground/10`), clickable rows
+  `hover:bg-sunken rounded-2xl`, selected row `aria-pressed:bg-primary/10`. Ranks: a `size-7 rounded-full` pastille
+  (`bg-secondary text-secondary-content` for the first, `bg-track` for the others); my leaderboard row `bg-primary/10`
+  (`aria-current`). Small neutral pills (line pills, codes, volume bars): `bg-track`.
+- Data bars: segments `bg-primary` / `bg-secondary` / `bg-accent` with `gap-0.5` on `bg-card`, legend dots
+  `size-2.5 rounded-[3px]`.
+- The featured WOD: `<app-wod-whiteboard [hero]="true">` (WOD detail only): `hero-card` with the board's own
+  zones turned to white alpha.
+- Pages: `app-page` (back button in `[pageBack]`: `hlmBtn variant="outline" size="icon"` with `heroChevronLeft`, title, subtitle, actions; `app-detail-header` and the admin forms draw the same); sections = `text-lg font-bold` title +
+  optional grey sentence; group labels in small caps (`text-xs font-bold uppercase tracking-wider text-muted-foreground`).
+- Font: Manrope (`--font-sans`, self-hosted `@fontsource-variable/manrope`, Latin faces only in `styles.css`, cached by the
+  service worker under `/media/**`), numbers `tabular-nums`; key numbers (times, loads, totals) large and bold with the
+  unit small and grey.
 
 ## Navigation
 
@@ -294,7 +334,7 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
 
 ## Known state
 
-- Initial bundle budget (`angular.json`): warning at 600 kB (raised from 500 kB in lot 0): ~598.9 kB after the 3D muscle page (three.js stays out of it), ~597.9 kB after lot C, ~599.3 kB after lot S
+- Initial bundle budget (`angular.json`): warning at 600 kB (raised from 500 kB in lot 0): ~598.9 kB after the 3D muscle page (three.js stays out of it), ~597.9 kB after lot C, ~599.3 kB after lot S, ~593 kB after lot U (Manrope included)
   (140 kB transferred after brain 1.9.0; 520 kB before lot 0). New screens stay lazy (sessions: own chunks). Tailwind generates the utilities of every helm file
   (~145 kB of CSS) and helm in the shell brings `tailwind-merge` (~37 kB). Keep heavy brain modules out of the shell
   (sonner is loaded on first toast and its toaster is `@defer (on idle)`).

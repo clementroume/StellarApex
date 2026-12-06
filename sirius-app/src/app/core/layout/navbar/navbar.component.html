@@ -1,14 +1,14 @@
-<header class="sticky top-0 z-40 bg-card/95 backdrop-blur border-b supports-[backdrop-filter]:bg-card/80">
+<header class="sticky top-0 z-40 bg-card/90 backdrop-blur border-b border-foreground/5 supports-[backdrop-filter]:bg-card/80">
   <div class="mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 md:px-6">
-    <a routerLink="/today" class="text-lg md:text-xl font-bold tracking-tight shrink-0">StellarApex</a>
+    <a routerLink="/today" class="flex items-center gap-2 text-lg font-extrabold tracking-tight shrink-0">
+      <span class="size-6 rounded-lg hero-card" aria-hidden="true"></span>StellarApex
+    </a>
 
     <!-- Spaces (desktop); mobile uses the bottom tab bar -->
-    <nav class="hidden md:flex items-center gap-1 ml-4" [attr.aria-label]="'NAVBAR.SPACES.LABEL' | translate">
+    <nav class="hidden md:flex items-center gap-0.5 ml-4 p-1 rounded-2xl bg-track" [attr.aria-label]="'NAVBAR.SPACES.LABEL' | translate">
       @for (space of spacesService.spaces(); track space.key) {
         <a [routerLink]="space.link"
-           class="flex items-center gap-2 h-9 px-3 rounded-md text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-           [class.bg-muted]="spacesService.current()?.key === space.key"
-           [class.text-foreground]="spacesService.current()?.key === space.key"
+           class="flex items-center gap-2 h-9 px-3 rounded-xl text-sm font-semibold text-foreground/75 hover:text-foreground transition-colors aria-[current=page]:bg-nav-thumb aria-[current=page]:shadow-thumb aria-[current=page]:text-foreground aria-[current=page]:font-bold"
            [attr.aria-current]="spacesService.current()?.key === space.key ? 'page' : null">
           <ng-icon [name]="space.icon" size="1.1rem" aria-hidden="true"/>
           {{ space.label | translate }}
@@ -27,7 +27,7 @@
                  aria-hidden="true"/>
       </button>
 
-      <a hlmBtn variant="ghost" size="icon" routerLink="/my-account" routerLinkActive="bg-muted"
+      <a hlmBtn variant="ghost" size="icon" routerLink="/my-account" routerLinkActive="bg-track"
          [attr.aria-label]="'NAVBAR.MY_ACCOUNT' | translate">
         <ng-icon name="heroUser" size="1.25rem" aria-hidden="true"/>
       </a>

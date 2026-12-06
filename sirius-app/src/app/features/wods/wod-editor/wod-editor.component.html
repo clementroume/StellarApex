@@ -3,10 +3,10 @@
     <!-- Mobile: icon above a short label; desktop: icon left of the full label. Red dot: a point to check. -->
     <!-- Sticks at the top on an opaque band, so the content scrolls under it and never shows above it -->
     <div class="editor-tabs-band sticky top-0 z-30 -mx-1 bg-background px-1 pb-2 pt-2">
-    <div hlmTabsList class="grid h-auto w-full grid-cols-6 border bg-card shadow-sm" [attr.aria-label]="'WOD.EDITOR.TABS_LABEL' | translate">
+    <div hlmTabsList class="grid h-auto w-full grid-cols-6" [attr.aria-label]="'WOD.EDITOR.TABS_LABEL' | translate">
       @for (t of visibleTabs(); track t) {
         <button type="button" [hlmTabsTrigger]="t" [id]="'editor-tab-' + t"
-                class="relative flex-col gap-0.5 px-1 py-1.5 text-xs md:flex-row md:gap-1.5 md:text-sm data-active:border-primary/40 data-active:bg-primary/15 data-active:text-primary dark:data-active:border-primary/40 dark:data-active:bg-primary/15 dark:data-active:text-primary">
+                class="relative flex-col gap-0.5 px-1 py-1.5 text-xs md:flex-row md:gap-1.5 md:text-sm">
           <ng-icon [name]="tabIcons[t]" aria-hidden="true"/>
           <span class="md:hidden">{{ 'WOD.EDITOR.TABS.' + t + '.SHORT' | translate }}</span>
           <span class="hidden md:inline">{{ 'WOD.EDITOR.TABS.' + t + '.FULL' | translate }}</span>
@@ -22,13 +22,12 @@
     <!-- WOD: format, structure, score, title, family, texts, publication (WOD page) -->
     <div [hlmTabsContent]="'wod'" class="flex flex-col gap-4">
   <!-- Format card: category, sub-category, its dedicated fields and the score (cards as in the Advanced tab) -->
-  <section class="editor-card rounded-xl border p-3 flex flex-col gap-4">
+  <section class="editor-card rounded-3xl bg-card shadow-card p-4 flex flex-col gap-4">
   <!-- Category, then its sub-category: the usual score type and structure fields follow -->
   <div class="flex flex-col gap-2">
     <div class="flex flex-wrap gap-2" role="group" [attr.aria-label]="'WOD.FIELDS.WOD_TYPE' | translate">
       @for (c of categories; track c) {
-        <button type="button" hlmBtn variant="outline" size="sm" [id]="'category-' + c"
-                class="rounded-full aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+        <button type="button" hlmBtn variant="chip" size="sm" [id]="'category-' + c"
                 [attr.aria-pressed]="category() === c" (click)="setCategory(c)">
           {{ 'WOD.WOD_TYPES.' + c | translate }}
         </button>
@@ -37,8 +36,7 @@
     @if (structures().length > 1) {
       <div class="flex flex-wrap gap-1.5" role="group" [attr.aria-label]="'WOD.FIELDS.STRUCTURE' | translate">
         @for (st of structures(); track st) {
-          <button type="button" [id]="'structure-' + st"
-                  class="rounded-full border px-3 py-1 text-sm hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary/15 aria-pressed:text-primary aria-pressed:font-semibold"
+          <button type="button" hlmBtn variant="chip" size="sm" [id]="'structure-' + st"
                   [attr.aria-pressed]="structure() === st" (click)="setStructure(st)">
             {{ 'WOD.STRUCTURES.' + category() + '.' + st | translate }}
           </button>
@@ -52,13 +50,13 @@
     <!-- Only the fields the format's profile takes (Aldebaran refuses the others) -->
     @if (showRounds()) {
       <label class="flex flex-col gap-1.5 w-28">
-        <span class="text-sm font-medium">{{ roundsLabel() | translate }}</span>
+        <span class="text-sm font-bold">{{ roundsLabel() | translate }}</span>
         <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
       </label>
     }
     @if (format() === 'EMOM:EVERY_X') {
       <label class="flex flex-col gap-1.5 w-28">
-        <span class="text-sm font-medium">{{ 'WOD.QUICK.EVERY' | translate }}</span>
+        <span class="text-sm font-bold">{{ 'WOD.QUICK.EVERY' | translate }}</span>
         <input type="number" min="0.25" step="0.5" inputmode="decimal" id="emom-every" formControlName="everyMinutes" hlmInput class="h-11 md:h-10"/>
       </label>
     }
@@ -67,13 +65,13 @@
     } @else {
       @if (has('WORK')) {
         <label class="flex flex-col gap-1.5 w-24">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.WORK' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'WOD.QUICK.WORK' | translate }}</span>
           <input type="number" min="1" inputmode="numeric" id="quick-work" formControlName="workSeconds" hlmInput class="h-11 md:h-10"/>
         </label>
       }
       @if (has('REST')) {
         <label class="flex flex-col gap-1.5" [class]="has('WORK') ? 'w-24' : 'w-40'">
-          <span class="text-sm font-medium">{{ (has('WORK') ? 'WOD.QUICK.REST' : category() === 'FOR_LOAD' ? 'WOD.QUICK.REST_BETWEEN_SETS' : 'WOD.QUICK.REST_BETWEEN') | translate }}</span>
+          <span class="text-sm font-bold">{{ (has('WORK') ? 'WOD.QUICK.REST' : category() === 'FOR_LOAD' ? 'WOD.QUICK.REST_BETWEEN_SETS' : 'WOD.QUICK.REST_BETWEEN') | translate }}</span>
           <input type="number" min="0" inputmode="numeric" id="quick-rest" formControlName="restSeconds" hlmInput class="h-11 md:h-10"/>
         </label>
       }
@@ -86,32 +84,32 @@
       </label>
     }
     @if (format() === 'FOR_TIME:LADDER') {
-      <div class="flex rounded-md border p-0.5" role="group" [attr.aria-label]="'WOD.QUICK.LADDER_DIRECTION' | translate">
-        <button type="button" id="ladder-values-mode" class="rounded px-3 h-10 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+      <div class="choice-track" role="group" [attr.aria-label]="'WOD.QUICK.LADDER_DIRECTION' | translate">
+        <button type="button" hlmBtn variant="choice" size="sm" id="ladder-values-mode"
                 [attr.aria-pressed]="!value().ladderUp" (click)="setLadderUp(false)">{{ 'WOD.QUICK.LADDER_PYRAMID' | translate }}</button>
-        <button type="button" id="ladder-up" class="rounded px-3 h-10 text-sm aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+        <button type="button" hlmBtn variant="choice" size="sm" id="ladder-up"
                 [attr.aria-pressed]="value().ladderUp" (click)="setLadderUp(true)">{{ 'WOD.QUICK.LADDER_UP' | translate }}</button>
       </div>
     }
     @if (usesValues()) {
       <div class="flex flex-col gap-1.5 w-full" id="ladder-values">
-        <span class="text-sm font-medium">{{ 'WOD.QUICK.LADDER_VALUES' | translate }}</span>
+        <span class="text-sm font-bold">{{ 'WOD.QUICK.LADDER_VALUES' | translate }}</span>
         <ng-container *ngTemplateOutlet="repCells; context: {$implicit: 'ladder', cells: ladderCells()}"/>
       </div>
     }
     @if (usesStartStep()) {
       <label class="flex flex-col gap-1.5 w-32">
-          <span class="text-sm font-medium">{{ (structure() === 'DEATH_BY' ? 'WOD.QUICK.DEATH_START' : 'WOD.QUICK.LADDER_START') | translate }}</span>
+          <span class="text-sm font-bold">{{ (structure() === 'DEATH_BY' ? 'WOD.QUICK.DEATH_START' : 'WOD.QUICK.LADDER_START') | translate }}</span>
           <input type="number" min="1" inputmode="numeric" id="ladder-start" formControlName="ladderStart" hlmInput class="h-11 md:h-10"/>
         </label>
       <label class="flex flex-col gap-1.5 w-32">
-          <span class="text-sm font-medium">{{ (structure() === 'DEATH_BY' ? 'WOD.QUICK.DEATH_STEP' : 'WOD.QUICK.LADDER_STEP') | translate }}</span>
+          <span class="text-sm font-bold">{{ (structure() === 'DEATH_BY' ? 'WOD.QUICK.DEATH_STEP' : 'WOD.QUICK.LADDER_STEP') | translate }}</span>
           <input type="number" min="1" inputmode="numeric" id="ladder-step" formControlName="ladderStep" hlmInput class="h-11 md:h-10"/>
         </label>
       @if (allowsLadderEnd()) {
         <!-- Last rung (Feeks climbs to 16); empty: open to the time cap -->
         <label class="flex flex-col gap-1.5 w-32">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.LADDER_END' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'WOD.QUICK.LADDER_END' | translate }}</span>
           <input type="number" min="1" inputmode="numeric" id="ladder-end" formControlName="ladderEnd" hlmInput class="h-11 md:h-10"
                  [placeholder]="'WOD.QUICK.LADDER_END_OPEN' | translate"/>
         </label>
@@ -121,7 +119,7 @@
     @switch (setsMode()) {
       @case ('SETS') {
         <div class="flex flex-col gap-1.5" id="quick-sets">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.SETS_BY_REPS' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'WOD.QUICK.SETS_BY_REPS' | translate }}</span>
           <div class="flex items-center gap-2">
             <input type="text" inputmode="numeric" maxlength="2" hlmInput class="h-11 md:h-10 w-16 text-center" id="sets-count"
                    [attr.aria-label]="'WOD.QUICK.SETS' | translate" [value]="setsParts().sets" (input)="setSetsPart('sets', $any($event.target).value)"/>
@@ -133,13 +131,13 @@
       }
       @case ('CELLS') {
         <div class="flex flex-col gap-1.5 w-full" id="quick-sets">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.REPS_PER_SET' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'WOD.QUICK.REPS_PER_SET' | translate }}</span>
           <ng-container *ngTemplateOutlet="repCells; context: {$implicit: 'sets', cells: setsCells()}"/>
         </div>
       }
       @case ('RM') {
         <div class="flex flex-col gap-1.5" id="quick-sets">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.MAX_ON' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'WOD.QUICK.MAX_ON' | translate }}</span>
           <div class="flex items-center gap-2">
             <input type="text" inputmode="numeric" maxlength="2" hlmInput class="h-11 md:h-10 w-16 text-center" id="rm-reps"
                    [attr.aria-label]="'WOD.QUICK.MAX_ON' | translate" [value]="rmReps()" (input)="setRmReps($any($event.target).value)"/>
@@ -149,7 +147,7 @@
       }
       @case ('COMPLEX') {
         <div class="flex flex-col gap-1.5" id="quick-sets">
-          <span class="text-sm font-medium">{{ 'WOD.QUICK.COMPLEX_SETS' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'WOD.QUICK.COMPLEX_SETS' | translate }}</span>
           <div class="flex items-center gap-2">
             <input type="text" inputmode="numeric" maxlength="2" hlmInput class="h-11 md:h-10 w-16 text-center" id="complex-sets"
                    [attr.aria-label]="'WOD.QUICK.COMPLEX_SETS' | translate" [value]="complexSets()" (input)="setComplexSets($any($event.target).value)"/>
@@ -160,7 +158,7 @@
     }
     @if (timed()) {
       <label class="flex flex-col gap-1.5 w-28">
-        <span class="text-sm font-medium">
+        <span class="text-sm font-bold">
           {{ timeLabel() | translate }}
         </span>
         <input type="number" min="0" step="0.5" inputmode="decimal" id="quick-minutes" formControlName="minutes" hlmInput class="h-11 md:h-10"/>
@@ -170,7 +168,7 @@
   @if (usesValues()) {
     <div class="flex flex-wrap items-center gap-2 -mt-2 text-sm">
       @for (hint of (structure() === 'LADDER' ? pyramidHints : ladderHints); track hint) {
-        <button type="button" class="rounded-full border px-2.5 py-0.5 hover:bg-muted" (click)="setLadder(hint)">{{ hint }}</button>
+        <button type="button" class="rounded-full bg-track px-2.5 py-0.5 font-semibold hover:text-primary" (click)="setLadder(hint)">{{ hint }}</button>
       }
     </div>
   }
@@ -178,7 +176,7 @@
     <div class="flex flex-wrap items-center gap-2 -mt-2 text-sm">
       <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.MODELS' | translate }}</span>
       @for (hint of setsHints(); track hint) {
-        <button type="button" class="rounded-full border px-2.5 py-0.5 hover:bg-muted" (click)="setSets(hint)">{{ hint }}</button>
+        <button type="button" class="rounded-full bg-track px-2.5 py-0.5 font-semibold hover:text-primary" (click)="setSets(hint)">{{ hint }}</button>
       }
     </div>
   }
@@ -203,9 +201,9 @@
 
   </section>
 
-  <section class="editor-card rounded-xl border p-3 flex flex-col gap-4">
+  <section class="editor-card rounded-3xl bg-card shadow-card p-4 flex flex-col gap-4">
   <label class="flex flex-col gap-1.5">
-    <span class="text-sm font-medium">{{ 'WOD.QUICK.TITLE' | translate }}</span>
+    <span class="text-sm font-bold">{{ 'WOD.QUICK.TITLE' | translate }}</span>
     <input type="text" id="quick-title" formControlName="title" maxlength="100" hlmInput class="h-11 md:h-10"
            [placeholder]="generatedTitle()"/>
   </label>
@@ -213,7 +211,7 @@
       <!-- The family (Girls, Hero, Open...) is given by an admin to catalog WODs (D200) -->
       @if (isAdmin()) {
         <label class="flex flex-col gap-1.5 self-start">
-          <span class="text-sm font-medium">{{ 'WOD.FIELDS.CATEGORY' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'WOD.FIELDS.CATEGORY' | translate }}</span>
           <select appNativeSelect formControlName="family" id="editor-family" class="h-10 w-56">
             <option [ngValue]="null">–</option>
             @for (f of families(); track f) {
@@ -227,37 +225,37 @@
 
       <!-- Texts in the user's language only, like a line's standard (the other language is kept as it is); each one opens
            from its "+" chip like a line option, and closes again when left empty (lot E, 5 quinquies) -->
-      <section class="editor-card rounded-xl border p-3 flex flex-col gap-4" id="editor-texts">
+      <section class="editor-card rounded-3xl bg-card shadow-card p-4 flex flex-col gap-4" id="editor-texts">
         @if (textShown('notes')) {
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">{{ 'WOD.QUICK.NOTES' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'WOD.QUICK.NOTES' | translate }}</span>
             <textarea [formControlName]="'notes' + primaryLang()" id="editor-notes" rows="3" maxlength="4000" hlmTextarea
                       [placeholder]="'WOD.QUICK.NOTES_PLACEHOLDER' | translate"></textarea>
           </label>
         }
         @if (textShown('description')) {
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">{{ 'WOD.FIELDS.DESCRIPTION' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'WOD.FIELDS.DESCRIPTION' | translate }}</span>
             <textarea [formControlName]="'description' + primaryLang()" id="editor-description" rows="3" maxlength="4000" hlmTextarea></textarea>
           </label>
         }
         @if (textShown('standard')) {
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">{{ 'WOD.EDITOR.WOD_STANDARD' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'WOD.EDITOR.WOD_STANDARD' | translate }}</span>
             <textarea [formControlName]="'standard' + primaryLang()" id="editor-standard" rows="2" maxlength="4000" hlmTextarea
                       [placeholder]="'WOD.EDITOR.LINE.STANDARD_PLACEHOLDER' | translate"></textarea>
           </label>
         }
         @if (textShown('tiebreak')) {
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-medium">{{ 'WOD.FIELDS.TIEBREAK' | translate }}</span>
+            <span class="text-sm font-bold">{{ 'WOD.FIELDS.TIEBREAK' | translate }}</span>
             <textarea [formControlName]="'tiebreak' + primaryLang()" id="editor-tiebreak" rows="2" maxlength="1000" hlmTextarea></textarea>
           </label>
         }
         <div class="flex flex-wrap items-center gap-2 empty:hidden">
           @for (t of texts; track t) {
             @if (!textShown(t)) {
-              <button type="button" class="text-add rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+              <button type="button" class="text-add rounded-full bg-track px-2.5 py-0.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
                       [attr.data-text]="t" (click)="openText(t)">+ {{ textLabels[t] | translate }}</button>
             }
           }
@@ -275,9 +273,9 @@
   }
   <ol formArrayName="rows" class="flex flex-col gap-3">
     @for (row of rowControls(); track row; let i = $index) {
-      <li [formGroupName]="i" class="quick-row rounded-xl border p-3 flex flex-col gap-2">
+      <li [formGroupName]="i" class="quick-row rounded-3xl bg-card shadow-card p-4 flex flex-col gap-2">
         @if (segmentHeading(i); as heading) {
-          <p class="segment-heading text-sm font-semibold uppercase tracking-wide text-muted-foreground" [attr.data-segment]="heading">
+          <p class="segment-heading text-xs font-bold uppercase tracking-wider text-muted-foreground" [attr.data-segment]="heading">
             {{ 'WOD.SEGMENTS.' + heading | translate }}
           </p>
         }
@@ -483,7 +481,7 @@
             <div class="implement-choice flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="'WOD.QUICK.IMPLEMENT' | translate">
               <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.IMPLEMENT' | translate }}</span>
               @for (e of implements; track e) {
-                <button type="button" hlmBtn variant="outline" size="xs" class="aria-pressed:border-primary aria-pressed:bg-primary/15"
+                <button type="button" hlmBtn variant="chip" size="xs"
                         [attr.data-implement]="e" [attr.aria-pressed]="implementOf(i) === e" (click)="pickImplement(i, e)">
                   {{ 'MOVEMENT.EQUIPMENT.' + e | translate }}
                 </button>
@@ -568,9 +566,9 @@
 
     <!-- Official Scaled version (lot S, D154; lot E: Scaled format, lines removed or Scaled only) -->
     <div [hlmTabsContent]="'scaled'" class="flex flex-col gap-4">
-      <label class="flex items-center justify-between gap-3 rounded-xl border p-3 cursor-pointer">
+      <label class="flex items-center justify-between gap-3 rounded-2xl bg-sunken p-3 cursor-pointer">
         <span class="flex flex-col">
-          <span class="text-sm font-medium">{{ 'WOD.SCALED.TITLE' | translate }}</span>
+          <span class="text-sm font-bold">{{ 'WOD.SCALED.TITLE' | translate }}</span>
           <span class="text-xs text-muted-foreground">{{ 'WOD.SCALED.HINT' | translate }}</span>
         </span>
         <input type="checkbox" role="switch" id="scaled-version" class="switch" [checked]="withScaled()" (change)="toggleScaled()"/>
@@ -600,7 +598,7 @@
         </div>
         <ol class="flex flex-col gap-3">
           @for (row of rowControls(); track row; let i = $index) {
-            <li class="scaled-row rounded-xl border p-3 flex flex-col gap-2" [formGroup]="rulesOf(i)">
+            <li class="scaled-row rounded-3xl bg-card shadow-card p-4 flex flex-col gap-2" [formGroup]="rulesOf(i)">
               <p class="font-semibold">{{ i + 1 }}. {{ rowName(i) }}</p>
               <div class="flex flex-wrap gap-4 text-sm">
                 <label class="flex items-center gap-2 cursor-pointer">
@@ -609,7 +607,7 @@
                 </label>
                 <label class="flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" formControlName="scaledOnly" class="scaled-only size-4 accent-(--color-primary)"/>
-                  <span class="rounded-full border border-secondary px-2 text-xs text-secondary">{{ 'WOD.BOARD.PILLS.SCALED_ONLY' | translate }}</span>
+                  <span class="rounded-full bg-track px-2 text-xs font-bold">{{ 'WOD.BOARD.PILLS.SCALED_ONLY' | translate }}</span>
                 </label>
               </div>
               @if (!rulesOf(i).controls.scaledRemoved.value && !rulesOf(i).controls.scaledOnly.value) {
@@ -640,7 +638,7 @@
     <!-- Preview: the points to check first (never blocking), then the whiteboard as athletes will see it -->
     <div [hlmTabsContent]="'preview'" class="flex flex-col gap-4">
       @if (warnings().length > 0) {
-        <div class="flex flex-col gap-1.5 rounded-xl border border-destructive p-3 text-sm" id="editor-warnings" role="status">
+        <div class="flex flex-col gap-1.5 rounded-2xl bg-destructive/10 p-3 text-sm" id="editor-warnings" role="status">
           <p class="font-semibold text-destructive">{{ 'WOD.EDITOR.WARNINGS.TITLE' | translate: {count: warnings().length} }}</p>
           @for (w of warnings(); track $index) {
             <p class="editor-warning flex flex-wrap items-center gap-2">
@@ -653,7 +651,7 @@
         </div>
       }
       @if (refusal(); as reason) {
-        <p class="rounded-xl border border-destructive p-3 text-sm text-destructive" id="editor-refusal" role="alert">{{ reason }}</p>
+        <p class="rounded-2xl bg-destructive/10 p-3 text-sm text-destructive" id="editor-refusal" role="alert">{{ reason }}</p>
       }
       <p class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.PREVIEW_HINT' | translate }}</p>
       @if (tab() === 'preview') {
@@ -663,8 +661,8 @@
   </div>
 
   <div class="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background pt-3">
-    <button type="button" hlmBtn variant="ghost" size="lg" (click)="cancelled.emit()">{{ 'GLOBAL.CANCEL' | translate }}</button>
-    <button type="submit" hlmBtn size="lg" id="quick-submit" [disabled]="busy()">{{ submitLabel() | translate }}</button>
+    <button type="button" hlmBtn variant="ghost" (click)="cancelled.emit()">{{ 'GLOBAL.CANCEL' | translate }}</button>
+    <button type="submit" hlmBtn id="quick-submit" [disabled]="busy()">{{ submitLabel() | translate }}</button>
   </div>
 </form>
 
@@ -677,10 +675,10 @@
              (input)="setCell(field, $index, $any($event.target).value)"/>
     }
     @if (cells.length > 1) {
-      <button type="button" class="remove-cell h-10 w-10 rounded-md border border-dashed text-muted-foreground hover:text-destructive"
+      <button type="button" class="remove-cell h-10 w-10 rounded-xl border border-dashed text-muted-foreground hover:text-destructive"
               [attr.aria-label]="'WOD.QUICK.REMOVE_CELL' | translate" (click)="removeCell(field, cells.length - 1)">−</button>
     }
-    <button type="button" class="add-cell h-10 w-10 rounded-md border border-dashed text-muted-foreground hover:text-foreground"
+    <button type="button" class="add-cell h-10 w-10 rounded-xl border border-dashed text-muted-foreground hover:text-foreground"
             [attr.aria-label]="'WOD.QUICK.ADD_CELL' | translate" (click)="addCell(field)">+</button>
   </div>
 </ng-template>

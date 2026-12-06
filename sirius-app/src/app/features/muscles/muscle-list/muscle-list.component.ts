@@ -14,6 +14,7 @@ import {ThemeService} from '../../../core/services/theme.service';
 import {MuscleCreditComponent} from '../muscle-credit/muscle-credit.component';
 import {muscleThumbUrl} from '../muscle-model/muscle-model';
 import {MuscleSceneComponent} from '../muscle-scene/muscle-scene.component';
+import {PageComponent} from '../../../shared/component/page/page.component';
 
 /** A row of a region: a top-level muscle (group or standalone) or a member shown under its group. */
 export interface MuscleRow {
@@ -28,19 +29,18 @@ import {heroPlus} from '@ng-icons/heroicons/outline';
   viewProviders: [provideIcons({heroPlus})],
   selector: 'app-muscle-list',
   standalone: true,
-  imports: [MuscleCreditComponent, MuscleSceneComponent, NgTemplateOutlet, HlmButton, RouterModule, TranslatePipe, NgIcon, SearchInputComponent, ListStateComponent],
+  imports: [MuscleCreditComponent, MuscleSceneComponent, NgTemplateOutlet, HlmButton, RouterModule, TranslatePipe, NgIcon, SearchInputComponent, ListStateComponent, PageComponent],
   templateUrl: './muscle-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
-    .head { display: flex; flex-direction: column; gap: 0.75rem; margin: 2rem 0 1rem; }
     .regions { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
     .regions button { flex: none; min-height: 2.75rem; }
     .explorer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
-    .row { display: flex; align-items: center; gap: 0.75rem; padding: 0.375rem 0; border-top: 1px solid var(--sa-base-300); }
+    .row { display: flex; align-items: center; gap: 0.75rem; padding: 0.375rem 0; border-top: 1px solid color-mix(in oklab, var(--foreground) 10%, transparent); }
+    li:first-child > .row { border-top: 0; }
     .thumb { flex: none; width: 4rem; height: 4rem; object-fit: contain; }
     .member { padding-left: 2rem; }
     @media (min-width: 768px) {
-      .head { flex-direction: row; align-items: center; justify-content: space-between; gap: 1.5rem; }
       .search { width: 20rem; flex: none; }
       .regions { flex-wrap: wrap; overflow-x: visible; }
       .explorer { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }

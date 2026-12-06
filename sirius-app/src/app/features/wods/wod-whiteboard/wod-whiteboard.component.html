@@ -1,11 +1,12 @@
 @let w = board();
-<div id="whiteboard" class="flex flex-col gap-3">
+<div id="whiteboard" class="flex flex-col gap-3" [class.hero]="hero()" [class.hero-card]="hero()"
+     [class.rounded-3xl]="hero()" [class.p-5]="hero()">
   @if (hasScaled()) {
     <!-- The official Scaled version (lot S, D154; lot E: Scaled format, lines removed or Scaled only) -->
-    <div class="field-group self-start" role="group" [attr.aria-label]="'WOD.SCALED.TITLE' | translate" id="board-version">
-      <button type="button" hlmBtn variant="outline" size="sm" class="aria-pressed:bg-muted aria-pressed:font-semibold"
+    <div class="choice-track grid grid-cols-2 self-start" role="group" [attr.aria-label]="'WOD.SCALED.TITLE' | translate" id="board-version">
+      <button type="button" hlmBtn variant="choice" size="sm"
               [attr.aria-pressed]="version() === 'RX'" (click)="version.set('RX')">{{ 'SCORE.SCALING.RX' | translate }}</button>
-      <button type="button" hlmBtn variant="outline" size="sm" class="aria-pressed:bg-muted aria-pressed:font-semibold"
+      <button type="button" hlmBtn variant="choice" size="sm"
               [attr.aria-pressed]="version() === 'SCALED'" (click)="version.set('SCALED')">{{ 'SCORE.SCALING.SCALED' | translate }}</button>
     </div>
   }
@@ -17,16 +18,16 @@
       }{{ formatLine(w) }}
     </p>
     @if (timePill(w); as time) {
-      <span id="time-pill" class="rounded-md bg-accent/15 px-2.5 py-0.5 text-sm font-bold text-accent whitespace-nowrap">{{ time }}</span>
+      <span id="time-pill" class="inline-flex h-7 items-center rounded-full bg-chrono px-3 text-sm font-extrabold tabular-nums text-chrono-content whitespace-nowrap">{{ time }}</span>
     }
   </div>
   @if (badges().length > 0 || followedFailed()) {
     <div class="flex flex-wrap gap-2">
       @for (badge of badges(); track badge.id) {
-        <span [id]="badge.id" class="rounded-md border border-secondary px-2.5 py-0.5 text-sm text-secondary whitespace-nowrap">{{ badge.text }}</span>
+        <span [id]="badge.id" class="inline-flex h-6 items-center rounded-full bg-track px-2.5 text-xs font-bold whitespace-nowrap">{{ badge.text }}</span>
       }
       @if (followedFailed()) {
-        <span id="follows-badge" class="rounded-md border border-secondary px-2.5 py-0.5 text-sm text-secondary whitespace-nowrap">
+        <span id="follows-badge" class="inline-flex h-6 items-center rounded-full bg-track px-2.5 text-xs font-bold whitespace-nowrap">
           {{ 'WOD.BOARD.FOLLOWS_UNKNOWN' | translate }}
         </span>
       }
@@ -45,16 +46,16 @@
   }
   @if (sortedMovements().length > 0) {
     @for (frame of frames(); track frame.key) {
-      <div class="rounded-xl border border-primary/40 px-3 py-2" data-slot="frame"
+      <div class="rounded-2xl bg-sunken px-3 py-2" data-slot="frame"
            [attr.data-segment]="frame.segment === 'MAIN' ? null : frame.segment">
         @if (frame.scheme || frame.label || frame.right || frame.sexes.length > 0) {
           <div class="flex items-center justify-between gap-2">
             <span class="flex flex-wrap items-baseline gap-x-2">
               @if (frame.label) {
                 @if (frame.link) {
-                  <a [routerLink]="frame.link" class="font-bold text-primary hover:underline">{{ frame.label }} ›</a>
+                  <a [routerLink]="frame.link" class="board-link font-bold text-primary hover:underline">{{ frame.label }} ›</a>
                 } @else {
-                  <span class="font-bold" [class]="frame.segment === 'MAIN' ? '' : 'text-sm uppercase tracking-wide text-muted-foreground'">{{ frame.label }}</span>
+                  <span class="font-bold" [class]="frame.segment === 'MAIN' ? '' : 'text-xs font-extrabold uppercase tracking-wider text-muted-foreground'">{{ frame.label }}</span>
                 }
               }
               @if (frame.scheme) {
@@ -65,13 +66,13 @@
               <span class="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground whitespace-nowrap" data-slot="frame-right">
                 {{ frame.right }}
                 @for (sex of frame.sexes; track $index) {
-                  <span class="inline-grid size-5 place-items-center rounded-full bg-muted text-xs font-bold text-foreground">{{ 'WOD.BOARD.SEX.' + sex | translate }}</span>
+                  <span class="inline-grid size-5 place-items-center rounded-full bg-track text-xs font-bold">{{ 'WOD.BOARD.SEX.' + sex | translate }}</span>
                 }
               </span>
             }
           </div>
         }
-        <ul class="flex flex-col divide-y divide-border">
+        <ul class="flex flex-col">
           @for (wm of frame.movements; track wm.id) {
             <ng-container [ngTemplateOutlet]="line" [ngTemplateOutletContext]="{wm, frame}"/>
           }
@@ -87,31 +88,31 @@
 </div>
 
 <ng-template #line let-wm="wm" let-frame="frame">
-  <li class="py-2 flex flex-col gap-1">
+  <li class="zone-line py-2 flex flex-col gap-1 border-foreground/10 not-first:border-t">
     <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-base md:text-lg">
       @if (rotationSlot(wm, frame.wod); as slot) {
-        <span class="rotation-slot rounded-md bg-muted px-1.5 text-sm font-bold text-muted-foreground whitespace-nowrap">{{ slot }}</span>
+        <span class="rotation-slot rounded-md bg-track px-1.5 text-sm font-bold text-muted-foreground whitespace-nowrap">{{ slot }}</span>
       }
       @if (quantity(wm, frame.wod, frame.omitScheme); as qty) {
-        <span class="font-bold">{{ qty }}</span>
+        <span class="font-extrabold tabular-nums">{{ qty }}</span>
       }
       <a [routerLink]="['/movements', wm.movement.id]" [queryParams]="variantQuery(wm)"
-         class="movement-name font-semibold hover:text-primary transition-colors">{{ movementName(wm, frame.wod) }}</a>
+         class="movement-name font-bold hover:underline">{{ movementName(wm, frame.wod) }}</a>
       @for (measure of measures(wm); track $index) {
-        <span class="font-semibold text-primary" data-slot="measure">@if (measure.prefix) {{{ measure.prefix }} }{{ measure.values.join('/') }} {{ measure.unit }}</span>
+        <span class="font-extrabold tabular-nums" data-slot="measure">@if (measure.prefix) {{{ measure.prefix }} }{{ measure.values.join('/') }} <small class="text-xs font-bold text-muted-foreground">{{ measure.unit }}</small></span>
       }
       @for (pill of linePills(wm, frame.wod); track $index) {
-        <span class="self-center rounded-full border px-2 text-xs whitespace-nowrap" data-slot="pill"
-              [class]="pill.split ? 'team-split border-primary text-primary' : 'border-secondary text-secondary'">{{ pill.text }}</span>
+        <span class="self-center rounded-full bg-track px-2 text-xs font-bold whitespace-nowrap" data-slot="pill"
+              [class.team-split]="pill.split">{{ pill.text }}</span>
       }
       @if (wm.percentOfRm) {
         @if (percentLoad(wm); as load) {
           <span class="ml-auto rounded-md px-2 py-0.5 text-base font-bold" data-slot="percent"
-                [class]="load.estimated ? 'border border-dashed border-secondary text-foreground' : 'bg-secondary/20 text-foreground'">
+                [class]="load.estimated ? 'border border-dashed border-foreground/40' : 'bg-track'">
             @if (load.estimated) {≈ }{{ load.text }}
           </span>
         } @else if (myRecords() !== null) {
-          <a [routerLink]="['/training/records', wm.movement.id]" class="ml-auto text-sm text-primary hover:underline"
+          <a [routerLink]="['/training/records', wm.movement.id]" class="board-link ml-auto text-sm text-primary hover:underline"
              data-slot="percent-no-record">{{ 'RECORDS.PERCENT.NO_RECORD' | translate: {reps: wm.rmReps ?? 1} }} ›</a>
         }
       }
