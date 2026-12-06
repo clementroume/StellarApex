@@ -1,57 +1,88 @@
 /*
  * Colour palettes (user preference `palette`, Antares) × theme (light/dark), set by ThemeService as
- * `data-palette` / `data-theme` on <html>. Ocean is the default and keeps the historical colours.
+ * `data-palette` / `data-theme` on <html>. Ocean is the default (lot U charter "Lagon").
  * spartan.css maps every Tailwind colour and spartan token to these --sa-* variables, so every screen
  * follows the palette: base-200 = page, base-100 = card, base-300 = border/raised, secondary = records (PR).
  * Selectors also match nested elements (palette previews): there, use the --sa-* variables directly,
  * the Tailwind colours are resolved on <html>.
  */
 
-/* --- Ocean (default) --- */
+/* --- Ocean (default), lot U "Lagon" (D225-D230) --- */
+/*
+ * Ocean also sets the Lagon surface tokens read by spartan.css (block below; the other palettes get them
+ * derived there): --sa-track (choice track), --sa-sunken (zones, fields), --sa-thumb /
+ * --sa-selected / --sa-selected-content (active choice), --sa-chrono / --sa-chrono-content (time pastille),
+ * --sa-muted-content (secondary text) and --sa-hero (featured WOD card).
+ */
 :root, [data-palette=ocean] {
-  --sa-base-100: #02283C;
-  --sa-base-200: #023047;
-  --sa-base-300: #034363;
-  --sa-base-content: oklch(100% 0 0);
+  --sa-base-100: #032F45;
+  --sa-base-200: #011B29;
+  --sa-base-300: #0A3E58;
+  --sa-base-content: #EEF6FA;
   --sa-primary: #219EBC;
-  --sa-primary-content: oklch(0% 0 0);
+  --sa-primary-content: #02283C;
   --sa-secondary: #FFB703;
-  --sa-secondary-content: oklch(12% 0.042 264.695);
+  --sa-secondary-content: #02283C;
   --sa-accent: #FB8500;
-  --sa-accent-content: oklch(100% 0 0);
+  --sa-accent-content: #02283C;
   --sa-neutral: #8ECAE6;
   --sa-neutral-content: oklch(0% 0 0);
   --sa-info: #219EBC;
-  --sa-info-content: oklch(0% 0 0);
+  --sa-info-content: #02283C;
   --sa-success: #21ba73;
   --sa-success-content: oklch(0% 0 0);
-  --sa-warning: #FFB703;
-  --sa-warning-content: oklch(0% 0 0);
-  --sa-error: #ba4021;
-  --sa-error-content: oklch(100% 0 0);
+  --sa-warning: #FB8500;
+  --sa-warning-content: #02283C;
+  --sa-error: #F0694A;
+  --sa-error-content: #02283C;
 }
 
 :root[data-theme=light], [data-palette=ocean][data-theme=light] {
-  --sa-base-100: oklch(100% 0 0);
-  --sa-base-200: oklch(96% 0.007 247.896);
-  --sa-base-300: oklch(92% 0.013 255.508);
-  --sa-base-content: #02283C;
-  --sa-primary: #219EBC;
-  --sa-primary-content: oklch(0% 0 0);
+  --sa-base-100: #FFFFFF;
+  --sa-base-200: #EAF4F8;
+  --sa-base-300: #E1EBF0;
+  --sa-base-content: #0B2533;
+  --sa-primary: #0E7490;
+  --sa-primary-content: #FFFFFF;
   --sa-secondary: #FFB703;
-  --sa-secondary-content: oklch(12% 0.042 264.695);
+  --sa-secondary-content: #02283C;
   --sa-accent: #FB8500;
-  --sa-accent-content: oklch(100% 0 0);
+  --sa-accent-content: #02283C;
   --sa-neutral: #8ECAE6;
   --sa-neutral-content: oklch(0% 0 0);
-  --sa-info: #219EBC;
-  --sa-info-content: oklch(0% 0 0);
-  --sa-success: #21ba73;
-  --sa-success-content: oklch(0% 0 0);
-  --sa-warning: #FFB703;
-  --sa-warning-content: oklch(0% 0 0);
-  --sa-error: #ba4021;
-  --sa-error-content: oklch(100% 0 0);
+  --sa-info: #0E7490;
+  --sa-info-content: #FFFFFF;
+  --sa-success: #15803D;
+  --sa-success-content: #FFFFFF;
+  --sa-warning: #A34B00;
+  --sa-warning-content: #FFFFFF;
+  --sa-error: #C2412A;
+  --sa-error-content: #FFFFFF;
+}
+
+/* Lagon surface tokens, Ocean only (the other palettes get them derived in spartan.css). */
+:root:not([data-palette]), [data-palette=ocean] {
+  --sa-muted-content: #93ABBA;
+  --sa-track: #02263A;
+  --sa-sunken: #02263A;
+  --sa-thumb: #26423C;
+  --sa-selected: #FFB703;
+  --sa-selected-content: #FFB703;
+  --sa-chrono: #2B3D3A;
+  --sa-chrono-content: #FB8500;
+  --sa-hero: linear-gradient(150deg, #08506C 0%, #127996 55%, #1A8DAA 100%);
+}
+
+:root:not([data-palette])[data-theme=light], [data-palette=ocean][data-theme=light] {
+  --sa-muted-content: #5A7180;
+  --sa-track: #DCE9EF;
+  --sa-sunken: #F2F7FA;
+  --sa-thumb: #FFFFFF;
+  --sa-selected: #0E7490;
+  --sa-selected-content: #0B6178;
+  --sa-chrono: #FEEEDB;
+  --sa-chrono-content: #A34B00;
+  --sa-hero: linear-gradient(150deg, #023047 0%, #0E6A85 60%, #219EBC 120%);
 }
 
 /* --- Chalk and iron: zinc neutrals, one box orange --- */

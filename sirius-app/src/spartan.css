@@ -114,12 +114,33 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Lot U "Lagon" tokens (D225-D230): choice track and thumb, sunken zones, selection, chrono pastille */
+  --color-track: var(--track);
+  --color-sunken: var(--sunken);
+  --color-thumb: var(--thumb);
+  --color-selected: var(--selected);
+  --color-selected-content: var(--selected-content);
+  --color-chrono: var(--chrono);
+  --color-chrono-content: var(--chrono-content);
+  --color-nav-thumb: var(--nav-thumb);
+  --color-nav-pill: var(--nav-pill);
+  --color-nav-pill-content: var(--nav-pill-content);
+  --shadow-card: var(--card-shadow);
+  --shadow-lift: var(--lift-shadow);
+  --shadow-thumb: var(--thumb-shadow);
+  --shadow-hero: var(--hero-shadow);
   --animate-indeterminate: indeterminate 1.5s ease-in-out infinite;
 
   @keyframes indeterminate {
     0% { transform: translateX(-100%) scaleX(0.5); }
     100% { transform: translateX(100%) scaleX(0.5); }
   }
+}
+
+/* Manrope (OFL), the Lagon font; system fonts until it is loaded. */
+@theme {
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
 }
 
 /* Spartan token values (named --border-color to keep --border free). */
@@ -132,8 +153,8 @@
   --popover: var(--sa-base-100);
   --popover-foreground: var(--sa-base-content);
   --primary-foreground: var(--sa-primary-content);
-  --muted: color-mix(in oklab, var(--sa-base-300) 60%, var(--sa-base-100));
-  --muted-foreground: color-mix(in oklab, var(--sa-base-content) 65%, transparent);
+  --muted: var(--sunken);
+  --muted-foreground: var(--sa-muted-content, color-mix(in oklab, var(--sa-base-content) 65%, var(--sa-base-200)));
   --destructive: var(--sa-error);
   --border-color: var(--sa-base-300);
   --input: var(--sa-base-300);
@@ -146,6 +167,41 @@
   --sidebar-accent-foreground: var(--sa-base-content);
   --sidebar-border: var(--sa-base-300);
   --sidebar-ring: var(--sa-primary);
+
+  /* Lagon tokens: set by the palette (Ocean), else derived from its colours (dark values here). */
+  --track: var(--sa-track, color-mix(in oklab, var(--sa-base-200) 70%, var(--sa-base-100)));
+  --sunken: var(--sa-sunken, color-mix(in oklab, var(--sa-base-200) 70%, var(--sa-base-100)));
+  --thumb: var(--sa-thumb, color-mix(in oklab, var(--sa-secondary) 14%, var(--sa-base-100)));
+  --selected: var(--sa-selected, var(--sa-secondary));
+  --selected-content: var(--sa-selected-content, var(--sa-secondary));
+  --chrono: var(--sa-chrono, color-mix(in oklab, var(--sa-accent) 16%, var(--sa-base-100)));
+  --chrono-content: var(--sa-chrono-content, var(--sa-accent));
+  --hero: var(--sa-hero, linear-gradient(150deg, color-mix(in oklab, var(--sa-primary) 35%, #000) 0%, color-mix(in oklab, var(--sa-primary) 70%, #000) 100%));
+  --card-shadow: 0 14px 34px -16px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --lift-shadow: 0 22px 44px -16px rgb(0 0 0 / 0.75), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --thumb-shadow: 0 2px 10px -2px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.10);
+  --hero-shadow: 0 20px 44px -18px color-mix(in oklab, var(--sa-primary) 50%, transparent);
+  /* Navigation: current space (neutral thumb), current space on the mobile tab bar (pill under the icon) */
+  --nav-thumb: color-mix(in oklab, var(--sa-primary) 35%, var(--sa-base-100));
+  --nav-pill: var(--thumb);
+  --nav-pill-content: var(--selected-content);
+}
+
+:root[data-theme=light] {
+  --track: var(--sa-track, color-mix(in oklab, var(--sa-base-300) 70%, var(--sa-base-200)));
+  --sunken: var(--sa-sunken, color-mix(in oklab, var(--sa-base-200) 55%, var(--sa-base-100)));
+  --thumb: var(--sa-thumb, var(--sa-base-100));
+  --selected: var(--sa-selected, var(--sa-primary));
+  --selected-content: var(--sa-selected-content, color-mix(in oklab, var(--sa-primary) 85%, #000));
+  --chrono: var(--sa-chrono, color-mix(in oklab, var(--sa-accent) 14%, var(--sa-base-100)));
+  --chrono-content: var(--sa-chrono-content, color-mix(in oklab, var(--sa-accent) 70%, #000));
+  --card-shadow: 0 10px 30px -12px rgb(11 37 51 / 0.18), 0 2px 6px -2px rgb(11 37 51 / 0.08);
+  --lift-shadow: 0 18px 36px -14px rgb(11 37 51 / 0.28), 0 2px 6px -2px rgb(11 37 51 / 0.08);
+  --thumb-shadow: 0 2px 8px -2px rgb(11 37 51 / 0.25);
+  --hero-shadow: 0 18px 40px -16px rgb(2 48 71 / 0.55);
+  --nav-thumb: var(--sa-base-100);
+  --nav-pill: color-mix(in oklab, var(--sa-primary) 12%, var(--sa-base-100));
+  --nav-pill-content: var(--sa-primary);
 }
 
 @layer base {
@@ -205,4 +261,24 @@
   &:checked::before { transform: translateX(1rem); }
   &:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
   &:disabled { cursor: not-allowed; opacity: 0.5; }
+}
+
+/*
+ * Lot U "Lagon" choices (D225, charter docs-private/ui/lot-u-charte-lagon.html): a single choice of 2 to 6
+ * options is a track (sunken background) holding hlmBtn variant="choice" tiles; the active one (aria-pressed,
+ * aria-selected, aria-current or data-active) is the thumb. Grid layouts: add grid grid-cols-N.
+ */
+@utility choice-track {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: var(--color-track);
+}
+
+/* Featured WOD card (whiteboard of the WOD page, preview, WOD of the day): one per screen. */
+@utility hero-card {
+  background: var(--hero);
+  color: #fff;
+  box-shadow: var(--hero-shadow);
 }

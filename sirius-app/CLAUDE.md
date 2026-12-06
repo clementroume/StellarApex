@@ -49,8 +49,36 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
 
 - `ThemeService` sets `data-theme` (light/dark) and `data-palette` (`ocean` default, `chalk`, `volt`,
   `rig`; Antares preference `palette`) on `<html>`. Colours live only in `src/palettes.css` as
-  `--sa-*` variables, read by `spartan.css`. Never hard-code a colour: use the theme utilities
+  `--sa-*` variables, read by `spartan.css`. The Lagon tokens (`track`, `sunken`, `thumb`, `selected`,
+  `selected-content`, `chrono`, `chrono-content`, `nav-thumb`, `nav-pill`, shadows `card` / `lift` / `thumb` / `hero`)
+  are set by Ocean (`--sa-track`...) and derived from the palette colours for the others. Never hard-code a colour: use the theme utilities
   (`bg-card`, `bg-background`, `text-muted-foreground`, `border`, `text-primary`, `bg-secondary/15`...).
+
+## UI grammar (lot U, charter "Lagon", D225-D230)
+
+Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block in light and dark). Rules:
+
+- Colour roles, nothing else coloured: `primary` = action (one filled button per zone, links, the underline of the
+  current sub-page); the active choice = the thumb (`bg-thumb`, `border-selected`, `text-selected-content`: white
+  thumb with blue frame in light, yellow in dark); `chrono` = an imposed time (time cap, duration, window:
+  `hlmBadge variant="chrono"`, pale orange); `secondary` filled = highlight (PR, Toi, Nouveau, first place:
+  `variant="highlight"`, navy text); `destructive` = danger; charts keep `primary` / `secondary` / `accent`
+  separated by 2 px of the card colour, with a dotted legend. Never `text-secondary` or `text-accent` as text.
+- Surfaces make the hierarchy: `bg-background` page, `hlmCard` (rounded-3xl, `shadow-card`, no border), `bg-sunken`
+  zones inside a card (never a card in a card), `hero-card` for the featured WOD only (one per screen).
+- Choices (single choice of 2 to 6 options, segments, formats, tabs): a `choice-track` container holding
+  `hlmBtn variant="choice"` buttons with `aria-pressed` (or `aria-selected` / `aria-current`); equal widths
+  (`grid grid-cols-N` or `flex-1`), at most 3 per row on a phone, an incomplete row centred. Many options or counts:
+  `variant="chip"` pills, left aligned and wrapping. Spartan tabs (`hlmTabsList`) are drawn the same way.
+- Buttons are pills: default (filled action), `outline` (soft raised: secondary actions), `ghost` (Cancel, row
+  actions), `link`, `destructive`; round icon buttons with an accessible label.
+- Badges: neutral by default (category, role, permission, Public), `highlight`, `chrono`, `destructive`; a badge is a
+  status, never an action.
+- Pages: `app-page` (back button in `[pageBack]`, title, subtitle, actions); sections = `text-lg font-bold` title +
+  optional grey sentence; group labels in small caps (`text-xs font-bold uppercase tracking-wider text-muted-foreground`).
+- Font: Manrope (`--font-sans`, self-hosted `@fontsource-variable/manrope`, Latin faces only in `styles.css`, cached by the
+  service worker under `/media/**`), numbers `tabular-nums`; key numbers (times, loads, totals) large and bold with the
+  unit small and grey.
 
 ## Navigation
 

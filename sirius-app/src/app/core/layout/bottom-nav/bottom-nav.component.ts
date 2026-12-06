@@ -11,16 +11,17 @@ import {SpacesService} from '../spaces.service';
   imports: [RouterLink, TranslatePipe, NgIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="md:hidden fixed inset-x-0 bottom-0 z-40 border-t bg-card/95 backdrop-blur pb-[env(safe-area-inset-bottom)]"
+    <nav class="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-foreground/5 bg-card/90 backdrop-blur pb-[env(safe-area-inset-bottom)]"
          [attr.aria-label]="'NAVBAR.SPACES.LABEL' | translate">
       <ul class="flex">
         @for (space of spacesService.spaces(); track space.key) {
           <li class="flex-1">
             <a [routerLink]="space.link"
-               class="flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-medium text-muted-foreground"
-               [class.text-primary]="spacesService.current()?.key === space.key"
+               class="group flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] font-semibold text-muted-foreground aria-[current=page]:text-foreground aria-[current=page]:font-bold"
                [attr.aria-current]="spacesService.current()?.key === space.key ? 'page' : null">
-              <ng-icon [name]="space.icon" size="1.5rem" aria-hidden="true"/>
+              <span class="grid place-items-center h-7 w-13 rounded-full group-aria-[current=page]:bg-nav-pill group-aria-[current=page]:text-nav-pill-content">
+                <ng-icon [name]="space.icon" size="1.35rem" aria-hidden="true"/>
+              </span>
               <span class="truncate max-w-full px-1">{{ space.label | translate }}</span>
             </a>
           </li>
