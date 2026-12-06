@@ -1,6 +1,6 @@
 <div class="w-full max-w-4xl flex flex-col lg:flex-row-reverse items-center gap-8 lg:gap-16">
   <div class="text-center lg:text-left lg:flex-1">
-    <h1 class="text-4xl md:text-5xl font-bold">{{ 'REGISTER.TITLE' | translate }}</h1>
+    <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight">{{ 'REGISTER.TITLE' | translate }}</h1>
     <p class="pt-4 text-muted-foreground">{{ 'REGISTER.SUBTITLE' | translate }}</p>
   </div>
 
@@ -41,7 +41,7 @@
                [attr.aria-invalid]="passwordsMismatch()" required/>
       </app-form-field>
 
-      <button hlmBtn size="lg" class="h-11 mt-2" type="submit" [disabled]="registerForm.invalid">
+      <button hlmBtn class="mt-2" type="submit" [disabled]="registerForm.invalid">
         {{ 'REGISTER.SIGN_UP' | translate }}
       </button>
 

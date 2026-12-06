@@ -1,6 +1,6 @@
 <div class="w-full max-w-4xl flex flex-col lg:flex-row-reverse items-center gap-8 lg:gap-16">
   <div class="text-center lg:text-left lg:flex-1">
-    <h1 class="text-4xl md:text-5xl font-bold">{{ 'LOGIN.TITLE' | translate }}</h1>
+    <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight">{{ 'LOGIN.TITLE' | translate }}</h1>
     <p class="pt-4 text-muted-foreground">{{ 'LOGIN.SUBTITLE' | translate }}</p>
   </div>
 
@@ -20,7 +20,7 @@
         {{ 'LOGIN.FORGOT_PASSWORD' | translate }}
       </a>
 
-      <button hlmBtn size="lg" class="h-11 mt-2" type="submit" [disabled]="loginForm.invalid">
+      <button hlmBtn class="mt-2" type="submit" [disabled]="loginForm.invalid">
         {{ 'LOGIN.SIGN_IN' | translate }}
       </button>
 
@@ -29,8 +29,8 @@
     </form>
 
     @if (demoPassword()) {
-      <div hlmCardContent class="flex flex-col gap-2 border-t pt-4" data-slot="demo-access">
-        <p class="text-sm font-semibold">{{ 'LOGIN.DEMO.TITLE' | translate }}</p>
+      <div hlmCardContent class="flex flex-col gap-2 border-t border-foreground/10 pt-4" data-slot="demo-access">
+        <p class="text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'LOGIN.DEMO.TITLE' | translate }}</p>
         <p class="text-sm text-muted-foreground">{{ 'LOGIN.DEMO.HINT' | translate }}</p>
         <div class="flex flex-wrap gap-2">
           @for (persona of demoPersonas; track persona.key) {

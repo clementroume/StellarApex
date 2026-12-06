@@ -1,52 +1,46 @@
-<div class="container mx-auto max-w-4xl pb-12 mt-8">
-  <h1 class="text-3xl font-bold mb-2">{{ 'ADMIN.SUPPORT.TITLE' | translate }}</h1>
-  <p class="opacity-80 mb-8">{{ 'ADMIN.SUPPORT.INTRO' | translate }}</p>
+<app-page [title]="'ADMIN.SUPPORT.TITLE' | translate" [subtitle]="'ADMIN.SUPPORT.INTRO' | translate">
 
   <!-- One user row, shared by the recent and search lists -->
   <ng-template #userRow let-user>
     <li>
       <button type="button" data-slot="support-user"
-              class="w-full text-left p-4 flex flex-col md:flex-row md:items-center gap-2 transition-colors hover:bg-muted/50 disabled:cursor-not-allowed rounded-xl"
-              [class.ring-2]="selectedUser()?.id === user.id"
-              [class.ring-inset]="selectedUser()?.id === user.id"
-              [class.ring-primary]="selectedUser()?.id === user.id"
-              [class.bg-muted]="selectedUser()?.id === user.id"
+              class="w-full text-left p-4 flex flex-col md:flex-row md:items-center gap-2 transition-colors hover:bg-sunken disabled:cursor-not-allowed rounded-2xl aria-pressed:bg-primary/10"
               [class.opacity-50]="user.platformRole === 'ADMIN'"
               [disabled]="user.platformRole === 'ADMIN'"
               [attr.aria-pressed]="selectedUser()?.id === user.id"
               (click)="selectUser(user)">
         <div class="flex-1 flex items-center gap-2">
           @if (selectedUser()?.id === user.id) {
-            <ng-icon name="heroCheckCircle" size="1.5rem" class="text-secondary shrink-0"></ng-icon>
+            <ng-icon name="heroCheckCircle" size="1.5rem" class="text-primary shrink-0"></ng-icon>
           }
           <div>
-            <div class="font-semibold">{{ user.firstName }} {{ user.lastName }}</div>
-            <div class="text-sm opacity-70">{{ user.email }}</div>
+            <div class="font-bold">{{ user.firstName }} {{ user.lastName }}</div>
+            <div class="text-sm text-muted-foreground">{{ user.email }}</div>
           </div>
         </div>
         <div class="flex flex-col gap-1 md:items-end">
           @if (user.platformRole === 'ADMIN') {
-            <span hlmBadge class="bg-warning/15 text-warning">{{ 'ADMIN.SUPPORT.ADMIN_TARGET' | translate }}</span>
+            <span hlmBadge>{{ 'ADMIN.SUPPORT.ADMIN_TARGET' | translate }}</span>
           }
           @if (user.emailVerified === false) {
-            <span hlmBadge variant="outline" class="text-warning border-warning/40">{{ 'ADMIN.SUPPORT.UNVERIFIED' | translate }}</span>
+            <span hlmBadge variant="warning">{{ 'ADMIN.SUPPORT.UNVERIFIED' | translate }}</span>
           }
           @for (m of user.memberships; track m.gymId) {
             <div class="flex flex-wrap gap-1 md:justify-end">
-              <span hlmBadge variant="outline">
+              <span hlmBadge>
                 {{ m.gymName }} · {{ 'GYM.ROLES.' + m.gymRole | translate }}
                 @if (m.status !== 'ACTIVE') {
                   · {{ 'GYM.STATUS.' + m.status | translate }}
                 }
               </span>
               @for (permission of m.permissions; track permission) {
-                <span hlmBadge class="bg-secondary/15 text-secondary" [title]="'GYM.PERMISSIONS.' + permission + '.DESCRIPTION' | translate">
+                <span hlmBadge [title]="'GYM.PERMISSIONS.' + permission + '.DESCRIPTION' | translate">
                   {{ 'GYM.PERMISSIONS.' + permission + '.LABEL' | translate }}
                 </span>
               }
             </div>
           } @empty {
-            <span hlmBadge variant="secondary">{{ 'ADMIN.SUPPORT.NO_MEMBERSHIP' | translate }}</span>
+            <span hlmBadge>{{ 'ADMIN.SUPPORT.NO_MEMBERSHIP' | translate }}</span>
           }
         </div>
       </button>
@@ -54,8 +48,8 @@
   </ng-template>
 
   @if (!hasFilters() && recentUsers().length > 0) {
-    <h2 class="text-lg font-semibold mb-2">{{ 'ADMIN.SUPPORT.RECENT' | translate }}</h2>
-    <ul class="bg-card border border-border rounded-xl divide-y divide-border mb-8">
+    <h2 class="text-lg font-bold mb-2">{{ 'ADMIN.SUPPORT.RECENT' | translate }}</h2>
+    <ul class="rounded-3xl bg-card shadow-card divide-y divide-foreground/10 mb-8">
       @for (user of recentUsers(); track user.id) {
         <ng-container *ngTemplateOutlet="userRow; context: {$implicit: user}"></ng-container>
       }
@@ -68,12 +62,12 @@
     (valueChange)="onSearchChange($event)">
   </app-search-input>
   @if (isSearchTooShort()) {
-    <p class="text-sm opacity-70 -mt-4 mb-4">{{ 'ADMIN.SUPPORT.SEARCH_MIN' | translate }}</p>
+    <p class="text-sm text-muted-foreground -mt-4 mb-4">{{ 'ADMIN.SUPPORT.SEARCH_MIN' | translate }}</p>
   }
 
   <div class="flex flex-col gap-3 mb-6">
     <label class="flex items-center gap-2">
-      <ng-icon name="heroBuildingOffice" size="1.2rem" class="text-secondary"></ng-icon>
+      <ng-icon name="heroBuildingOffice" size="1.2rem" class="text-muted-foreground"></ng-icon>
       <select appNativeSelect class="w-full md:w-80"
               [attr.aria-label]="'ADMIN.SUPPORT.FILTER_GYM' | translate"
               (change)="onGymChange($any($event.target).value)">
@@ -84,49 +78,49 @@
       </select>
     </label>
     <div class="flex flex-wrap items-center gap-2">
-      <span class="text-sm font-semibold opacity-70 w-16">{{ 'ADMIN.SUPPORT.FILTER_ROLE' | translate }}</span>
-      <button type="button" hlmBadge variant="outline" class="h-8 px-3 text-sm cursor-pointer aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-secondary-content"
+      <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground w-16">{{ 'ADMIN.SUPPORT.FILTER_ROLE' | translate }}</span>
+      <button type="button" hlmBtn variant="chip" size="sm"
               [attr.aria-pressed]="roleFilter() === null"
               (click)="onRoleChange(null)">{{ 'ADMIN.SUPPORT.ALL' | translate }}</button>
       @for (role of roles; track role) {
-        <button type="button" hlmBadge variant="outline" class="h-8 px-3 text-sm cursor-pointer aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-secondary-content"
+        <button type="button" hlmBtn variant="chip" size="sm"
               [attr.aria-pressed]="roleFilter() === role"
                 (click)="onRoleChange(role)">{{ 'GYM.ROLES.' + role | translate }}</button>
       }
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <span class="text-sm font-semibold opacity-70 w-16">{{ 'ADMIN.SUPPORT.FILTER_STATUS' | translate }}</span>
-      <button type="button" hlmBadge variant="outline" class="h-8 px-3 text-sm cursor-pointer aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-secondary-content"
+      <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground w-16">{{ 'ADMIN.SUPPORT.FILTER_STATUS' | translate }}</span>
+      <button type="button" hlmBtn variant="chip" size="sm"
               [attr.aria-pressed]="statusFilter() === null"
               (click)="onStatusChange(null)">{{ 'ADMIN.SUPPORT.ALL' | translate }}</button>
       @for (status of statuses; track status) {
-        <button type="button" hlmBadge variant="outline" class="h-8 px-3 text-sm cursor-pointer aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-secondary-content"
+        <button type="button" hlmBtn variant="chip" size="sm"
               [attr.aria-pressed]="statusFilter() === status"
                 (click)="onStatusChange(status)">{{ 'GYM.STATUS.' + status | translate }}</button>
       }
     </div>
     <div class="flex flex-wrap items-center gap-2" data-slot="account-filters">
-      <span class="text-sm font-semibold opacity-70 w-16">{{ 'ADMIN.SUPPORT.FILTER_ACCOUNT' | translate }}</span>
-      <button type="button" hlmBadge variant="outline" class="h-8 px-3 text-sm cursor-pointer aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-secondary-content"
+      <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground w-16">{{ 'ADMIN.SUPPORT.FILTER_ACCOUNT' | translate }}</span>
+      <button type="button" hlmBtn variant="chip" size="sm"
               [attr.aria-pressed]="withoutGymFilter()"
               (click)="onWithoutGymToggle()">{{ 'ADMIN.SUPPORT.WITHOUT_GYM' | translate }}</button>
-      <button type="button" hlmBadge variant="outline" class="h-8 px-3 text-sm cursor-pointer aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-secondary-content"
+      <button type="button" hlmBtn variant="chip" size="sm"
               [attr.aria-pressed]="unverifiedFilter()"
               (click)="onUnverifiedToggle()">{{ 'ADMIN.SUPPORT.UNVERIFIED' | translate }}</button>
     </div>
   </div>
 
-  <div class="bg-card border border-border rounded-xl mb-4">
+  <div class="rounded-3xl bg-card shadow-card mb-4">
     @if (isSearching() && users().length === 0) {
       <div class="flex justify-center p-8">
         <hlm-spinner/>
       </div>
     } @else {
-      <ul class="divide-y divide-border">
+      <ul class="divide-y divide-foreground/10">
         @for (user of users(); track user.id) {
           <ng-container *ngTemplateOutlet="userRow; context: {$implicit: user}"></ng-container>
         } @empty {
-          <li class="p-8 text-center opacity-60">{{ 'ADMIN.SUPPORT.NO_RESULT' | translate }}</li>
+          <li class="p-8 text-center text-muted-foreground">{{ 'ADMIN.SUPPORT.NO_RESULT' | translate }}</li>
         }
       </ul>
     }
@@ -134,7 +128,7 @@
 
   @if (hasMore()) {
     <div class="flex justify-center mb-8">
-      <button type="button" hlmBtn variant="outline" size="lg" class="min-w-36" [disabled]="isLoadingMore()" (click)="loadMore()">
+      <button type="button" hlmBtn variant="outline" class="min-w-36" [disabled]="isLoadingMore()" (click)="loadMore()">
         @if (isLoadingMore()) {
           <hlm-spinner/>
         }
@@ -144,10 +138,10 @@
   }
 
   @if (selectedUser(); as user) {
-    <form [formGroup]="reasonForm" (ngSubmit)="startSession()" hlmCard class="sticky bottom-4 shadow-lg">
+    <form [formGroup]="reasonForm" (ngSubmit)="startSession()" hlmCard class="sticky bottom-4 shadow-lift">
       <div hlmCardContent class="flex flex-col gap-4">
         <div class="flex items-start justify-between gap-4">
-          <h2 hlmCardTitle class="text-lg flex items-center gap-2">{{ 'ADMIN.SUPPORT.ACT_AS' | translate: {name: user.firstName + ' ' + user.lastName} }}</h2>
+          <h2 hlmCardTitle class="flex items-center gap-2">{{ 'ADMIN.SUPPORT.ACT_AS' | translate: {name: user.firstName + ' ' + user.lastName} }}</h2>
           <button type="button" hlmBtn variant="ghost" size="icon-sm" class="rounded-full"
                   [attr.aria-label]="'GLOBAL.CLOSE' | translate" [title]="'GLOBAL.CLOSE' | translate"
                   (click)="clearSelection()">
@@ -155,17 +149,17 @@
           </button>
         </div>
         <label class="flex flex-col gap-1.5 w-full">
-          <span class="text-sm font-medium">{{ 'ADMIN.SUPPORT.REASON' | translate }} *</span>
+          <span class="text-sm font-bold">{{ 'ADMIN.SUPPORT.REASON' | translate }} *</span>
           <textarea formControlName="reason" hlmTextarea class="h-24 w-full"
                     [placeholder]="'ADMIN.SUPPORT.REASON_PH' | translate"></textarea>
         </label>
-        <div hlmAlert class="border-warning/40 bg-warning/10 text-warning">
+        <div hlmAlert variant="warning">
           <ng-icon name="heroExclamationTriangle" size="1.5rem"></ng-icon>
           <span>{{ 'ADMIN.SUPPORT.WARNING' | translate }}</span>
         </div>
         <div class="flex justify-end gap-2">
-          <button type="button" hlmBtn variant="ghost" size="lg" (click)="clearSelection()">{{ 'GLOBAL.CANCEL' | translate }}</button>
-          <button type="submit" hlmBtn size="lg" class="min-w-36" [disabled]="reasonForm.invalid || isStarting()">
+          <button type="button" hlmBtn variant="ghost" (click)="clearSelection()">{{ 'GLOBAL.CANCEL' | translate }}</button>
+          <button type="submit" hlmBtn class="min-w-36" [disabled]="reasonForm.invalid || isStarting()">
             @if (isStarting()) {
               <hlm-spinner/>
             }
@@ -175,4 +169,4 @@
       </div>
     </form>
   }
-</div>
+</app-page>

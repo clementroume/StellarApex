@@ -4,11 +4,12 @@ import {TranslatePipe} from '@ngx-translate/core';
 import {NgIcon, provideIcons} from '@ng-icons/core';
 
 import {heroBuildingOffice, heroCog8Tooth, heroScale, heroTrophy, heroUser} from '@ng-icons/heroicons/outline';
+import {HlmButton} from '@spartan-ng/helm/button';
 @Component({
   viewProviders: [provideIcons({heroBuildingOffice, heroCog8Tooth, heroScale, heroTrophy, heroUser})],
   selector: 'app-account',
   standalone: true,
-  imports: [RouterModule, TranslatePipe, NgIcon],
+  imports: [RouterModule, TranslatePipe, NgIcon, HlmButton],
   templateUrl: './account.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

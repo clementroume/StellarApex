@@ -10,14 +10,14 @@
 
     <form hlmCardContent class="flex flex-col gap-5" [formGroup]="profileForm" (ngSubmit)="saveProfile()">
       <fieldset class="flex flex-col gap-2">
-        <legend class="text-sm font-medium mb-2">{{ 'ATHLETE_PROFILE.DIVISION' | translate }}</legend>
-        <div class="field-group" role="group">
-          <button type="button" hlmBtn variant="outline" class="aria-pressed:bg-muted aria-pressed:font-semibold"
+        <legend class="text-sm font-bold mb-2">{{ 'ATHLETE_PROFILE.DIVISION' | translate }}</legend>
+        <div class="choice-track" role="group">
+          <button type="button" hlmBtn variant="choice" class="flex-1"
                   [attr.aria-pressed]="division() === null" (click)="onDivision(null)">
             {{ 'ATHLETE_PROFILE.DIVISION_NONE' | translate }}
           </button>
           @for (d of divisions; track d) {
-            <button type="button" hlmBtn variant="outline" class="aria-pressed:bg-muted aria-pressed:font-semibold"
+            <button type="button" hlmBtn variant="choice" class="flex-1"
                     [attr.aria-pressed]="division() === d" (click)="onDivision(d)">
               {{ 'DIVISION.' + d | translate }}
             </button>
@@ -45,7 +45,7 @@
         {{ 'ATHLETE_PROFILE.PRIVACY' | translate }}
       </p>
 
-      <button hlmBtn size="lg" type="submit" class="self-end"
+      <button hlmBtn type="submit" class="self-end"
               [disabled]="profileForm.invalid || profileForm.pristine || savingProfile()">
         {{ 'GLOBAL.SAVE' | translate }}
       </button>
@@ -77,7 +77,7 @@
           <input hlmInputGroupInput id="athlete-weight-date" formControlName="measuredOn" type="date"
                  aria-describedby="athlete-weight-date-message" required/>
         </app-form-field>
-        <button hlmBtn size="lg" type="submit" [disabled]="weightForm.invalid || savingWeight()">
+        <button hlmBtn type="submit" [disabled]="weightForm.invalid || savingWeight()">
           <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'ATHLETE_PROFILE.WEIGHT_ADD' | translate }}
         </button>
       </form>
@@ -90,7 +90,7 @@
             <li class="flex items-center justify-between gap-2 py-2">
               <span class="text-muted-foreground">{{ date(measure.measuredOn) }}</span>
               <span class="flex items-center gap-2">
-                <span class="font-semibold tabular-nums">{{ units.formatBodyWeight(measure.weightKg) }}</span>
+                <span class="font-extrabold tabular-nums">{{ units.formatBodyWeight(measure.weightKg) }}</span>
                 <button hlmBtn variant="ghost" size="icon" type="button" class="text-destructive"
                         (click)="deleteWeight(measure)" [attr.aria-label]="'GLOBAL.DELETE' | translate">
                   <ng-icon name="heroTrash" aria-hidden="true"/>

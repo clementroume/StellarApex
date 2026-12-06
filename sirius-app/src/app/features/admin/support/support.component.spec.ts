@@ -156,7 +156,6 @@ describe('SupportComponent', () => {
 
     expect(component.selectedUser()).toBe(athlete);
     const selected = fixture.nativeElement.querySelector('[data-slot="support-user"][aria-pressed="true"]');
-    expect(selected.classList).toContain('ring-2');
     expect(selected.textContent).toContain('athlete.sparta@demo.test');
   });
 

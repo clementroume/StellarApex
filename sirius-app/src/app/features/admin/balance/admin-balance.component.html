@@ -1,5 +1,5 @@
 <app-page [title]="'ADMIN.BALANCE.TITLE' | translate" [subtitle]="'ADMIN.BALANCE.INTRO' | translate">
-  <button pageActions hlmBtn variant="outline" type="button" class="h-11 md:h-10" data-slot="balance-recompute"
+  <button pageActions hlmBtn variant="outline" type="button" data-slot="balance-recompute"
           [disabled]="isRecomputing()" (click)="recompute()">{{ 'ADMIN.BALANCE.RECOMPUTE' | translate }}</button>
   <p class="-mt-4 mb-4 text-xs text-muted-foreground">{{ 'ADMIN.BALANCE.RECOMPUTE_HINT' | translate }}</p>
   @if (isLoading()) {
@@ -11,34 +11,33 @@
   } @else {
     <div class="mb-4 flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="'ADMIN.BALANCE.FILTER' | translate">
       @for (r of reasons; track r) {
-        <button type="button" hlmBadge variant="outline"
-                class="h-9 px-3 text-sm cursor-pointer aria-pressed:border-secondary aria-pressed:bg-secondary aria-pressed:text-secondary-content"
+        <button type="button" hlmBtn variant="chip" size="sm"
                 [attr.aria-pressed]="reason() === r" (click)="pickReason(r)">
           {{ 'ADMIN.BALANCE.REASONS.' + r | translate }} ({{ counts()[r] }})
         </button>
       }
     </div>
     <p class="mb-2 text-sm text-muted-foreground">{{ 'ADMIN.BALANCE.HINT' | translate }}</p>
-    <ul class="bg-card border rounded-xl divide-y">
+    <ul class="rounded-3xl bg-card shadow-card divide-y divide-foreground/10">
       @for (line of shown(); track line.wodId + '-' + line.orderIndex) {
         <li class="p-4 flex flex-col gap-1" data-slot="uncounted-line">
-          <p class="flex flex-wrap items-center gap-2 font-semibold">
+          <p class="flex flex-wrap items-center gap-2 font-bold">
             @if (line.standalone) {
               <a class="underline-offset-4 hover:underline" [routerLink]="['/wods', line.wodId]">{{ line.wodTitle }}</a>
             } @else {
-              {{ line.wodTitle }} <span hlmBadge variant="outline">{{ 'ADMIN.BALANCE.SESSION_WOD' | translate }}</span>
+              {{ line.wodTitle }} <span hlmBadge>{{ 'ADMIN.BALANCE.SESSION_WOD' | translate }}</span>
             }
             @if (line.isPublic) {
-              <span hlmBadge variant="outline">{{ 'ADMIN.BALANCE.PUBLIC' | translate }}</span>
+              <span hlmBadge>{{ 'ADMIN.BALANCE.PUBLIC' | translate }}</span>
             }
           </p>
           <p class="text-sm">
             {{ 'ADMIN.BALANCE.LINE' | translate: {index: line.orderIndex, movement: line.movementName} }}
             @if (line.repsScheme) {
-              · <code class="rounded bg-muted px-1">{{ line.repsScheme }}</code>
+              · <code class="rounded bg-track px-1">{{ line.repsScheme }}</code>
             }
           </p>
-          <p class="text-xs text-warning">{{ 'ADMIN.BALANCE.REASONS.' + line.reason | translate }}</p>
+          <p class="text-xs font-bold text-muted-foreground">{{ 'ADMIN.BALANCE.REASONS.' + line.reason | translate }}</p>
         </li>
       }
     </ul>
