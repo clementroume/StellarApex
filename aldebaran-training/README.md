@@ -584,6 +584,11 @@ never go to a public registry. Back the folder up outside the machine.
 * Usage, from `aldebaran-training`, with the local stack running: `python3 tools/catalog/generate_catalog.py`
   (options `--container`, `--out`; standard library only, reads the database through `docker exec ... psql`).
 * After a start that replayed a catalog file, `config/CatalogCachePurge` empties the catalog caches.
+* Applying a catalog review (lot E bis): `tools/catalog/apply_review.py` (`review_wods.py`, `review_movements.py`)
+  converts the private review files into API requests and writes them through Aldebaran, so every rule of the service
+  applies (`convert`, `check` = previews as a demo coach, `apply --only muscles|movements|wods|follows` as an admin whose
+  password is typed in the terminal, `compare`). Only muscle joint actions go in SQL (no endpoint). The scripts hold no
+  catalog content: the review, its corrections and the reports stay in `docs-private`. Back up the database first.
 
 With the `demo` Spring profile, `demo/DevGymWodSeeder` (package `aldebaran.demo` and resource `demo/programs.json`,
 removable as a whole) writes two original demo programs through the services (`demo/DemoPrograms`), centered on the seed
