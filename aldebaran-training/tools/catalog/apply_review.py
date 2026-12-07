@@ -57,6 +57,8 @@ OVERLAY = WORK / "surcharges-mouvements.json"
 LINKS = WORK / "liens-wods.json"
 REQUESTS = WORK / "requetes-wods.json"
 CORRECTIONS = WORK / "corrections-wods.json"
+LOAD_POSITIONS = {"FRONT_RACK", "OVERHEAD", "BEHIND_THE_NECK", "BACK_RACK", "BEAR_HUG", "ZERCHER", "ON_SHOULDER",
+                  "OVER_SHOULDER", "GOBLET", "FARMERS_CARRY"}
 SCHEMA = "aldebaran"
 
 
@@ -336,7 +338,22 @@ def fit(request: dict, profiles: dict, advancing: dict[str, bool], problems: lis
                 problems.append(f"reps de ligne retirées ({line['movementName']} {line['repsScheme']})")
                 line["repsScheme"] = None
     for line in request["movements"]:
+        if request.get("teamMode") == "SYNCHRO" and line.get("teamSplit") in ("EACH", "EACH_IN_TURN"):
+            # In synchro every athlete works at once (WodModelRules.splitFits)
+            line["teamSplit"] = "TOGETHER"
+        if "WORM" in (line.get("equipment") or []) and line["movementName"] in ("Lunge", "Squat") \
+                and not set(line.get("techniques") or []) & LOAD_POSITIONS:
+            # A worm rides on the shoulders (D248)
+            line["techniques"] = sorted(set(line.get("techniques") or []) | {"ON_SHOULDER"})
+            problems.append(f"{line['movementName']} au worm : position ON_SHOULDER")
         line_rules = line["rules"]
+        if "ALTERNATING" in (line.get("techniques") or []) and not line.get("weight") \
+                and not line.get("equipment"):
+            # ALTERNATING is a load technique (arms with bells): legs alternating is the standard
+            line["techniques"] = [t for t in line["techniques"] if t != "ALTERNATING"]
+            line_rules["standardEn"] = "\n".join(t for t in (line_rules.get("standardEn"), "Alternating legs.") if t)
+            line_rules["standardFr"] = "\n".join(t for t in (line_rules.get("standardFr"), "En alternant les jambes.") if t)
+            problems.append(f"{line['movementName']} : ALTERNATING sans charge → standard")
         name = line.get("movementName")
         if line_rules.get("repDistance") and not advancing.get(name, True):
             # The movement is measured in distance itself: a rep's length is a standard
@@ -583,7 +600,8 @@ def apply_movements(db: Database, api: Api, report: list[str]):
         movement_ids = db.movement_ids()
         converter = MovementConverter(db.muscle_ids(), movement_ids, overlay)
         problems: list[str] = []
-        mid = movement_ids.get(entry["name"])
+        # A movement renamed by a migration (D245) is found by its new name
+        mid = movement_ids.get(entry["name"]) or movement_ids.get(entry.get("newName"))
         try:
             if entry["action"] == "add":
                 if mid is not None:
@@ -715,6 +733,10 @@ def compare(args):
         f"FROM {SCHEMA}.wods w WHERE w.is_public AND w.gym_id IS NULL")
     by_title = {r["title"]: r for r in rows}
     converted = {e["title"]: e for e in load(REQUESTS, [])}
+    # The requests as they were written: fitted to their format like apply does
+    profiles, advancing = reference(sign_in(args), db)
+    for entry in converted.values():
+        fit(entry["request"], profiles, advancing, [])
     missing = differ = 0
     for lot, wod in review_wods():
         if wod["action"] == "delete":
@@ -760,7 +782,8 @@ def main():
     apply_parser = sub.add_parser("apply")
     apply_parser.add_argument("--email", required=True)
     apply_parser.add_argument("--only", choices=["muscles", "movements", "wods", "follows"])
-    sub.add_parser("compare")
+    compare_parser = sub.add_parser("compare")
+    compare_parser.add_argument("--demo-email", required=True)
     args = parser.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
     {"convert": convert, "check": check, "apply": apply, "compare": compare}[args.command](args)

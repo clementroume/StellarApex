@@ -44,6 +44,13 @@ def cues(text):
     return "\n".join(part.strip() for part in text.split(";") if part.strip())
 
 
+def trigger_kind(adjustment: dict) -> str:
+    """The box is equipment since V21 (no BOX technique): an older review names it a technique."""
+    if adjustment["trigger"] == "BOX":
+        return "EQUIPMENT"
+    return adjustment["kind"]
+
+
 def request_from_response(movement: dict) -> dict:
     """The MovementRequest that keeps a movement as Aldebaran serves it."""
     return {
@@ -65,7 +72,7 @@ def request_from_response(movement: dict) -> dict:
         "impliedEquipment": movement.get("impliedEquipment"),
         "impliedRequiresPosition": bool(movement.get("impliedRequiresPosition")),
         "requiredRules": sorted(movement.get("requiredRules") or []),
-        "dumbbellBases": sorted(movement.get("dumbbellBases") or []),
+        "dumbbellBases": list(movement.get("dumbbellBases") or []),
         "components": [
             {k: c.get(k) for k in ("componentOrder", "movementId", "countsForRecords", "techniques",
                                    "equipment")}
@@ -114,7 +121,7 @@ class MovementConverter:
             ]
         if "adjustments" in entry:
             request["roleAdjustments"] = [
-                {"triggerKind": a["kind"], "trigger": a["trigger"], "muscleId": mid, "role": a["role"]}
+                {"triggerKind": trigger_kind(a), "trigger": a["trigger"], "muscleId": mid, "role": a["role"]}
                 for a in entry["adjustments"] if (mid := self.muscle(a["muscle"], problems)) is not None
             ]
         if "jointActions" in entry:

@@ -1,5 +1,6 @@
 import {asRole, expect, test} from '../support/fixtures';
 import {t} from '../support/i18n';
+import {createSetsWod} from '../support/wods';
 import {expectScoreSaved} from '../support/scores';
 
 /*
@@ -14,15 +15,7 @@ test('percentage WOD → sets → 3RM record and estimated 1RM → lift page →
   const page = await context.newPage();
 
   // Personal For Load WOD: 3x3 Zercher Squat @ 50% of the 1RM
-  await page.goto('/training/wods/new');
-  await page.getByRole('button', {name: 'For Load', exact: true}).click();
-  await page.locator('#quick-sets').fill('3x3');
-  await page.getByRole('combobox', {name: t('WOD.FIELDS.MOVEMENT')}).first().fill('Zercher Squat');
-  await page.getByRole('option', {name: /^Zercher Squat\b/}).first().click();
-  await page.getByRole('spinbutton', {name: t('WOD.QUICK.PERCENT')}).fill('50');
-  await page.locator('#quick-title').fill(title);
-  await page.locator('#quick-submit').click();
-  await expect(page).toHaveURL(/\/wods\/\d+$/);
+  await createSetsWod(page, {title, movement: 'Zercher Squat', sets: 3, reps: 3, percent: 50});
   const wodUrl = page.url();
 
   // The percentage is on the whiteboard (the desktop and mobile runs share the athlete: no "no record" check)

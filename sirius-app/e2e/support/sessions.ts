@@ -1,5 +1,6 @@
 import {expect, Locator, Page} from '@playwright/test';
 import {t} from './i18n';
+import {writeForTimeWod} from './wods';
 
 export interface BoxSessionOptions {
   /** Unique title: how the athlete finds the session in the week. */
@@ -12,14 +13,11 @@ export interface BoxSessionOptions {
   competitionWodTitle?: string;
 }
 
-/** Writes the WOD of a block with the quick editor (opens its dialog from the block's "Write the WOD"). */
+/** Writes the WOD of a block in the WOD editor of its dialog (opened from the block's "Write the WOD"). */
 async function writeWod(page: Page, block: Locator, title: string): Promise<void> {
   await block.locator('.write-wod').click();
   const editor = page.getByRole('dialog', {name: t('SESSION.FORM.WRITE_WOD')});
-  await editor.getByRole('combobox', {name: t('WOD.FIELDS.MOVEMENT')}).fill('Air Squat');
-  await page.getByRole('option', {name: /^Air Squat\b/}).first().click();
-  await editor.getByRole('textbox', {name: t('WOD.QUICK.REPS'), exact: true}).fill('10');
-  await editor.locator('#quick-title').fill(title);
+  await writeForTimeWod(page, editor, title);
   await editor.locator('#quick-submit').click();
   await expect(block.getByText(title)).toBeVisible();
 }

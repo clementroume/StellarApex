@@ -126,7 +126,7 @@ public class Movement {
 
   @ElementCollection(fetch = FetchType.LAZY)
   @CollectionTable(name = "movement_required_rules", joinColumns = @JoinColumn(name = "movement_id"))
-  @Column(name = "rule", nullable = false, length = 30)
+  @Column(name = "rule", nullable = false, length = 50)
   @Enumerated(EnumType.STRING)
   @Builder.Default
   private Set<RequiredRule> requiredRules = new HashSet<>();
