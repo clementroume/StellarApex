@@ -26,6 +26,8 @@ export interface WodRules {
   followsWodId?: number | null;
   followsStartOffsetSeconds?: number | null;
   followsSharedCap?: boolean;
+  // Ties broken by the athlete's score on the WOD followed (18.2a by 18.2)
+  followsTiebreak?: boolean;
   scoreMode?: ScoreMode;
   // A TIME score where the longest is the best (a hold)
   higherIsBetter?: boolean;
@@ -83,6 +85,8 @@ export interface LineRules {
   repDistanceUnit?: string | null;
   repsSchemeFemale?: string | null;
   distanceScheme?: string | null;
+  // Women's distance when it differs, in the line's distance unit (D242)
+  distanceFemale?: number | null;
   repsIncrement?: number | null;
   repsIncrementEveryRounds?: number | null;
   bodyweightRatio?: number | null;
@@ -99,6 +103,8 @@ export interface LineRules {
   standardEn?: string | null;
   standardFr?: string | null;
   workersAtOnce?: number | null;
+  // Athletes holding the line's implement together (Worm, shared bar)
+  athletesOnImplement?: number | null;
   performedBy?: PerformedBy | null;
   carriesLoad?: boolean;
 }

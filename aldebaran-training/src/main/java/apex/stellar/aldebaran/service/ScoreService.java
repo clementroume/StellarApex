@@ -561,7 +561,8 @@ public class ScoreService {
     }
     Comparator<Score> order =
         ScoreRanking.rankingFirst(
-            score.getWod().getScoreType(), score.getWod().getRules().isHigherIsBetter());
+                score.getWod().getScoreType(), score.getWod().getRules().isHigherIsBetter())
+            .thenComparing(followedTiebreak(score.getWod().getRules(), score.getScaling()));
     // A team counts once (its members share one score), the score's own team excluded
     Long ownTeam = score.getTeam() == null ? null : score.getTeam().getId();
     Map<Long, Score> bestByCompetitor = new HashMap<>();
@@ -625,13 +626,15 @@ public class ScoreService {
         || division != null
         || ageGroup != null
         || sessionId != null
-        || wod.teamSize() != null) {
+        || wod.teamSize() != null
+        || breaksTiesByFollowed(wod)) {
       return filteredLeaderboard(
               wodId,
               wod.scoreType(),
               longerWins,
               scaling,
               new Filters(filterGyms, gyms, verifiedOnly, division, ageGroup, sessionId),
+              followedTiebreak(wod, scaling),
               pageable)
           .map(scoreMapper::toResponse);
     }
@@ -658,6 +661,7 @@ public class ScoreService {
       boolean longerWins,
       ScalingLevel scaling,
       Filters filters,
+      Comparator<Score> followedTies,
       Pageable pageable) {
     Comparator<Score> best = ScoreRanking.bestFirst(type, longerWins);
     Map<Long, Score> bestByAthlete = new HashMap<>();
@@ -676,9 +680,11 @@ public class ScoreService {
       bestByAthlete.merge(key, score, (a, b) -> best.compare(a, b) <= 0 ? a : b);
     }
 
-    // Same order as ScoreRanking.leaderboardSort: performance, tiebreak, earliest logged, id
+    // Same order as ScoreRanking.leaderboardSort: performance, tiebreak, (the WOD followed,)
+    // earliest logged, id
     Comparator<Score> ranking =
         ScoreRanking.rankingFirst(type, longerWins)
+            .thenComparing(followedTies)
             .thenComparing(Score::getLoggedAt, Comparator.nullsLast(Comparator.naturalOrder()))
             .thenComparing(Score::getId, Comparator.nullsLast(Comparator.naturalOrder()));
     List<Score> ranked =
@@ -1038,6 +1044,46 @@ public class ScoreService {
   }
 
   /** Filters of the in-memory leaderboard path. */
+  /** Whether a WOD breaks its ties by the WOD it follows (M2). */
+  private static boolean breaksTiesByFollowed(WodResponse wod) {
+    return wod.rules() != null
+        && Boolean.TRUE.equals(wod.rules().followsTiebreak())
+        && wod.rules().followsWodId() != null;
+  }
+
+  private Comparator<Score> followedTiebreak(WodResponse wod, ScalingLevel scaling) {
+    if (!breaksTiesByFollowed(wod)) {
+      return (a, b) -> 0;
+    }
+    return followedTiebreak(wod.rules().followsWodId(), scaling);
+  }
+
+  private Comparator<Score> followedTiebreak(WodRules rules, ScalingLevel scaling) {
+    if (!rules.isFollowsTiebreak() || rules.getFollowsWodId() == null) {
+      return (a, b) -> 0;
+    }
+    return followedTiebreak(rules.getFollowsWodId(), scaling);
+  }
+
+  /**
+   * The tie rule of a WOD that follows another (M2): each athlete's best score at the same level on
+   * the WOD followed, read without access check (the link was checked when the WOD was saved).
+   */
+  private Comparator<Score> followedTiebreak(Long followedId, ScalingLevel scaling) {
+    Wod followed = wodRepository.findById(followedId).orElse(null);
+    if (followed == null) {
+      return (a, b) -> 0;
+    }
+    boolean longerWins = followed.getRules().isHigherIsBetter();
+    Comparator<Score> best = ScoreRanking.bestFirst(followed.getScoreType(), longerWins);
+    Map<Long, Score> byUser = new HashMap<>();
+    for (Score other :
+        scoreRepository.findByWodIdAndScalingAndPersonalRecordTrue(followedId, scaling)) {
+      byUser.merge(other.getUserId(), other, (a, b) -> best.compare(a, b) <= 0 ? a : b);
+    }
+    return ScoreRanking.followedTiebreak(byUser, followed.getScoreType(), longerWins);
+  }
+
   private record Filters(
       boolean filterGyms,
       Collection<Long> gyms,

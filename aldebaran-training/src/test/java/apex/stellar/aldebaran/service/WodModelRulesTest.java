@@ -323,4 +323,43 @@ class WodModelRulesTest {
     two.getRules().setRotating(true);
     assertThatCode(() -> WodModelRules.normalizeAndCheck(two)).doesNotThrowAnyException();
   }
+
+  @Test
+  @DisplayName("Athletes on an implement: team WODs only, never more than the team (M1)")
+  void athletesOnImplement() {
+    Wod solo = wod(ScoreType.TIME, null, 1);
+    solo.getMovements().get(0).getRules().setAthletesOnImplement(4);
+    WodModelRules.normalizeAndCheck(solo);
+    assertThat(solo.getMovements().get(0).getRules().getAthletesOnImplement()).isNull();
+
+    Wod team = wod(ScoreType.TIME, 4, 1);
+    team.getMovements().get(0).getRules().setAthletesOnImplement(4);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(team)).doesNotThrowAnyException();
+
+    Wod tooMany = wod(ScoreType.TIME, 4, 1);
+    tooMany.getMovements().get(0).getRules().setAthletesOnImplement(6);
+    assertRefused(tooMany, "error.wod.team.athletes.on.implement");
+  }
+
+  @Test
+  @DisplayName("A women's distance needs the line's distance (D242)")
+  void womenDistance() {
+    Wod ok = wod(ScoreType.TIME, null, 1);
+    ok.getMovements().get(0).setDistance(800.0);
+    ok.getMovements().get(0).getRules().setDistanceFemale(400.0);
+    assertThatCode(() -> WodModelRules.normalizeAndCheck(ok)).doesNotThrowAnyException();
+
+    Wod alone = wod(ScoreType.TIME, null, 1);
+    alone.getMovements().get(0).getRules().setDistanceFemale(400.0);
+    assertRefused(alone, "error.wod.line.distance.female");
+  }
+
+  @Test
+  @DisplayName("Without a WOD followed, no tiebreak by it (M2)")
+  void followsTiebreak_WithoutLink_Dropped() {
+    Wod w = wod(ScoreType.TIME, null, 1);
+    w.getRules().setFollowsTiebreak(true);
+    WodModelRules.normalizeAndCheck(w);
+    assertThat(w.getRules().isFollowsTiebreak()).isFalse();
+  }
 }

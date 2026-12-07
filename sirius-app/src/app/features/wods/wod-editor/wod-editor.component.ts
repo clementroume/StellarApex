@@ -277,12 +277,18 @@ export class WodEditorComponent implements OnInit {
     scoreType: new FormControl<string>('TIME', {nonNullable: true}),
     // Time cap (For Time, Rounds, Chipper, Ladder) or duration (AMRAP, ascending ladder), in minutes
     minutes: new FormControl<number | null>(null, Validators.min(0)),
+    // Women's time cap when it differs, in minutes (D244)
+    minutesFemale: new FormControl<number | null>(null, Validators.min(0)),
     // Rounds (Rounds, EMOM, Tabata)
     rounds: new FormControl<number | null>(null, Validators.min(1)),
     // EMOM: every X minutes
     everyMinutes: new FormControl<number | null>(1, Validators.min(0.25)),
     workSeconds: new FormControl<number | null>(null, Validators.min(1)),
     restSeconds: new FormControl<number | null>(null, Validators.min(0)),
+    // Rest as long as needed (D244)
+    restAsNeeded: new FormControl<boolean>(false, {nonNullable: true}),
+    // For Load › Max: a bar every N seconds (D244)
+    barIntervalSeconds: new FormControl<number | null>(null, Validators.min(1)),
     // Ladder: descending values ("21-15-9") or ascending start + step (also the Death by progression)
     ladderUp: new FormControl<boolean>(false, {nonNullable: true}),
     ladder: new FormControl<string>('21-15-9', {nonNullable: true, validators: Validators.maxLength(50)}),
@@ -1285,7 +1291,8 @@ export class WodEditorComponent implements OnInit {
           ? scaledLineRequest(this.form.controls.rows.at(i).controls.scaled,
             {weightUnit: r.weightUnit, distanceUnit: r.distanceUnit, heightUnit: r.heightUnit})
           : null,
-        rules: lineRulesRequest(this.form.controls.rows.at(i).controls.rules, {...context, distanceRounds: this.distanceRoundsOf(i)}),
+        rules: lineRulesRequest(this.form.controls.rows.at(i).controls.rules,
+          {...context, team, distanceRounds: this.distanceRoundsOf(i), distance: measure === 'DISTANCE'}),
         positionValues: r.positionValues
       };
     });
@@ -1304,6 +1311,10 @@ export class WodEditorComponent implements OnInit {
     if (!scaledFields.scheme) rules.scaledRepScheme = null;
     rules.ladderEnd = startStep && structure !== 'DEATH_BY' ? v.ladderEnd : null;
     rules.rotating = this.has('ROTATION') && v.rotating && v.rows.filter(r => r.segment === 'MAIN').length > 1;
+    rules.restAsNeeded = this.has('REST') && v.restAsNeeded;
+    rules.timeCapSecondsFemale = this.timed() && this.has('TIME_CAP') && v.minutesFemale != null && v.minutesFemale > 0
+      ? Math.round(v.minutesFemale * 60) : null;
+    rules.barIntervalSeconds = category === 'FOR_LOAD' && structure === 'MAX' ? v.barIntervalSeconds : null;
     // Reps per round (men's and women's) are Aldebaran's, worked out from the lines (lot E 4.7); the
     // stored values travel back unchanged so a WOD counting distance or time keeps its own
     return fitProfile({
@@ -1447,11 +1458,14 @@ export class WodEditorComponent implements OnInit {
       structure,
       scoreType: wod.scoreType,
       minutes: wod.timeCapSeconds ? Math.round(wod.timeCapSeconds / 6) / 10 : null,
+      minutesFemale: wod.rules?.timeCapSecondsFemale ? Math.round(wod.rules.timeCapSecondsFemale / 6) / 10 : null,
       rounds: (category === 'FOR_TIME' && structure === 'ROUNDS') || structure === 'MAX_REPS'
         ? wod.rounds ?? roundsOf(wod.repScheme) : wod.emomRounds ?? null,
       everyMinutes: wod.emomInterval ? wod.emomInterval / 60 : 1,
       workSeconds: wod.workSeconds ?? null,
       restSeconds: wod.restSeconds ?? null,
+      restAsNeeded: wod.rules?.restAsNeeded ?? false,
+      barIntervalSeconds: wod.rules?.barIntervalSeconds ?? null,
       ladderUp: forTimeLadderUp,
       ladder: usesValues ? wod.repScheme ?? '' : '21-15-9',
       ladderStart: wod.ladderStart ?? (structure === 'DEATH_BY' ? 1 : 3),

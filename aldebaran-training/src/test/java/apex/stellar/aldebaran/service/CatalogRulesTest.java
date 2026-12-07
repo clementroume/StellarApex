@@ -328,7 +328,30 @@ class CatalogRulesTest {
     CatalogRules.normalizeAndCheck(rings, line(Set.of("RINGS"), Set.of()), List.of());
     assertAccepted(RequiredRule.LOAD_POSITION_IF_EQUIPMENT, Set.of(), Set.of());
     assertRefused(RequiredRule.LOAD_POSITION_IF_EQUIPMENT, Set.of("DUMBBELL"), Set.of());
-    assertAccepted(RequiredRule.LOAD_POSITION_IF_EQUIPMENT, Set.of("BARBELL"), Set.of("FRONT_RACK"));
+    assertAccepted(RequiredRule.LOAD_POSITION_IF_EQUIPMENT, Set.of("BARBELL"), Set.of("FRONT_RACK"));    // A Hold on rings or parallettes is a support; on a pull-up bar it is not (lot E bis)
+    Spec hold =
+        new Spec("Hold", EnumSet.of(Equipment.RINGS, Equipment.PARALLETTES, Equipment.PULL_UP_BAR), Set.of(Technique.values()),
+            null, false, Set.of(RequiredRule.SUPPORT_ON_RINGS_OR_PARALLETTES), Set.of());
+    assertThatThrownBy(() -> CatalogRules.normalizeAndCheck(hold, line(Set.of("RINGS"), Set.of()), List.of()))
+        .hasMessage("error.wod.movement.required.support_on_rings_or_parallettes");
+    CatalogRules.normalizeAndCheck(hold, line(Set.of("RINGS"), Set.of("SUPPORT")), List.of());
+    CatalogRules.normalizeAndCheck(hold, line(Set.of("PULL_UP_BAR"), Set.of()), List.of());
+  }
+
+  @Test
+  @DisplayName("SUPPORT: on rings, parallettes or parallel bars, never with a load; the Worm takes rack positions")
+  void supportAndWorm() {
+    Set<Equipment> allowed = EnumSet.of(Equipment.RINGS, Equipment.PULL_UP_BAR, Equipment.BARBELL, Equipment.WORM);
+    Spec hold = new Spec("Hold", allowed, Set.of(Technique.values()), null, false, Set.of(), Set.of());
+    CatalogRules.normalizeAndCheck(hold, line(Set.of("RINGS"), Set.of("SUPPORT")), List.of());
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(hold, line(Set.of("PULL_UP_BAR"), Set.of("SUPPORT")), List.of()))
+        .hasMessage("error.wod.movement.technique.equipment");
+    assertThatThrownBy(
+            () -> CatalogRules.normalizeAndCheck(hold, line(Set.of("BARBELL"), Set.of("SUPPORT")), List.of()))
+        .isInstanceOf(InvalidWodMovementException.class);
+    CatalogRules.normalizeAndCheck(hold, line(Set.of("WORM"), Set.of("FRONT_RACK")), List.of());
+    CatalogRules.normalizeAndCheck(hold, line(Set.of("WORM"), Set.of("OVERHEAD")), List.of());
   }
 
   private static void assertRefused(RequiredRule rule, Set<String> equipment, Set<String> techniques) {

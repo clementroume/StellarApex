@@ -11,5 +11,7 @@ public enum RequiredRule {
   /** Russian or American (Kettlebell Swing). */
   SWING_STYLE,
   /** An equipment (Muscle-up: rings or bar). */
-  EQUIPMENT
+  EQUIPMENT,
+  /** A support (SUPPORT) on rings or parallettes (Hold). */
+  SUPPORT_ON_RINGS_OR_PARALLETTES
 }

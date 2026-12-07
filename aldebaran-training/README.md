@@ -193,7 +193,9 @@ flag) or an "either" movement (`movement_accepted`). It holds role adjustments p
 (`movement_usual_names`), required values (`movement_required_rules`), the number of dumbbells of its base
 version (`movement_dumbbell_bases`), and a joint layer that controls the roles (`movement_joint_actions`,
 `muscle_joint_actions`). A WOD line is written in one canonical form and checked by `service/CatalogRules`;
-`WodMovementResponse.display` says how it reads.
+`WodMovementResponse.display` says how it reads. Lot E bis added the `WORM` load (a team's padded bar: front rack,
+overhead, on shoulder), `PARTIAL` (an amplitude, Partial Wall Walk) and `SUPPORT` (a support hold: never with a load,
+only on rings, parallettes or parallel bars; required there by `SUPPORT_ON_RINGS_OR_PARALLETTES`, the Hold).
 
 * **Value of one set** (lot D, D126): `reps_per_set`, `meters_per_set`, `seconds_per_set`, `calories_per_set` on
   a movement and, for a variant whose set differs (Single-under 100, Handstand Walk 15 m, Air Squat 20), on a
@@ -257,7 +259,8 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   `vest_weight*`), and per WOD movement `segment` = `BUY_IN`, `MAIN` (default) or `BUY_OUT`. A descending
   ladder and strength sets stay in `repScheme`.
 * **WOD model of lot E** (V13, D198): `WodRequest.rules` (`WodRulesDto`, embeddable `WodRules`: blocks repeated,
-  time gained, linked WOD `followsWodId` with start offset and shared cap, score mode, `higherIsBetter` (TIME only; the longest time ranks first, `ScoreRanking`, lot E 7.2),
+  time gained, linked WOD `followsWodId` with start offset, shared cap and `followsTiebreak` (V25: ties broken by each
+  athlete's best score at the same level on the WOD followed, 18.2a by 18.2, `ScoreRanking.followedTiebreak`), score mode, `higherIsBetter` (TIME only; the longest time ranks first, `ScoreRanking`, lot E 7.2),
   women's reps per round and time cap, rest as needed, bar interval, attempts per lift, `partitioned` (lines in any
   order, Murph), carried load type / optional / on all lines, rare rules `standardEn/Fr`, official Scaled format
   (structure, rounds, reps per round, time cap, rep scheme as columns), imposed team composition, team score and
@@ -265,7 +268,9 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   (`wod_team_groups`: relay groups, sizes adding up to the team size, sexes within the composition). Per line,
   `rules` (`LineRulesDto`, embeddable `LineRules`: block, group, rep distance, women's reps, distance scheme,
   increments, body weight ratio, unbroken, max reps, cut-off, partner hold, Scaled removed / only and texts, workers
-  at once, performed by, carries the load) and `positionValues` (`wod_movement_position_values`: a value per round
+  at once, performed by, carries the load; V25: `distanceFemale`, the women's distance in the line's unit, read for
+  women by the prescription, conformity and volume, and `athletesOnImplement`, 2 to the team size, team WODs only,
+  for a Worm or a shared bar) and `positionValues` (`wod_movement_position_values`: a value per round
   or position). Consistency lives in `WodModelRules` (pure, 400); a WOD follows a public WOD, a WOD of its box or,
   for a personal WOD, one of its author's WODs; a copy follows the target box's copy of the linked WOD, else the
   public one. Rows of blocks, groups and position values are updated in place by index.

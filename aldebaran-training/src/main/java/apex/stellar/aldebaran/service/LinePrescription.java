@@ -53,7 +53,7 @@ record LinePrescription(Measure measure, Kind kind, List<Double> values, double 
    * Reads a line.
    *
    * @param line The line.
-   * @param division The athlete's division (women's calories when given), or null.
+   * @param division The athlete's division (women's calories and distance when given), or null.
    * @return Its prescription.
    */
   public static LinePrescription of(WodMovement line, @Nullable Division division) {
@@ -126,8 +126,12 @@ record LinePrescription(Measure measure, Kind kind, List<Double> values, double 
       return new LinePrescription(
           Measure.METERS, Kind.FIXED, scheme.stream().map(distanceUnit::toBase).toList(), 0);
     }
-    if (line.getDistance() != null && line.getDistance() > 0) {
-      return fixed(Measure.METERS, distanceUnit.toBase(line.getDistance()));
+    Double distance =
+        division == Division.WOMEN && line.getRules().getDistanceFemale() != null
+            ? line.getRules().getDistanceFemale()
+            : line.getDistance();
+    if (distance != null && distance > 0) {
+      return fixed(Measure.METERS, distanceUnit.toBase(distance));
     }
     Integer calories =
         division == Division.WOMEN && line.getCaloriesFemale() != null

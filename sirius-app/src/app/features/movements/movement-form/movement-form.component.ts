@@ -60,7 +60,8 @@ export class MovementFormComponent implements OnInit {
   readonly acceptedPickerKey = signal<number>(0);
   readonly tabs = ['identity', 'variants', 'muscles', 'names', 'composition'] as const;
   readonly tab = signal<(typeof this.tabs)[number]>('identity');
-  readonly requiredRuleValues = ['LOAD_POSITION_IF_EQUIPMENT', 'AMPLITUDE', 'ROTATIONS', 'SWING_STYLE', 'EQUIPMENT'];
+  readonly requiredRuleValues = ['LOAD_POSITION_IF_EQUIPMENT', 'AMPLITUDE', 'ROTATIONS', 'SWING_STYLE', 'EQUIPMENT',
+    'SUPPORT_ON_RINGS_OR_PARALLETTES'];
   /** Last refusal of the catalog rules, shown next to the save button. */
   readonly formError = signal<string | null>(null);
   /** The joint layer has no editor yet: it goes back unchanged. */

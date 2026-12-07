@@ -5,7 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import apex.stellar.aldebaran.model.entities.Score;
 import apex.stellar.aldebaran.model.entities.Score.ScalingLevel;
 import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.domain.Sort;
@@ -117,5 +120,20 @@ class ScoreRankingTest {
     assertEquals(
         List.of(more, fewer),
         List.of(fewer, more).stream().sorted(ScoreRanking.bestFirst(ScoreType.ROUNDS)).toList());
+  }
+
+  @Test
+  @DisplayName("followedTiebreak: equal scores ranked by the WOD followed, athletes without one last (M2)")
+  void followedTiebreak() {
+    Score a = Score.builder().id(1L).userId(10L).scaling(ScalingLevel.RX).maxWeightKg(100.0).build();
+    Score b = Score.builder().id(2L).userId(20L).scaling(ScalingLevel.RX).maxWeightKg(100.0).build();
+    Score c = Score.builder().id(3L).userId(30L).scaling(ScalingLevel.RX).maxWeightKg(100.0).build();
+    // On the WOD followed (18.2, for time), athlete 20 was faster than athlete 10; 30 has no score
+    Map<Long, Score> followed =
+        Map.of(10L, time(11, ScalingLevel.RX, 500, null), 20L, time(12, ScalingLevel.RX, 400, null));
+    Comparator<Score> ranking =
+        ScoreRanking.rankingFirst(ScoreType.WEIGHT)
+            .thenComparing(ScoreRanking.followedTiebreak(followed, ScoreType.TIME, false));
+    assertEquals(List.of(b, a, c), Stream.of(c, a, b).sorted(ranking).toList());
   }
 }

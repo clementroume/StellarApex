@@ -22,6 +22,8 @@ public record LineRulesDto(
     @UnitOf(UnitField.LENGTH) Unit repDistanceUnit,
     @Size(max = 50, message = "{validation.wod.repsScheme.size}") String repsSchemeFemale,
     @Size(max = 100, message = "{validation.wod.repScheme.size}") String distanceScheme,
+    @DecimalMin(value = "0.0", inclusive = false, message = "{validation.value.positive}")
+        Double distanceFemale,
     @Min(value = 1, message = "{validation.value.positive}") Integer repsIncrement,
     @Min(value = 1, message = "{validation.value.positive}") Integer repsIncrementEveryRounds,
     // --- Load and effort ---
@@ -44,14 +46,15 @@ public record LineRulesDto(
     @Size(max = 4000, message = "{validation.wod.notes.size}") String standardFr,
     // --- Team ---
     @Min(value = 1, message = "{validation.value.positive}") Integer workersAtOnce,
+    @Min(value = 2, message = "{validation.wod.athletesOnImplement.min}") Integer athletesOnImplement,
     PerformedBy performedBy,
     Boolean carriesLoad) {
 
   /** No rule set. */
   public static final LineRulesDto NONE =
       new LineRulesDto(
-          null, null, null, null, null, null, null, null, null, null, false, false, null, null,
-          null, false, false, null, null, null, null, null, null, false);
+          null, null, null, null, null, null, null, null, null, null, null, false, false, null,
+          null, null, false, false, null, null, null, null, null, null, null, false);
 
   /** Absent flags are false. */
   public LineRulesDto {

@@ -509,7 +509,8 @@
       "LOG": "Log",
       "HEAVY_ROPE": "Heavy rope (weighted jump rope)",
       "BATTLE_ROPE": "Battle rope",
-      "MACHINE": "Machine"
+      "MACHINE": "Machine",
+      "WORM": "Worm"
     },
     "TECHNIQUE_CATEGORIES": {
       "STYLE": "Execution Style & Tempo",
@@ -604,7 +605,9 @@
       "TRIPLE_UNDER": "Triple-under",
       "OVER": "Over",
       "SHUTTLE": "Shuttle",
-      "CLOSE_STANCE": "Close stance"
+      "CLOSE_STANCE": "Close stance",
+      "PARTIAL": "Partial",
+      "SUPPORT": "Support"
     },
     "COMPOSITION": {
       "CHAIN": "Chain",
@@ -684,7 +687,8 @@
       "AMPLITUDE": "Amplitude",
       "ROTATIONS": "Rotations",
       "SWING_STYLE": "Russian or American",
-      "EQUIPMENT": "Equipment"
+      "EQUIPMENT": "Equipment",
+      "SUPPORT_ON_RINGS_OR_PARALLETTES": "Support on rings or parallettes"
     },
     "HEIGHT_KINDS": {
       "BOX": "Plyo box",
@@ -951,7 +955,9 @@
       "DEATH_MAX": "Last minute (optional)",
       "REST_BETWEEN_SETS": "Rest between sets (s)",
       "IMPLEMENT": "Implement",
-      "EQUIPMENT_ADDED": "Equipment added to the movement"
+      "EQUIPMENT_ADDED": "Equipment added to the movement",
+      "REST_AS_NEEDED": "Rest as needed",
+      "BAR_INTERVAL": "A bar every (s)"
     },
     "CATALOGUE_SUBTITLE": "The reference WODs: Girls, Hero, benchmarks, Open… Program them in a session of your box.",
     "SEGMENTS": {
@@ -1011,7 +1017,9 @@
         "WITH_VEST": "With vest",
         "WITH_BACKPACK": "With backpack",
         "GROUP": "Group {{index}}",
-        "SCALED_ONLY": "Scaled only"
+        "SCALED_ONLY": "Scaled only",
+        "ON_IMPLEMENT": "{{count}} on the implement",
+        "PARTNER_HOLD": "Partner holds line {{line}}"
       },
       "STANDARD": "Standard:",
       "ROTATION": "In rotation",
@@ -1025,7 +1033,10 @@
         "SUM_OF_MEMBER_BESTS": "sum of the members' bests",
         "TOTAL_LOAD_LIFTED": "total load lifted by the team",
         "SUM_OF_GROUP_TIMES": "sum of the groups' times"
-      }
+      },
+      "REST_AS_NEEDED": "Rest as needed",
+      "BAR_INTERVAL": "A new bar every {{time}}",
+      "FOLLOWS_TIEBREAK": "Ties: score of {{title}}"
     },
     "STRUCTURES": {
       "FOR_TIME": {
@@ -1165,7 +1176,9 @@
           "PRESCRIPTION": "Prescription",
           "GEAR": "Implement and variant",
           "OPTIONS": "Options"
-        }
+        },
+        "ON_IMPLEMENT": "On the implement",
+        "PARTNER_HOLD": "Partner holds line"
       },
       "TEAM": {
         "TITLE": "Team WOD",
@@ -1243,7 +1256,8 @@
           "SUM_OF_ROUND_TIMES": "Sum of round times"
         },
         "ATTEMPTS": "Attempts",
-        "HIGHER_IS_BETTER": "Longest is best (time score)"
+        "HIGHER_IS_BETTER": "Longest is best (time score)",
+        "FOLLOWS_TIEBREAK": "Ties broken by this WOD's score"
       },
       "WARNINGS": {
         "TITLE": "{{count}} point(s) to check",
@@ -1265,7 +1279,8 @@
           "PERFORMED_BY_NO_COMPOSITION": "Line {{line}}: done by the men or the women, but the team's composition is not imposed.",
           "ROUNDS_IRREGULAR": "Rounds are not equal: the score is entered in total reps, not rounds + reps."
         }
-      }
+      },
+      "SCALED_SAME_STRUCTURE": "Same as the WOD"
     }
   },
   "SCORE": {

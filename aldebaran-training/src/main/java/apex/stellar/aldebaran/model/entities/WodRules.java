@@ -46,6 +46,10 @@ public class WodRules {
   @Column(name = "follows_shared_cap", nullable = false)
   private boolean followsSharedCap;
 
+  /** Ties broken by the athlete's score on the WOD followed (18.2a by 18.2, M2). */
+  @Column(name = "follows_tiebreak", nullable = false)
+  private boolean followsTiebreak;
+
   // --- Score ---
   @Enumerated(EnumType.STRING)
   @Column(name = "score_mode", nullable = false, length = 30)

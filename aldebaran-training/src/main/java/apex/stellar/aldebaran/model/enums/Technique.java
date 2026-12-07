@@ -44,6 +44,8 @@ public enum Technique {
   HALF(TechniqueCategory.AMPLITUDE),
   // Straight legs raised to horizontal (Hanging Leg Raise)
   LEG_RAISE(TechniqueCategory.AMPLITUDE),
+  // Part of the range only (Partial Wall Walk)
+  PARTIAL(TechniqueCategory.AMPLITUDE),
 
   // --- Rope rotations ---
   SINGLE_UNDER(TechniqueCategory.ROTATIONS),
@@ -92,6 +94,8 @@ public enum Technique {
   ROCK(TechniqueCategory.BODY_POSITION),
   // Shoulders on a bench: a glute bridge becomes a hip thrust
   SHOULDERS_ELEVATED(TechniqueCategory.BODY_POSITION),
+  // Body held above the hands, arms locked (support hold on rings, parallettes or parallel bars)
+  SUPPORT(TechniqueCategory.BODY_POSITION),
 
   // --- Laterality ---
   ALTERNATING(TechniqueCategory.LATERALITY),
@@ -143,7 +147,8 @@ public enum Technique {
           EnumSet.of(JUMPING, CROSSOVER),
           // Reception, amplitude, rope
           EnumSet.of(MUSCLE, POWER, SQUAT, SPLIT),
-          EnumSet.of(CHEST_TO_BAR, KNEE_RAISE, KNEES_TO_ELBOWS, TOES_TO_BAR, HALF, LEG_RAISE),
+          EnumSet.of(
+              CHEST_TO_BAR, KNEE_RAISE, KNEES_TO_ELBOWS, TOES_TO_BAR, HALF, LEG_RAISE, PARTIAL),
           EnumSet.of(SINGLE_UNDER, DOUBLE_UNDER, TRIPLE_UNDER),
           // Grip, stance
           EnumSet.of(CLOSE_GRIP, WIDE_GRIP, SNATCH_GRIP),
@@ -192,6 +197,8 @@ public enum Technique {
     limits.put(ONE_ARM, bells);
     limits.put(ALTERNATING, bells);
     limits.put(WEIGHTED, EnumSet.noneOf(Equipment.class));
+    // A support hold is the body on the hands, never a load
+    limits.put(SUPPORT, EnumSet.noneOf(Equipment.class));
     // A grip width is a bar's (dumbbells have none); a trap bar fixes grip and stance
     Set<Equipment> bars = EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR);
     limits.put(CLOSE_GRIP, bars);
@@ -223,6 +230,9 @@ public enum Technique {
     excluded.put(SHUTTLE, EnumSet.of(Equipment.TREADMILL, Equipment.CURVED_TREADMILL));
     excluded.put(KIPPING, EnumSet.of(Equipment.BENCH, Equipment.BOX));
     excluded.put(WEIGHTED, EnumSet.of(Equipment.ELASTIC_BAND));
+    // A support is done on rings, parallettes or parallel bars (or the floor), nothing else
+    excluded.put(SUPPORT, EnumSet.complementOf(
+        EnumSet.of(Equipment.RINGS, Equipment.PARALLETTES, Equipment.PARALLEL_BARS)));
     return Collections.unmodifiableMap(excluded);
   }
 
@@ -230,18 +240,19 @@ public enum Technique {
     Map<Technique, Set<Equipment>> loads = new EnumMap<>(Technique.class);
     Set<Equipment> bells = EnumSet.of(Equipment.DUMBBELL, Equipment.KETTLEBELL);
     loads.put(FRONT_RACK, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.DUMBBELL,
-        Equipment.KETTLEBELL, Equipment.SANDBAG, Equipment.MEDICINE_BALL, Equipment.LOG));
+        Equipment.KETTLEBELL, Equipment.SANDBAG, Equipment.MEDICINE_BALL, Equipment.LOG,
+        Equipment.WORM));
     loads.put(BACK_RACK, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.SANDBAG,
         Equipment.YOKE));
     loads.put(OVERHEAD, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR, Equipment.DUMBBELL,
         Equipment.KETTLEBELL, Equipment.PLATES, Equipment.SANDBAG, Equipment.MEDICINE_BALL,
-        Equipment.LOG));
+        Equipment.LOG, Equipment.WORM));
     loads.put(BEHIND_THE_NECK, EnumSet.of(Equipment.BARBELL, Equipment.AXLE_BAR));
     loads.put(ZERCHER, EnumSet.of(Equipment.BARBELL, Equipment.SANDBAG));
     loads.put(BEAR_HUG, EnumSet.of(Equipment.SANDBAG, Equipment.D_BALL, Equipment.MEDICINE_BALL,
         Equipment.ATLAS_STONE, Equipment.KEG));
     loads.put(ON_SHOULDER, EnumSet.of(Equipment.SANDBAG, Equipment.D_BALL, Equipment.KEG,
-        Equipment.BARBELL));
+        Equipment.BARBELL, Equipment.WORM));
     loads.put(OVER_SHOULDER, EnumSet.of(Equipment.SANDBAG, Equipment.D_BALL, Equipment.ATLAS_STONE,
         Equipment.KEG));
     loads.put(GOBLET, EnumSet.of(Equipment.KETTLEBELL, Equipment.DUMBBELL, Equipment.PLATES,

@@ -511,6 +511,10 @@ public final class CatalogRules {
                 techniques.contains(Technique.RUSSIAN.name())
                     || techniques.contains(Technique.AMERICAN.name());
             case EQUIPMENT -> !equipment.isEmpty() || spec.impliedEquipment() != null;
+            case SUPPORT_ON_RINGS_OR_PARALLETTES ->
+                !(equipment.contains(Equipment.RINGS.name())
+                        || equipment.contains(Equipment.PARALLETTES.name()))
+                    || techniques.contains(Technique.SUPPORT.name());
             case LOAD_POSITION_IF_EQUIPMENT ->
                 equipment.isEmpty() || hasCategory(techniques, TechniqueCategory.LOAD_POSITION);
           };

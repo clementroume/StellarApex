@@ -43,7 +43,7 @@ final class MetconVolume {
 
   /** A line and how it reads. */
   private record Line(
-      WodMovement line, LinePrescription prescription, PerSet perSet, double calorieScale) {
+      WodMovement line, LinePrescription prescription, PerSet perSet, double womenScale) {
 
     /**
      * Sets of an amount in the line's unit. Repetitions over a course length (a shuttle run, one rep
@@ -56,7 +56,11 @@ final class MetconVolume {
         return amount * meters / perSet.meters();
       }
       Integer value = prescription.measure().of(perSet);
-      double scale = prescription.measure() == Measure.CALORIES ? calorieScale : 1;
+      double scale =
+          switch (prescription.measure()) {
+            case CALORIES, METERS -> womenScale;
+            default -> 1;
+          };
       return value == null || value <= 0 ? 0 : amount * scale / value;
     }
 
@@ -132,7 +136,7 @@ final class MetconVolume {
               line,
               prescription(wod, line, division),
               CatalogRules.perSet(line),
-              calorieScale(line, division)));
+              womenScale(line, division)));
     }
     Map<WodMovement, Double> sets = new LinkedHashMap<>();
     lines.forEach(l -> sets.put(l.line(), 0.0));
@@ -218,15 +222,21 @@ final class MetconVolume {
 
   /**
    * A line in calories counts on its men's value (D151): "15/10 cal" is the same effort for both,
-   * so a woman's 10 cal are worth the men's 15.
+   * so a woman's 10 cal are worth the men's 15. A women's distance (D242) reads the same way.
    */
-  private static double calorieScale(WodMovement line, @Nullable Division division) {
-    if (division == Division.WOMEN
-        && line.getCalories() != null
+  private static double womenScale(WodMovement line, @Nullable Division division) {
+    if (division != Division.WOMEN) {
+      return 1;
+    }
+    if (line.getCalories() != null
         && line.getCaloriesFemale() != null
         && line.getCalories() > 0
         && line.getCaloriesFemale() > 0) {
       return (double) line.getCalories() / line.getCaloriesFemale();
+    }
+    Double female = line.getRules().getDistanceFemale();
+    if (line.getDistance() != null && female != null && line.getDistance() > 0 && female > 0) {
+      return line.getDistance() / female;
     }
     return 1;
   }

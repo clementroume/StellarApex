@@ -77,6 +77,7 @@ export function teamForm(wod?: WodResponse | null): TeamForm {
 // --- Official Scaled format ---
 
 export type ScaledFormatForm = FormGroup<{
+  structure: FormControl<string | null>;
   rounds: FormControl<number | null>;
   timeCapMinutes: FormControl<number | null>;
   repScheme: FormControl<string>;
@@ -85,6 +86,7 @@ export type ScaledFormatForm = FormGroup<{
 export function scaledFormatForm(wod?: WodResponse | null): ScaledFormatForm {
   const r = wod?.rules ?? {};
   return new FormGroup({
+    structure: new FormControl<string | null>(r.scaledStructure ?? null),
     rounds: number(r.scaledRounds, 1),
     timeCapMinutes: number(r.scaledTimeCapSeconds != null ? r.scaledTimeCapSeconds / 60 : null),
     repScheme: text(r.scaledRepScheme, 100)
@@ -116,6 +118,7 @@ export type AdvancedForm = FormGroup<{
   followsTitle: FormControl<string>;
   followsStartOffsetSeconds: FormControl<number | null>;
   followsSharedCap: FormControl<boolean>;
+  followsTiebreak: FormControl<boolean>;
   scoreOn: FormControl<boolean>;
   scoreMode: FormControl<ScoreMode>;
   attemptsPerLift: FormControl<number | null>;
@@ -152,6 +155,7 @@ export function advancedForm(wod?: WodResponse | null): AdvancedForm {
     followsTitle: text(''),
     followsStartOffsetSeconds: number(r.followsStartOffsetSeconds),
     followsSharedCap: flag(r.followsSharedCap),
+    followsTiebreak: flag(r.followsTiebreak),
     scoreOn: flag(scoreOn),
     scoreMode: new FormControl<ScoreMode>(r.scoreMode ?? 'NORMAL', {nonNullable: true}),
     attemptsPerLift: number(r.attemptsPerLift, 1),
@@ -176,6 +180,9 @@ export type LineRulesForm = FormGroup<{
   unbroken: FormControl<boolean>;
   maxReps: FormControl<boolean>;
   workersAtOnce: FormControl<number | null>;
+  athletesOnImplement: FormControl<number | null>;
+  /** Partner WOD: order of the Hold line kept while this line is done. */
+  partnerHoldLine: FormControl<number | null>;
   performedBy: FormControl<PerformedBy | null>;
   carriesLoad: FormControl<boolean>;
   scaledRemoved: FormControl<boolean>;
@@ -184,9 +191,11 @@ export type LineRulesForm = FormGroup<{
   standardEn: FormControl<string>;
   /** Distance of each round ("200-400-600"), in the line's distance unit (D198). */
   distanceScheme: FormControl<string>;
+  /** Women's distance when it differs, in the line's unit (D242). */
+  distanceFemale: FormControl<number | null>;
   scaledStandardFr: FormControl<string>;
   scaledStandardEn: FormControl<string>;
-  // Rules the editor does not show, kept as they were (partner hold...)
+  // Rules the editor does not show, kept as they were (rep distance unit...)
   kept: FormControl<LineRules>;
 }>;
 
@@ -207,6 +216,8 @@ export function lineRulesForm(line?: WodMovementResponse | null): LineRulesForm 
     unbroken: flag(r.unbroken),
     maxReps: flag(r.maxReps),
     workersAtOnce: number(r.workersAtOnce, 1),
+    athletesOnImplement: number(r.athletesOnImplement, 2),
+    partnerHoldLine: number(r.partnerHoldLine, 1),
     performedBy: new FormControl<PerformedBy | null>(r.performedBy ?? null),
     carriesLoad: flag(r.carriesLoad),
     scaledRemoved: flag(r.scaledRemoved),
@@ -214,6 +225,7 @@ export function lineRulesForm(line?: WodMovementResponse | null): LineRulesForm 
     standardFr: text(r.standardFr, 1000),
     standardEn: text(r.standardEn, 1000),
     distanceScheme: text(r.distanceScheme, 100),
+    distanceFemale: number(r.distanceFemale),
     scaledStandardFr: text(r.scaledStandardFr, 1000),
     scaledStandardEn: text(r.scaledStandardEn, 1000),
     kept: new FormControl<LineRules>({...r}, {nonNullable: true})
@@ -227,7 +239,8 @@ const blank = (value: string) => value.trim() || null;
  * group only when the WOD has blocks / relay groups; the carried load only when it is not on every line.
  */
 export function lineRulesRequest(group: LineRulesForm,
-                                 context: {blocks: boolean; groups: boolean; carriedSome: boolean; distanceRounds?: boolean}):
+                                 context: {blocks: boolean; groups: boolean; carriedSome: boolean; distanceRounds?: boolean;
+                                   distance?: boolean; team?: boolean}):
   LineRules {
   const v = group.getRawValue();
   return {
@@ -246,6 +259,8 @@ export function lineRulesRequest(group: LineRulesForm,
     unbroken: v.unbroken,
     maxReps: v.maxReps,
     workersAtOnce: v.workersAtOnce,
+    athletesOnImplement: context.team ? v.athletesOnImplement : null,
+    partnerHoldLine: context.team ? v.partnerHoldLine : null,
     performedBy: v.performedBy,
     carriesLoad: context.carriedSome && v.carriesLoad,
     scaledRemoved: v.scaledRemoved,
@@ -254,6 +269,8 @@ export function lineRulesRequest(group: LineRulesForm,
     standardEn: blank(v.standardEn),
     // A distance per round only on a distance line of a format that repeats rounds (D198)
     distanceScheme: context.distanceRounds ? blank(v.distanceScheme) : null,
+    // A women's distance only on a line with a distance (D242)
+    distanceFemale: context.distance ? v.distanceFemale : null,
     scaledStandardFr: blank(v.scaledStandardFr),
     scaledStandardEn: blank(v.scaledStandardEn)
   };
@@ -281,6 +298,7 @@ export function wodRulesRequest(kept: WodRules, team: TeamForm, scaled: ScaledFo
     followsWodId: a.followsOn ? a.followsWodId : null,
     followsStartOffsetSeconds: a.followsOn ? a.followsStartOffsetSeconds : null,
     followsSharedCap: a.followsOn && a.followsSharedCap,
+    followsTiebreak: a.followsOn && a.followsTiebreak,
     scoreMode: a.scoreOn && (a.scoreMode !== 'SUM_OF_ROUND_TIMES' || offered(options?.roundTimes)) ? a.scoreMode : 'NORMAL',
     attemptsPerLift: a.scoreOn && offered(options?.attempts) ? a.attemptsPerLift : null,
     higherIsBetter: a.scoreOn && offered(options?.longerWins) && a.higherIsBetter,
@@ -288,6 +306,7 @@ export function wodRulesRequest(kept: WodRules, team: TeamForm, scaled: ScaledFo
     carriedLoadType: a.carriedOn ? a.carriedLoadType : null,
     carriedLoadOptional: a.carriedOn && a.carriedLoadOptional,
     carriedLoadAllLines: a.carriedOn ? a.carriedLoadAllLines : true,
+    scaledStructure: scaledOn ? s.structure : null,
     scaledRounds: scaledOn ? s.rounds : null,
     scaledTimeCapSeconds: scaledOn ? minutes(s.timeCapMinutes) : null,
     scaledRepScheme: scaledOn ? blank(s.repScheme) : null,

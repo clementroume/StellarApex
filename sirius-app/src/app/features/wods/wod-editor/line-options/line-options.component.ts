@@ -130,7 +130,8 @@ export class LineOptionsComponent {
       case 'INCREMENT': return c.repsIncrement.value != null || c.repsIncrementEveryRounds.value != null;
       case 'BODYWEIGHT': return c.bodyweightRatio.value != null || c.bodyweightRatioFemale.value != null;
       case 'CUTOFF': return c.cutoffSeconds.value != null || c.cutoffSecondsFemale.value != null;
-      case 'TEAM': return c.workersAtOnce.value != null || c.performedBy.value != null;
+      case 'TEAM': return c.workersAtOnce.value != null || c.performedBy.value != null
+        || c.athletesOnImplement.value != null || c.partnerHoldLine.value != null;
       case 'STANDARD': return !!(c.standardEn.value?.trim() || c.standardFr.value?.trim());
     }
   }

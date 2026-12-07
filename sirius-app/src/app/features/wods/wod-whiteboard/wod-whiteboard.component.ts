@@ -342,6 +342,8 @@ export class WodWhiteboardComponent {
    * intervals whose rest is on the format line.
    */
   restLabel(wod: WodResponse): string {
+    // Rest as long as needed (D244)
+    if (wod.rules?.restAsNeeded && !wod.workSeconds) return this.translate.instant('WOD.BOARD.REST_AS_NEEDED');
     if (!wod.restSeconds || wod.workSeconds) return '';
     const sets = wod.wodType === 'FOR_LOAD' || wod.structure === 'MAX_REPS';
     return this.translate.instant(sets ? 'WOD.BOARD.REST_SETS' : 'WOD.BOARD.REST', {rest: this.seconds(wod.restSeconds)});
@@ -444,6 +446,8 @@ export class WodWhiteboardComponent {
     }
     if (r.repDistance) pills.push(pill('REP_DISTANCE', {distance: this.unitService.formatDistance(r.repDistance, null, r.repDistanceUnit)}));
     if (r.workersAtOnce) pills.push(pill('AT_ONCE', {count: r.workersAtOnce}));
+    if (r.athletesOnImplement) pills.push(pill('ON_IMPLEMENT', {count: r.athletesOnImplement}));
+    if (r.partnerHoldLine) pills.push(pill('PARTNER_HOLD', {line: r.partnerHoldLine}));
     if (r.performedBy) pills.push(pill(r.performedBy));
     if (r.carriesLoad && wod.carriedLoad != null && wod.rules?.carriedLoadAllLines === false) {
       pills.push(pill('WITH_' + (wod.rules?.carriedLoadType ?? 'VEST')));
@@ -513,6 +517,8 @@ export class WodWhiteboardComponent {
     if (groups.length && lines.some(wm => wm.rules?.groupIndex)) return this.groupFrames(lines, w, groups);
     const r = w.rules ?? {};
     const after = [this.restLabel(w)];
+    // Lifting ladders: a bar every N seconds (D244)
+    if (r.barIntervalSeconds) after.push(this.translate.instant('WOD.BOARD.BAR_INTERVAL', {time: this.seconds(r.barIntervalSeconds)}));
     if (r.timeGainSeconds && r.timeGainEveryRounds) {
       after.push(this.translate.instant('WOD.BOARD.TIME_GAIN_ROUNDS', {count: r.timeGainEveryRounds, gain: this.minutes(r.timeGainSeconds)}));
     }
@@ -583,7 +589,11 @@ export class WodWhiteboardComponent {
       ...this.frame('followed', 'MAIN', followed, lines),
       label: followed.title,
       link: ['/wods', followed.id],
-      after: [this.translate.instant(w.rules?.followsSharedCap ? 'WOD.BOARD.FOLLOWS_SHARED' : 'WOD.BOARD.THEN')]
+      after: [
+        this.translate.instant(w.rules?.followsSharedCap ? 'WOD.BOARD.FOLLOWS_SHARED' : 'WOD.BOARD.THEN'),
+        // Ties broken by the score of the WOD followed (18.2a by 18.2), M2
+        w.rules?.followsTiebreak ? this.translate.instant('WOD.BOARD.FOLLOWS_TIEBREAK', {title: followed.title}) : ''
+      ].filter(Boolean)
     };
   }
 
@@ -605,7 +615,15 @@ export class WodWhiteboardComponent {
   /** "400 m", or a distance scheme in the user's units ("50-40-30 ft"). */
   private distanceQuantity(wm: WodMovementResponse): string {
     const scheme = wm.rules?.distanceScheme?.split('-').map(Number).filter(v => !Number.isNaN(v) && v > 0) ?? [];
-    if (scheme.length < 2) return this.unitService.formatDistance(wm.distance, null, wm.distanceUnit);
+    if (scheme.length < 2) {
+      // Men's / women's distance (D242): "800/400 m"
+      const men = this.unitService.formatDistance(wm.distance, null, wm.distanceUnit);
+      const female = wm.rules?.distanceFemale;
+      if (female == null || female === wm.distance || !men) return men;
+      const women = this.unitService.formatDistance(female, null, wm.distanceUnit);
+      const [value, ...unit] = men.split(' ');
+      return `${value}/${women.split(' ')[0]} ${unit.join(' ')}`.trim();
+    }
     const parts = scheme.map(v => this.unitService.formatDistance(v, null, wm.distanceUnit));
     const unit = parts[parts.length - 1].split(' ').slice(1).join(' ');
     return `${parts.map(p => p.split(' ')[0]).join('-')} ${unit}`.trim();

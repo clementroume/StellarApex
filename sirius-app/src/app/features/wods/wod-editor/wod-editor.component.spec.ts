@@ -589,12 +589,48 @@ describe('WodEditorComponent', () => {
     const request = component.buildRequest();
     expect(request).toMatchObject({category: 'GIRLS', isPublic: true, repMax: 1, notesFr: 'Barre au sol', notesEn: 'Bar on the floor',
       tiebreakEn: 'Time'});
-    expect(request.rules).toMatchObject({followsWodId: 9, followsSharedCap: true, restAsNeeded: true, standardEn: 'Full extension'});
+    expect(request.rules).toMatchObject({followsWodId: 9, followsSharedCap: true, standardEn: 'Full extension'});
+    // Rest as needed is a field of the formats with a rest (D244): a max test has none
+    expect(request.rules?.restAsNeeded).toBe(false);
     expect(request.movements[0]).toMatchObject({length: 25, lengthUnit: 'FEET', notesEn: 'Squat or power',
       positionValues: [{position: 1, field: 'REPS', value: 3}]});
-    expect(request.movements[0].rules).toMatchObject({partnerHoldLine: 2, unbroken: true});
+    // The partner hold is a team field (D244): this WOD has no team
+    expect(request.movements[0].rules).toMatchObject({partnerHoldLine: null, unbroken: true});
     // The linked WOD's title is fetched for the Advanced tab
     expect(component.form.controls.advanced.controls.followsTitle.value).toBe('18.2');
+  });
+
+  it('should edit the fields of lot E bis: women\'s cap and distance, implement, partner hold, tie by the WOD followed', () => {
+    const saved = {
+      id: 52, title: 'Team Run', wodType: 'FOR_TIME', structure: 'CHIPPER', scoreType: 'TIME', isPublic: false, competition: false,
+      timeCapSeconds: 600, teamSize: 4, teamMode: 'SYNCHRO', modalities: [], createdAt: '', updatedAt: '',
+      rules: {timeCapSecondsFemale: 720, followsWodId: 9, followsTiebreak: true},
+      movements: [{id: 1, orderIndex: 1, movement: {id: 6, name: 'Running'}, distance: 800, distanceUnit: 'METERS',
+        rules: {distanceFemale: 400, athletesOnImplement: 4, partnerHoldLine: 2}}]
+    } as unknown as WodResponse;
+    init({initial: saved});
+    expect(component.form.controls.minutesFemale.value).toBe(12);
+    const request = component.buildRequest();
+    expect(request.rules).toMatchObject({timeCapSecondsFemale: 720, followsWodId: 9, followsTiebreak: true});
+    expect(request.movements[0].rules).toMatchObject({distanceFemale: 400, athletesOnImplement: 4, partnerHoldLine: 2});
+
+    // Without a team or a distance, these fields are not sent
+    component.form.controls.team.patchValue({enabled: false});
+    component.form.controls.advanced.patchValue({followsOn: false});
+    const solo = component.buildRequest();
+    expect(solo.rules?.followsTiebreak).toBe(false);
+    expect(solo.movements[0].rules).toMatchObject({distanceFemale: 400, athletesOnImplement: null, partnerHoldLine: null});
+  });
+
+  it('should keep rest as needed on a format with a rest (D244)', () => {
+    const saved = {
+      id: 53, title: 'Back Squat', wodType: 'FOR_LOAD', structure: 'SETS', scoreType: 'WEIGHT', isPublic: false, competition: false,
+      repScheme: '5x5', modalities: [], createdAt: '', updatedAt: '', rules: {restAsNeeded: true},
+      movements: [{id: 1, orderIndex: 1, movement: {id: 10, name: 'Snatch'}, repsScheme: '5'}]
+    } as unknown as WodResponse;
+    init({initial: saved});
+    (component as unknown as {profiles: {set: (p: unknown) => void}}).profiles.set(PROFILES);
+    expect(component.buildRequest().rules?.restAsNeeded).toBe(true);
   });
 
   it('should keep a line distance in its unit (1 mile stays 1 mile)', () => {
