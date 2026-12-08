@@ -967,6 +967,7 @@
     },
     "BOARD": {
       "DEATH_BY": "{{start}} rep(s) la 1re minute, +{{step}} chaque minute",
+      "DEATH_BY_EVERY": "{{start}} rep(s) sur les premières {{interval}}, +{{step}} toutes les {{interval}}",
       "REST_SETS": "Repos {{rest}} entre les séries",
       "WINDOW_PILL": "Fenêtre {{time}}",
       "REST": "Repos {{rest}} entre les rounds",

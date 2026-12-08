@@ -406,6 +406,8 @@ describe('WodWhiteboardComponent', () => {
       rules: {ladderEnd: 30}}))).toBe('3-6-9…30');
     expect(component.structureLine(buildWod({wodType: 'EMOM', structure: 'DEATH_BY', ladderStart: 1, ladderStep: 1})))
       .toBe('WOD.BOARD.DEATH_BY');
+    expect(component.structureLine(buildWod({wodType: 'EMOM', structure: 'DEATH_BY', ladderStart: 10, ladderStep: 2, emomInterval: 180})))
+      .toBe('WOD.BOARD.DEATH_BY_EVERY');
   });
 
   it('should show the team and how much each line asks from it, a split shared by every line as a badge', () => {

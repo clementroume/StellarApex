@@ -131,12 +131,13 @@ final class MetconVolume {
       @Nullable Division division) {
     List<Line> lines = new ArrayList<>();
     for (WodMovement line : doneLines) {
+      LinePrescription prescription = prescription(wod, line, division);
       lines.add(
           new Line(
               line,
-              prescription(wod, line, division),
+              prescription,
               CatalogRules.perSet(line),
-              womenScale(line, division)));
+              womenScale(line, division, prescription.measure())));
     }
     Map<WodMovement, Double> sets = new LinkedHashMap<>();
     lines.forEach(l -> sets.put(l.line(), 0.0));
@@ -224,18 +225,22 @@ final class MetconVolume {
    * A line in calories counts on its men's value (D151): "15/10 cal" is the same effort for both,
    * so a woman's 10 cal are worth the men's 15. A women's distance (D242) reads the same way.
    */
-  private static double womenScale(WodMovement line, @Nullable Division division) {
+  private static double womenScale(
+      WodMovement line, @Nullable Division division, Measure measure) {
     if (division != Division.WOMEN) {
       return 1;
     }
-    if (line.getCalories() != null
+    // The pair of what the line is read in: a row "20/15 cal" also given "500/400 m" reads one of them
+    if (measure == Measure.CALORIES
+        && line.getCalories() != null
         && line.getCaloriesFemale() != null
         && line.getCalories() > 0
         && line.getCaloriesFemale() > 0) {
       return (double) line.getCalories() / line.getCaloriesFemale();
     }
     Double female = line.getRules().getDistanceFemale();
-    if (line.getDistance() != null && female != null && line.getDistance() > 0 && female > 0) {
+    if (measure == Measure.METERS
+        && line.getDistance() != null && female != null && line.getDistance() > 0 && female > 0) {
       return line.getDistance() / female;
     }
     return 1;

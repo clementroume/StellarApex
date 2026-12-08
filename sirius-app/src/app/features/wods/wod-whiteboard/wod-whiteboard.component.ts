@@ -324,7 +324,11 @@ export class WodWhiteboardComponent {
    */
   structureLine(wod: WodResponse): string {
     if (wod.structure === 'DEATH_BY') {
-      return this.translate.instant('WOD.BOARD.DEATH_BY', {start: wod.ladderStart ?? 1, step: wod.ladderStep ?? 1});
+      const params = {start: wod.ladderStart ?? 1, step: wod.ladderStep ?? 1};
+      // Open 14.2: +2 reps every 3 minutes
+      return wod.emomInterval && wod.emomInterval !== 60
+        ? this.translate.instant('WOD.BOARD.DEATH_BY_EVERY', {...params, interval: wod.emomInterval % 60 ? formatDuration(wod.emomInterval) : `${wod.emomInterval / 60} min`})
+        : this.translate.instant('WOD.BOARD.DEATH_BY', params);
     }
     if (wod.ladderStart && wod.ladderStep) {
       const start = wod.ladderStart, step = wod.ladderStep, end = wod.rules?.ladderEnd;

@@ -1067,7 +1067,8 @@ public class ScoreService {
 
   /**
    * The tie rule of a WOD that follows another (M2): each athlete's best score at the same level on
-   * the WOD followed, read without access check (the link was checked when the WOD was saved).
+   * the WOD followed, read without access check (the link was checked when the WOD was saved) nor the
+   * leaderboard's filters.
    */
   private Comparator<Score> followedTiebreak(Long followedId, ScalingLevel scaling) {
     Wod followed = wodRepository.findById(followedId).orElse(null);
@@ -1077,8 +1078,8 @@ public class ScoreService {
     boolean longerWins = followed.getRules().isHigherIsBetter();
     Comparator<Score> best = ScoreRanking.bestFirst(followed.getScoreType(), longerWins);
     Map<Long, Score> byUser = new HashMap<>();
-    for (Score other :
-        scoreRepository.findByWodIdAndScalingAndPersonalRecordTrue(followedId, scaling)) {
+    // Every score at that level: the PR is one per athlete across levels (an RX PR hides the Scaled best)
+    for (Score other : scoreRepository.findByWodIdAndScaling(followedId, scaling)) {
       byUser.merge(other.getUserId(), other, (a, b) -> best.compare(a, b) <= 0 ? a : b);
     }
     return ScoreRanking.followedTiebreak(byUser, followed.getScoreType(), longerWins);
