@@ -133,7 +133,7 @@ services:
 
   # --- 6. CASTOR & POLLUX - DATABASE & CACHE ---
   castor-db:
-    image: postgres:18-alpine
+    image: postgres:19-alpine
     container_name: castor-db
     environment:
       POSTGRES_DB: "${CASTOR_DB}"
