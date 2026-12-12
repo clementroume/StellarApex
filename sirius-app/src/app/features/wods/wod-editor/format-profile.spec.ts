@@ -67,5 +67,8 @@ describe('format profiles', () => {
 
     // Blocks: a time gained at the end of each block, never every N rounds without rounds
     expect(scoreOptions(PROFILES['FOR_TIME:CHIPPER'], {...base, blocks: true})).toMatchObject({timeGain: true, timeGainEveryRounds: false});
+    // A Death by's rounds field is its last minute: no option acting on rounds (D253)
+    expect(scoreOptions(null, {...base, wodType: 'EMOM', structure: 'DEATH_BY', scoreType: 'REPS', rounds: 10}))
+      .toMatchObject({everyRound: false, timeGain: false, timeGainEveryRounds: false});
   });
 });

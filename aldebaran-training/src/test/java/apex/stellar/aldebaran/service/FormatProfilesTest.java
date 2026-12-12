@@ -83,6 +83,9 @@ class FormatProfilesTest {
     Wod ok = wod(WodType.FOR_LOAD, WodStructure.MAX, ScoreType.WEIGHT, line("5"));
     ok.setRepMax(5);
     assertThatCode(() -> FormatProfiles.check(ok)).doesNotThrowAnyException();
+    // Rest as needed between attempts (D250)
+    ok.getRules().setRestAsNeeded(true);
+    assertThatCode(() -> FormatProfiles.check(ok)).doesNotThrowAnyException();
 
     Wod loaded = wod(WodType.FOR_LOAD, WodStructure.MAX, ScoreType.WEIGHT, line("5"));
     loaded.setRepMax(5);
@@ -238,6 +241,29 @@ class FormatProfilesTest {
     deathBy.setLadderStart(1);
     deathBy.setLadderStep(1);
     assertThatThrownBy(() -> FormatProfiles.check(deathBy)).hasMessage("error.wod.format.lines.max");
+  }
+
+  @Test
+  @DisplayName("D252: a Death by scored in reps, team For Load schemes and team For Quality maxes")
+  void openedProfiles() {
+    Wod deathBy = wod(WodType.EMOM, WodStructure.DEATH_BY, ScoreType.REPS, line(null), line(null));
+    deathBy.setLadderStart(10);
+    deathBy.setLadderStep(2);
+    // Two rounds in each window (Open 14.2, D253)
+    deathBy.setRounds(2);
+    assertThatCode(() -> FormatProfiles.check(deathBy)).doesNotThrowAnyException();
+
+    Wod scheme = wod(WodType.FOR_LOAD, WodStructure.SCHEME, ScoreType.LOAD, line(null));
+    scheme.setRepScheme("5-4-3-2-1");
+    scheme.setTeamSize(3);
+    // A time limit to climb the scheme (D253)
+    scheme.setTimeCapSeconds(600);
+    assertThatCode(() -> FormatProfiles.check(scheme)).doesNotThrowAnyException();
+
+    Wod yoke = wod(WodType.FOR_QUALITY, WodStructure.MAX, ScoreType.DISTANCE, line(null));
+    yoke.setTimeCapSeconds(180);
+    yoke.setTeamSize(6);
+    assertThatCode(() -> FormatProfiles.check(yoke)).doesNotThrowAnyException();
   }
 
   @Test

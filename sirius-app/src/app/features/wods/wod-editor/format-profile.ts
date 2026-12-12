@@ -44,7 +44,8 @@ export function scoreOptions(profile: FormatProfile | null, wod: {
   wodType: string; structure: string; scoreType: string; rounds: number | null; blocks: boolean; groups: boolean;
 }): ScoreOptions {
   const time = wod.scoreType === 'TIME';
-  const rounds = wod.rounds != null || wod.structure === 'ROUNDS';
+  // A Death by's rounds field is its last minute, never rounds the options act on (D253)
+  const rounds = wod.rounds != null && wod.structure !== 'DEATH_BY' || wod.structure === 'ROUNDS';
   const teamScoreModes: TeamScoreMode[] = wod.scoreType === 'WEIGHT' || wod.scoreType === 'LOAD'
     ? ['SUM_OF_MEMBER_BESTS', 'TOTAL_LOAD_LIFTED']
     : time && wod.groups ? ['SUM_OF_GROUP_TIMES'] : [];

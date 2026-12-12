@@ -364,6 +364,25 @@ describe('WodWhiteboardComponent', () => {
     expect(component.linePills(component.sortedMovements()[1], component.board()).map(p => p.text)).toEqual(['WOD.BOARD.PILLS.SCALED_ONLY']);
   });
 
+  it('should write the fields of lot E bis: women\'s distance, implement, partner hold, rest as needed, bar interval', () => {
+    init();
+    const wod = component.wod();
+    expect(component.linePills({...wod.movements[0], rules: {athletesOnImplement: 4, partnerHoldLine: 2}}, wod).map(p => p.text))
+      .toEqual(['WOD.BOARD.PILLS.ON_IMPLEMENT', 'WOD.BOARD.PILLS.PARTNER_HOLD']);
+    expect(component.quantity({...wod.movements[0], repsScheme: undefined, distance: 800, distanceUnit: 'METERS',
+      rules: {distanceFemale: 400}}, wod)).toMatch(/^800\/400 /);
+    expect(component.restLabel(buildWod({rules: {restAsNeeded: true}}))).toBe('WOD.BOARD.REST_AS_NEEDED');
+    init(buildWod({wodType: 'FOR_LOAD', structure: 'MAX', rules: {barIntervalSeconds: 30}}));
+    expect(component.frames()[0].after).toContain('WOD.BOARD.BAR_INTERVAL');
+  });
+
+  it('should say when the ties are broken by the linked WOD (M2)', () => {
+    const first = buildWod({id: 5, title: '18.2', movements: [{id: 51, movement: movement(4, 'Burpee'), orderIndex: 1}]});
+    wodService.getWod.mockReturnValue(of(first));
+    init(buildWod({rules: {followsWodId: 5, followsTiebreak: true}}));
+    expect(component.frames()[0].after).toEqual(['WOD.BOARD.THEN', 'WOD.BOARD.FOLLOWS_TIEBREAK']);
+  });
+
   it('should write the linked WOD first, with a link, then "in the remaining time"', () => {
     const first = buildWod({id: 5, title: '18.2', repScheme: '1-2-3',
       movements: [{id: 51, movement: movement(4, 'Burpee'), orderIndex: 1, repsScheme: '1-2-3'}]});
@@ -387,6 +406,10 @@ describe('WodWhiteboardComponent', () => {
       rules: {ladderEnd: 30}}))).toBe('3-6-9…30');
     expect(component.structureLine(buildWod({wodType: 'EMOM', structure: 'DEATH_BY', ladderStart: 1, ladderStep: 1})))
       .toBe('WOD.BOARD.DEATH_BY');
+    expect(component.structureLine(buildWod({wodType: 'EMOM', structure: 'DEATH_BY', ladderStart: 10, ladderStep: 2, emomInterval: 180})))
+      .toBe('WOD.BOARD.DEATH_BY_EVERY');
+    expect(component.structureLine(buildWod({wodType: 'EMOM', structure: 'DEATH_BY', ladderStart: 10, ladderStep: 2, emomInterval: 180,
+      rounds: 2}))).toBe('WOD.BOARD.DEATH_BY_EVERY · WOD.BOARD.WINDOW_ROUNDS');
   });
 
   it('should show the team and how much each line asks from it, a split shared by every line as a badge', () => {

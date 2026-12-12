@@ -22,6 +22,8 @@ public record WodRulesDto(
     Long followsWodId,
     @Min(value = 0, message = "{validation.value.positive}") Integer followsStartOffsetSeconds,
     Boolean followsSharedCap,
+    // Ties broken by the athlete's score on the WOD followed (18.2a by 18.2)
+    Boolean followsTiebreak,
     // --- Score: mode (null = NORMAL), a time where higher is better ---
     ScoreMode scoreMode,
     Boolean higherIsBetter,
@@ -59,7 +61,8 @@ public record WodRulesDto(
   /** No rule set (the defaults). */
   public static final WodRulesDto NONE =
       new WodRulesDto(
-          false, null, null, null, null, false, ScoreMode.NORMAL, false, null, null, false, null,
+          false, null, null, null, null, false, false, ScoreMode.NORMAL, false, null, null, false,
+          null,
           null, false, null, false, true, null, null, null, null, null, null, null, null, null,
           null, null, null, false);
 
@@ -70,6 +73,9 @@ public record WodRulesDto(
     }
     if (followsSharedCap == null) {
       followsSharedCap = false;
+    }
+    if (followsTiebreak == null) {
+      followsTiebreak = false;
     }
     if (higherIsBetter == null) {
       higherIsBetter = false;
@@ -98,13 +104,13 @@ public record WodRulesDto(
    * The same rules following another WOD (copy of a WOD: the link points to the target gym's copy).
    *
    * @param wodId The WOD followed, or null.
-   * @return The rules with that link (offset and shared cap dropped without link).
+   * @return The rules with that link (offset, shared cap and tiebreak dropped without link).
    */
   public WodRulesDto withFollowsWodId(Long wodId) {
     return new WodRulesDto(
         blocksRepeat, timeGainSeconds, timeGainEveryRounds, wodId,
         wodId == null ? null : followsStartOffsetSeconds, wodId != null && followsSharedCap,
-        scoreMode, higherIsBetter, repsPerRoundFemale, timeCapSecondsFemale, restAsNeeded,
+        wodId != null && followsTiebreak, scoreMode, higherIsBetter, repsPerRoundFemale, timeCapSecondsFemale, restAsNeeded,
         barIntervalSeconds, attemptsPerLift, partitioned, carriedLoadType, carriedLoadOptional,
         carriedLoadAllLines, standardEn, standardFr, scaledStructure, scaledRounds,
         scaledRepsPerRound, scaledTimeCapSeconds, scaledRepScheme, teamMen, teamWomen,

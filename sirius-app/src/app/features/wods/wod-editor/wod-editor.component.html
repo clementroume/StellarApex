@@ -5,7 +5,7 @@
     <div class="editor-tabs-band sticky top-0 z-30 -mx-1 bg-background px-1 pb-2 pt-2">
     <div hlmTabsList class="grid h-auto w-full grid-cols-6" [attr.aria-label]="'WOD.EDITOR.TABS_LABEL' | translate">
       @for (t of visibleTabs(); track t) {
-        <button type="button" [hlmTabsTrigger]="t" [id]="'editor-tab-' + t"
+        <button type="button" [hlmTabsTrigger]="t"
                 class="relative flex-col gap-0.5 px-1 py-1.5 text-xs md:flex-row md:gap-1.5 md:text-sm">
           <ng-icon [name]="tabIcons[t]" aria-hidden="true"/>
           <span class="md:hidden">{{ 'WOD.EDITOR.TABS.' + t + '.SHORT' | translate }}</span>
@@ -54,10 +54,17 @@
         <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
       </label>
     }
-    @if (format() === 'EMOM:EVERY_X') {
+    @if (format() === 'EMOM:EVERY_X' || format() === 'EMOM:DEATH_BY') {
       <label class="flex flex-col gap-1.5 w-28">
         <span class="text-sm font-bold">{{ 'WOD.QUICK.EVERY' | translate }}</span>
         <input type="number" min="0.25" step="0.5" inputmode="decimal" id="emom-every" formControlName="everyMinutes" hlmInput class="h-11 md:h-10"/>
+      </label>
+    }
+    @if (format() === 'EMOM:DEATH_BY' && has('ROUNDS')) {
+      <!-- Rounds of the lines in each window (Open 14.2: two, D253) -->
+      <label class="flex flex-col gap-1.5 w-32">
+        <span class="text-sm font-bold">{{ 'WOD.QUICK.WINDOW_ROUNDS' | translate }}</span>
+        <input type="number" min="1" inputmode="numeric" id="window-rounds" formControlName="windowRounds" hlmInput class="h-11 md:h-10"/>
       </label>
     }
     @if (format() === 'TABATA:CLASSIC') {
@@ -73,6 +80,13 @@
         <label class="flex flex-col gap-1.5" [class]="has('WORK') ? 'w-24' : 'w-40'">
           <span class="text-sm font-bold">{{ (has('WORK') ? 'WOD.QUICK.REST' : category() === 'FOR_LOAD' ? 'WOD.QUICK.REST_BETWEEN_SETS' : 'WOD.QUICK.REST_BETWEEN') | translate }}</span>
           <input type="number" min="0" inputmode="numeric" id="quick-rest" formControlName="restSeconds" hlmInput class="h-11 md:h-10"/>
+        </label>
+      }
+      @if (has('REST')) {
+        <!-- Rest as long as needed between rounds or sets (D244) -->
+        <label class="flex items-center gap-2 self-end h-11 md:h-10 cursor-pointer text-sm">
+          <input type="checkbox" formControlName="restAsNeeded" id="rest-as-needed" class="size-4 accent-(--color-primary)"/>
+          {{ 'WOD.QUICK.REST_AS_NEEDED' | translate }}
         </label>
       }
     }
@@ -162,6 +176,20 @@
           {{ timeLabel() | translate }}
         </span>
         <input type="number" min="0" step="0.5" inputmode="decimal" id="quick-minutes" formControlName="minutes" hlmInput class="h-11 md:h-10"/>
+      </label>
+    }
+    @if (timed() && has('TIME_CAP')) {
+      <!-- Women's time cap when it differs (D244) -->
+      <label class="flex flex-col gap-1.5 w-28">
+        <span class="text-sm font-bold">{{ 'WOD.QUICK.WOMEN' | translate }}</span>
+        <input type="number" min="0" step="0.5" inputmode="decimal" id="quick-minutes-female" formControlName="minutesFemale" hlmInput class="h-11 md:h-10"/>
+      </label>
+    }
+    @if (format() === 'FOR_LOAD:MAX') {
+      <!-- A bar every N seconds (lifting ladders, D244) -->
+      <label class="flex flex-col gap-1.5 w-36">
+        <span class="text-sm font-bold">{{ 'WOD.QUICK.BAR_INTERVAL' | translate }}</span>
+        <input type="number" min="1" inputmode="numeric" id="bar-interval" formControlName="barIntervalSeconds" hlmInput class="h-11 md:h-10"/>
       </label>
     }
   </div>
@@ -356,7 +384,11 @@
                   <span class="text-xs text-muted-foreground">{{ 'WOD.QUICK.DISTANCE' | translate }}</span>
                   <div class="flex items-center gap-1">
                     <input type="number" min="0" inputmode="decimal" formControlName="distance" hlmInput class="h-10 w-24" placeholder="400"
-                           [attr.aria-label]="'WOD.QUICK.DISTANCE' | translate"/>
+                           [attr.aria-label]="'WOD.QUICK.MEN' | translate"/>
+                    <!-- Women's distance when it differs, same unit (D242) -->
+                    <span aria-hidden="true">/</span>
+                    <input type="number" min="0" inputmode="decimal" [formControl]="rulesOf(i).controls.distanceFemale" hlmInput
+                           class="distance-female h-10 w-24" [attr.aria-label]="'WOD.QUICK.WOMEN' | translate"/>
                     <select appNativeSelect formControlName="distanceUnit" class="distance-unit h-10 w-20"
                             [attr.aria-label]="'WOD.UNIT_TYPES.DISTANCE' | translate">
                       @for (u of lineDistanceUnits; track u) { <option [value]="u">{{ 'WOD.UNITS.' + u | translate }}</option> }
@@ -576,6 +608,18 @@
       @if (withScaled()) {
         <div class="flex flex-wrap items-end gap-3" [formGroup]="form.controls.scaledFormat" id="scaled-format">
           <!-- Only what the format has (lot E 5.4): rounds or minutes, a time cap, a scheme of the WOD's reps -->
+          @if (structures().length > 1) {
+            <!-- The Scaled version may change the sub-category (D244); empty: the WOD's -->
+            <label class="flex flex-col gap-1">
+              <span class="text-xs text-muted-foreground">{{ 'WOD.FIELDS.STRUCTURE' | translate }}</span>
+              <select appNativeSelect formControlName="structure" id="scaled-structure" class="h-10 w-auto">
+                <option [ngValue]="null">{{ 'WOD.EDITOR.SCALED_SAME_STRUCTURE' | translate }}</option>
+                @for (st of structures(); track st) {
+                  <option [ngValue]="st">{{ 'WOD.STRUCTURES.' + category() + '.' + st | translate }}</option>
+                }
+              </select>
+            </label>
+          }
           @if (scaledFields().rounds) {
             <label class="flex flex-col gap-1 w-24">
               <span class="text-xs text-muted-foreground">{{ roundsLabel() | translate }}</span>

@@ -46,6 +46,10 @@ public class LineRules {
   @Column(name = "distance_scheme", length = 100)
   private String distanceScheme;
 
+  /** Women's distance when it differs, in the line's distance unit (D242). */
+  @Column(name = "distance_female")
+  private Double distanceFemale;
+
   @Column(name = "reps_increment")
   private Integer repsIncrement;
 
@@ -101,6 +105,10 @@ public class LineRules {
   @Column(name = "workers_at_once")
   private Integer workersAtOnce;
 
+  /** Athletes holding the line's implement together (Worm, shared bar): 2 to the team size. */
+  @Column(name = "athletes_on_implement")
+  private Integer athletesOnImplement;
+
   @Enumerated(EnumType.STRING)
   @Column(name = "performed_by", length = 10)
   private PerformedBy performedBy;
@@ -122,6 +130,7 @@ public class LineRules {
     copy.repDistanceUnit = repDistanceUnit;
     copy.repsSchemeFemale = repsSchemeFemale;
     copy.distanceScheme = distanceScheme;
+    copy.distanceFemale = distanceFemale;
     copy.repsIncrement = repsIncrement;
     copy.repsIncrementEveryRounds = repsIncrementEveryRounds;
     copy.bodyweightRatio = bodyweightRatio;
@@ -138,6 +147,7 @@ public class LineRules {
     copy.standardEn = standardEn;
     copy.standardFr = standardFr;
     copy.workersAtOnce = workersAtOnce;
+    copy.athletesOnImplement = athletesOnImplement;
     copy.performedBy = performedBy;
     copy.carriesLoad = carriesLoad;
     return copy;

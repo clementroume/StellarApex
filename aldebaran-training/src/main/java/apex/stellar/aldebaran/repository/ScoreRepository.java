@@ -238,6 +238,12 @@ public interface ScoreRepository extends JpaRepository<Score, Long> {
   List<Score> findByWodIdAndScalingAndPersonalRecordTrue(Long wodId, ScalingLevel scaling);
 
   /**
+   * Every score of a WOD at one scaling level (the tiebreak by a WOD followed reads each athlete's best
+   * there: the PR flag spans the levels).
+   */
+  List<Score> findByWodIdAndScaling(Long wodId, ScalingLevel scaling);
+
+  /**
    * Blocks of a session holding scores (scores attached to a journal of that session for the
    * block; a borrowed WOD's scores logged elsewhere do not count).
    *

@@ -1,5 +1,6 @@
 import {asRole, expect, test} from '../support/fixtures';
 import {t} from '../support/i18n';
+import {createSetsWod, openEditorTab, writeFirstLine} from '../support/wods';
 import {expectScoreSaved} from '../support/scores';
 
 /*
@@ -13,14 +14,7 @@ test('strength sets → weekly balance: lift share, close to the record, region 
   const context = await asRole(browser, 'athlete');
   const page = await context.newPage();
 
-  await page.goto('/training/wods/new');
-  await page.getByRole('button', {name: 'For Load', exact: true}).click();
-  await page.locator('#quick-sets').fill('3x3');
-  await page.getByRole('combobox', {name: t('WOD.FIELDS.MOVEMENT')}).first().fill('Zercher Squat');
-  await page.getByRole('option', {name: /^Zercher Squat\b/}).first().click();
-  await page.locator('#quick-title').fill(title);
-  await page.locator('#quick-submit').click();
-  await expect(page).toHaveURL(/\/wods\/\d+$/);
+  await createSetsWod(page, {title, movement: 'Zercher Squat', sets: 3, reps: 3});
 
   await page.getByRole('button', {name: t('SCORE.ACTIONS.LOG')}).first().click();
   const dialog = page.getByRole('dialog', {name: t('SCORE.TITLES.LOG')});
@@ -57,14 +51,16 @@ test('a line text the balance cannot read is flagged in the WOD form, without bl
   const context = await asRole(browser, 'athlete');
   const page = await context.newPage();
   await page.goto('/wods/new');
-  await page.getByRole('button', {name: t('WOD.ACTIONS.ADD_MOVEMENT')}).click();
-  await page.getByRole('combobox', {name: t('WOD.FIELDS.MOVEMENT')}).fill('Air Squat');
-  await page.getByRole('option', {name: /^Air Squat\b/}).first().click();
-  const reps = page.getByRole('textbox', {name: t('WOD.FIELDS.REPS'), exact: false}).first();
+  await writeFirstLine(page, page, 'Air Squat');
+  const reps = page.getByRole('textbox', {name: t('WOD.QUICK.REPS', {exact: true})}).first();
+  const warningDot = page.locator('#brn-tabs-label-movements [data-slot="tab-warning"]');
   await reps.fill('10 each side');
-  await expect(page.getByText(t('WOD.REPS_UNREADABLE'))).toBeVisible();
+  await expect(warningDot).toBeVisible();
+  await openEditorTab(page, 'preview');
+  await expect(page.locator('#editor-warnings')).toContainText(t('WOD.EDITOR.WARNINGS.UNREADABLE'));
+  await openEditorTab(page, 'movements');
   await reps.fill('21-15-9');
-  await expect(page.getByText(t('WOD.REPS_UNREADABLE'))).toBeHidden();
+  await expect(warningDot).toBeHidden();
   await context.close();
 });
 

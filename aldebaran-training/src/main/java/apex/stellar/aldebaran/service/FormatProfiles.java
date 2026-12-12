@@ -102,8 +102,11 @@ public final class FormatProfiles {
         .allowed(WORK, REST, EMOM_ROUNDS, ROTATION)
         .lines(LineReps.LINE, with(METCON_QUANTITIES, LineQuantity.MAX), ANY_LOAD)
         .team().carried());
-    add(new Spec(WodStructure.DEATH_BY, WodType.EMOM, List.of(ScoreType.ROUNDS, ScoreType.NONE))
-        .required(LADDER).allowed(EMOM_INTERVAL, EMOM_ROUNDS)
+    // Scored in windows reached, or in total reps (Open 14.2, D252); ROUNDS = rounds of the lines in
+    // each window (Open 14.2: two, D253)
+    add(new Spec(WodStructure.DEATH_BY, WodType.EMOM,
+            List.of(ScoreType.ROUNDS, ScoreType.REPS, ScoreType.NONE))
+        .required(LADDER).allowed(EMOM_INTERVAL, EMOM_ROUNDS, ROUNDS)
         .lines(LineReps.WOD, EnumSet.of(LineQuantity.REPS), ANY_LOAD)
         .carried().lineCount(1, 2));
 
@@ -126,12 +129,15 @@ public final class FormatProfiles {
             ANY_LOAD));
     add(new Spec(WodStructure.SCHEME, WodType.FOR_LOAD,
             List.of(ScoreType.WEIGHT, ScoreType.LOAD, ScoreType.NONE))
-        .allowed(REST)
-        .lines(LineReps.WOD, EnumSet.of(LineQuantity.REPS), EnumSet.of(LineLoad.FIXED, LineLoad.PERCENT)));
+        // A time limit to climb the scheme (Quarterfinals 2022 W4, D253)
+        .allowed(REST, TIME_CAP)
+        .lines(LineReps.WOD, EnumSet.of(LineQuantity.REPS), EnumSet.of(LineLoad.FIXED, LineLoad.PERCENT))
+        // Each member climbs the scheme, the team adds the load lifted (D252)
+        .team());
     // An N RM test (one line, N in repMax, WEIGHT), a team max (members' bests, no record), or a total
-    // of several maxes (CrossFit Total, LOAD)
+    // of several maxes (CrossFit Total, LOAD); rest between attempts, often "as needed" (D250)
     add(new Spec(WodStructure.MAX, WodType.FOR_LOAD, List.of(ScoreType.WEIGHT, ScoreType.LOAD))
-        .allowed(REP_MAX, TIME_CAP, ATTEMPTS)
+        .allowed(REP_MAX, TIME_CAP, ATTEMPTS, REST)
         .lines(LineReps.WOD, EnumSet.of(LineQuantity.REPS), EnumSet.noneOf(LineLoad.class))
         .team());
     add(new Spec(WodStructure.COMPLEX, WodType.FOR_LOAD, List.of(ScoreType.WEIGHT, ScoreType.NONE))
@@ -150,6 +156,8 @@ public final class FormatProfiles {
         .allowed(TIME_CAP, ATTEMPTS)
         .lines(LineReps.NONE, EnumSet.of(LineQuantity.MAX, LineQuantity.TIME),
             EnumSet.of(LineLoad.FIXED, LineLoad.BODYWEIGHT))
+        // A team max: each member's attempt, the team adds them (yoke distance, D252)
+        .team()
         .lineCount(1, 1));
   }
 

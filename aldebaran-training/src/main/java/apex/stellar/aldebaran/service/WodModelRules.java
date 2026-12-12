@@ -45,6 +45,7 @@ final class WodModelRules {
     if (rules.getFollowsWodId() == null) {
       rules.setFollowsStartOffsetSeconds(null);
       rules.setFollowsSharedCap(false);
+      rules.setFollowsTiebreak(false);
     }
     if (rules.getTimeGainSeconds() == null) {
       rules.setTimeGainEveryRounds(null);
@@ -74,6 +75,10 @@ final class WodModelRules {
         lr.setRepsIncrementEveryRounds(null);
       }
       normalizeDistanceScheme(line);
+      // The women's distance (D242) reads in the line's unit: it needs the men's distance
+      if (lr.getDistanceFemale() != null && line.getDistance() == null) {
+        throw new InvalidWodException("error.wod.line.distance.female");
+      }
     }
     computeRoundReps(wod, rules);
   }
@@ -174,7 +179,10 @@ final class WodModelRules {
    */
   private static void checkScoreOptions(Wod wod, WodRules rules) {
     ScoreType score = wod.getScoreType();
-    boolean rounds = wod.getRounds() != null || wod.getStructure() == WodStructure.ROUNDS;
+    // A Death by's rounds are those of each window (D253), not rounds the score options act on
+    boolean rounds =
+        (wod.getRounds() != null && wod.getStructure() != WodStructure.DEATH_BY)
+            || wod.getStructure() == WodStructure.ROUNDS;
     if (rules.getScoreMode() == ScoreMode.SUM_OF_ROUND_TIMES && score != ScoreType.TIME) {
       throw new InvalidWodException("error.wod.format.score", rules.getScoreMode());
     }
@@ -212,6 +220,7 @@ final class WodModelRules {
       for (WodMovement line : wod.getMovements()) {
         line.getRules().setGroupIndex(null);
         line.getRules().setWorkersAtOnce(null);
+        line.getRules().setAthletesOnImplement(null);
         line.getRules().setPerformedBy(null);
         line.getRules().setPartnerHoldLine(null);
       }
@@ -227,6 +236,9 @@ final class WodModelRules {
       LineRules lr = line.getRules();
       if (lr.getWorkersAtOnce() != null && lr.getWorkersAtOnce() > wod.getTeamSize()) {
         throw new InvalidWodException("error.wod.team.workers");
+      }
+      if (lr.getAthletesOnImplement() != null && lr.getAthletesOnImplement() > wod.getTeamSize()) {
+        throw new InvalidWodException("error.wod.team.athletes.on.implement");
       }
       if (lr.getPerformedBy() != null && men != null) {
         int available = lr.getPerformedBy() == PerformedBy.MEN ? men : women;

@@ -71,6 +71,16 @@
         <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.AT_ONCE' | translate }}</span>
         <input type="number" min="1" [max]="teamSize()" inputmode="numeric" formControlName="workersAtOnce" hlmInput class="h-10"/>
       </label>
+      <!-- A Worm or a shared bar: athletes holding the implement together (lot E bis) -->
+      <label class="flex flex-col gap-1 w-28">
+        <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.ON_IMPLEMENT' | translate }}</span>
+        <input type="number" min="2" [max]="teamSize()" inputmode="numeric" formControlName="athletesOnImplement" hlmInput class="athletes-on-implement h-10"/>
+      </label>
+      <!-- Partner WOD: the line kept held (a Hold line) while this one is done -->
+      <label class="flex flex-col gap-1 w-28">
+        <span class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.LINE.PARTNER_HOLD' | translate }}</span>
+        <input type="number" min="1" inputmode="numeric" formControlName="partnerHoldLine" hlmInput class="partner-hold h-10"/>
+      </label>
       <!-- Done by the men or the women: only with an imposed mixed composition (audit 3.7) -->
       @if (mixed() || g.controls.performedBy.value) {
         <label class="flex flex-col gap-1">

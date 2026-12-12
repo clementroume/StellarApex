@@ -784,13 +784,23 @@ export class ScoreFormComponent {
       line.sets && line.sets > 1 ? `${line.sets} ×` : '',
       reps,
       calories ? `${calories} cal` : '',
-      this.unitService.formatDistance(line.distance, null, line.distanceUnit),
+      this.distanceText(line),
       line.durationSeconds ? formatDuration(line.durationSeconds) : '',
       load ? `${load.values.join('/')} ${load.unit}` : '',
       line.percentOfRm ? `${line.percentOfRm} %` : '',
       ratio ? `${ratio} × BW` : '',
       height ? `${height.values.join('/')} ${height.unit}` : ''
     ].filter(Boolean).join(' · ');
+  }
+
+  /** Men's / women's distance (D242): "800/400 m", else the line's distance. */
+  private distanceText(line: WodMovementResponse): string {
+    const female = line.rules?.distanceFemale;
+    const men = this.unitService.formatDistance(line.distance, null, line.distanceUnit);
+    if (female == null || female === line.distance || !men) return men;
+    const women = this.unitService.formatDistance(female, null, line.distanceUnit);
+    const [value, ...unit] = men.split(' ');
+    return `${value}/${women.split(' ')[0]} ${unit.join(' ')}`.trim();
   }
 
   /** The official Scaled version of a line: "Jumping Pull-ups", "21 · 30/20 kg". */
@@ -849,7 +859,8 @@ export class ScoreFormComponent {
       techniques: new FormControl<string[]>([...(line.techniques ?? [])], {nonNullable: true}),
       reps: new FormControl<string>(this.countedIds().has(line.id) ? '' : line.repsScheme ?? '', {nonNullable: true}),
       load: new FormControl<number | null>(this.unitService.lineLoadFor(line, this.division())),
-      distance: new FormControl<number | null>(line.distance ?? null),
+      distance: new FormControl<number | null>(
+        this.division() === 'WOMEN' ? line.rules?.distanceFemale ?? line.distance ?? null : line.distance ?? null),
       distanceUnit: new FormControl<string | null>(line.distanceUnit ?? null),
       calories: new FormControl<number | null>(this.division() === 'WOMEN' ? line.caloriesFemale ?? line.calories ?? null : line.calories ?? null),
       height: new FormControl<number | null>(this.heightFor(line)),

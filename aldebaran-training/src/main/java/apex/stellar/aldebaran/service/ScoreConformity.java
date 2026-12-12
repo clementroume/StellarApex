@@ -103,7 +103,7 @@ public final class ScoreConformity {
     parts.add(
         number(
             meters(done.getDistance(), done.getDistanceUnit()),
-            meters(prescribed.getDistance(), prescribed.getDistanceUnit())));
+            meters(distanceOf(prescribed, context.division()), prescribed.getDistanceUnit())));
     parts.add(calories(done, prescribed, context.division()));
     parts.add(height(done, prescribed, context.division()));
     parts.add(
@@ -252,6 +252,13 @@ public final class ScoreConformity {
             ? line.getCaloriesFemale()
             : line.getCalories();
     return value == null ? null : value.doubleValue();
+  }
+
+  /** The prescribed distance of a division: the women's one when the line has it (D242). */
+  private static @Nullable Double distanceOf(WodMovement line, @Nullable Division division) {
+    return division == Division.WOMEN && line.getRules().getDistanceFemale() != null
+        ? line.getRules().getDistanceFemale()
+        : line.getDistance();
   }
 
   private static Direction height(

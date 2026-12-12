@@ -193,7 +193,9 @@ flag) or an "either" movement (`movement_accepted`). It holds role adjustments p
 (`movement_usual_names`), required values (`movement_required_rules`), the number of dumbbells of its base
 version (`movement_dumbbell_bases`), and a joint layer that controls the roles (`movement_joint_actions`,
 `muscle_joint_actions`). A WOD line is written in one canonical form and checked by `service/CatalogRules`;
-`WodMovementResponse.display` says how it reads.
+`WodMovementResponse.display` says how it reads. Lot E bis added the `WORM` load (a team's padded bar: front rack,
+overhead, on shoulder), `PARTIAL` (an amplitude, Partial Wall Walk) and `SUPPORT` (a support hold: never with a load,
+only on rings, parallettes or parallel bars; required there by `SUPPORT_ON_RINGS_OR_PARALLETTES`, the Hold).
 
 * **Value of one set** (lot D, D126): `reps_per_set`, `meters_per_set`, `seconds_per_set`, `calories_per_set` on
   a movement and, for a variant whose set differs (Single-under 100, Handstand Walk 15 m, Air Squat 20), on a
@@ -233,7 +235,8 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   ruck) never with a load, grip widths on a bar only, a few technique × equipment exclusions (no hand release on rings,
   no shuttle on a treadmill); weightlifting receptions and starts (muscle, squat, split, from blocks, deficit) with a
   bar or dumbbells only (phase 5 quinquies); in a family of obstacles (`Category.holdsObstacles`: burpees) a bar or a
-  dumbbell takes the apparatus slot and is never a load (`CatalogRules.slotOf`); a usual name fixing another combination keeps it (Single-Arm Barbell Farmer Carry,
+  dumbbell takes the apparatus slot and is never a load (`CatalogRules.slotOf`), unless the movement lifts its own
+  implement (an implied load: Burpee Deadlift, `Category.holdsObstacles(implied)`, D253); a usual name fixing another combination keeps it (Single-Arm Barbell Farmer Carry,
   Fireman's Carry); 400 otherwise (former V20 removed the catalog values that broke these rules). The implied equipment is never written on a line (canonical
   form, `normalize`; former V18), unless another load is written.
 * **Prescription sheet** (former V17): `movements.quantities` (what a line may prescribe, usual one first: `REPS`,
@@ -252,12 +255,13 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   Fran is a `FOR_TIME` / `SCHEME` WOD (`repScheme` 21-15-9) of the `GIRLS` category.
 * **WOD structure** (former V14, written by the Sirius quick editor): `rounds` (a "rounds for time": Helen
   = `FOR_TIME` + 3), `restSeconds` (between rounds, or the rest of an interval), `workSeconds`
-  (intervals, Tabata 20 s), `ladderStart` / `ladderStep` (ascending ladder 3-6-9..., Death by 1 + 1),
+  (intervals, Tabata 20 s), `ladderStart` / `ladderStep` (ascending ladder 3-6-9..., Death by 1 + 1, its `rounds` = rounds in each window, D253),
   carried load `carriedLoad` / `carriedLoadFemale` / `carriedLoadUnit` (Murph vest; V13 of lot E renamed
   `vest_weight*`), and per WOD movement `segment` = `BUY_IN`, `MAIN` (default) or `BUY_OUT`. A descending
   ladder and strength sets stay in `repScheme`.
 * **WOD model of lot E** (V13, D198): `WodRequest.rules` (`WodRulesDto`, embeddable `WodRules`: blocks repeated,
-  time gained, linked WOD `followsWodId` with start offset and shared cap, score mode, `higherIsBetter` (TIME only; the longest time ranks first, `ScoreRanking`, lot E 7.2),
+  time gained, linked WOD `followsWodId` with start offset, shared cap and `followsTiebreak` (V25: ties broken by each
+  athlete's best score at the same level on the WOD followed, 18.2a by 18.2, `ScoreRanking.followedTiebreak`), score mode, `higherIsBetter` (TIME only; the longest time ranks first, `ScoreRanking`, lot E 7.2),
   women's reps per round and time cap, rest as needed, bar interval, attempts per lift, `partitioned` (lines in any
   order, Murph), carried load type / optional / on all lines, rare rules `standardEn/Fr`, official Scaled format
   (structure, rounds, reps per round, time cap, rep scheme as columns), imposed team composition, team score and
@@ -265,7 +269,9 @@ version (`movement_dumbbell_bases`), and a joint layer that controls the roles (
   (`wod_team_groups`: relay groups, sizes adding up to the team size, sexes within the composition). Per line,
   `rules` (`LineRulesDto`, embeddable `LineRules`: block, group, rep distance, women's reps, distance scheme,
   increments, body weight ratio, unbroken, max reps, cut-off, partner hold, Scaled removed / only and texts, workers
-  at once, performed by, carries the load) and `positionValues` (`wod_movement_position_values`: a value per round
+  at once, performed by, carries the load; V25: `distanceFemale`, the women's distance in the line's unit, read for
+  women by the prescription, conformity and volume, and `athletesOnImplement`, 2 to the team size, team WODs only,
+  for a Worm or a shared bar) and `positionValues` (`wod_movement_position_values`: a value per round
   or position). Consistency lives in `WodModelRules` (pure, 400); a WOD follows a public WOD, a WOD of its box or,
   for a personal WOD, one of its author's WODs; a copy follows the target box's copy of the linked WOD, else the
   public one. Rows of blocks, groups and position values are updated in place by index.
@@ -424,6 +430,8 @@ missing or older-rules weeks it needs (`WeeklyBalanceService`, advisory lock per
   variant (held in one hand, Suitcase Deadlift), normalization no longer removes it; `RULES_VERSION` 5: Tabata and
   EMOM › Intervals read their rounds in `emomRounds`, an interval lasts its work + rest; distances per round
   (`distanceScheme`) count round by round, and an EMOM in rotation counts each station on 1/N of the intervals;
+  `RULES_VERSION` 7 (D253): a Death by counts the `rounds` of each window (Open 14.2: two) and a score in reps reaches
+  the windows its reps cover (`MetconVolume.deathByWindows`);
 * strength (For Load, scored by load, or any score with sets, D122): completed sets, warm-ups under half the best set
   left out, a set of 1 to 5 reps worth half; one movement or one complex reads the athlete's sets, several lines
   the prescription.
@@ -579,6 +587,11 @@ never go to a public registry. Back the folder up outside the machine.
 * Usage, from `aldebaran-training`, with the local stack running: `python3 tools/catalog/generate_catalog.py`
   (options `--container`, `--out`; standard library only, reads the database through `docker exec ... psql`).
 * After a start that replayed a catalog file, `config/CatalogCachePurge` empties the catalog caches.
+* Applying a catalog review (lot E bis): `tools/catalog/apply_review.py` (`review_wods.py`, `review_movements.py`)
+  converts the private review files into API requests and writes them through Aldebaran, so every rule of the service
+  applies (`convert`, `check` = previews as a demo coach, `apply --only muscles|movements|wods|follows` as an admin whose
+  password is typed in the terminal, `compare`). Only muscle joint actions go in SQL (no endpoint). The scripts hold no
+  catalog content: the review, its corrections and the reports stay in `docs-private`. Back up the database first.
 
 With the `demo` Spring profile, `demo/DevGymWodSeeder` (package `aldebaran.demo` and resource `demo/programs.json`,
 removable as a whole) writes two original demo programs through the services (`demo/DemoPrograms`), centered on the seed

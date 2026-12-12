@@ -126,7 +126,7 @@ public class Movement {
 
   @ElementCollection(fetch = FetchType.LAZY)
   @CollectionTable(name = "movement_required_rules", joinColumns = @JoinColumn(name = "movement_id"))
-  @Column(name = "rule", nullable = false, length = 30)
+  @Column(name = "rule", nullable = false, length = 50)
   @Enumerated(EnumType.STRING)
   @Builder.Default
   private Set<RequiredRule> requiredRules = new HashSet<>();
@@ -238,8 +238,9 @@ public class Movement {
    */
   @Transient
   public boolean isLoadable() {
-    // A burpee's bar or dumbbell is an obstacle, never a load (lot E, phase 5 quinquies)
-    boolean obstacles = category != null && category.holdsObstacles();
+    // A burpee's bar or dumbbell is an obstacle, never a load (lot E, phase 5 quinquies), unless the
+    // burpee lifts it (Burpee Deadlift, D253)
+    boolean obstacles = category != null && category.holdsObstacles(impliedEquipment);
     return (!obstacles
             && ((impliedEquipment != null && impliedEquipment.getSlot() == Equipment.Slot.LOAD)
                 || equipment.stream().anyMatch(e -> e.getSlot() == Equipment.Slot.LOAD)))

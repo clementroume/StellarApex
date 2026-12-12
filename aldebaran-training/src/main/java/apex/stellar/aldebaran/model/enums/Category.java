@@ -57,6 +57,17 @@ public enum Category {
     return this == BURPEES;
   }
 
+  /**
+   * Whether a movement of this family treats its bars and dumbbells as obstacles: a burpee whose own
+   * implement is a load (Burpee Deadlift lifts its bar or dumbbells) loads them instead (D253).
+   *
+   * @param implied The movement's implied equipment, or null.
+   * @return True when its loads are obstacles.
+   */
+  public boolean holdsObstacles(Equipment implied) {
+    return holdsObstacles() && (implied == null || implied.getSlot() != Equipment.Slot.LOAD);
+  }
+
   /** Modality Inner Enum. */
   @Getter
   @RequiredArgsConstructor

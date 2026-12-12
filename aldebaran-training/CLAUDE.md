@@ -134,7 +134,7 @@ anywhere else.
   fixing a combination keeps it (`Spec.named`, only from a `MovementResponse`: Tama's single-arm barbell carry, the
   fireman's carry without load); `loadOf` counts an implied load needing a position only with one (Air Squat).
   Phase 5 quinquies: weightlifting receptions / starts limited to a bar or dumbbells, burpee bars and dumbbells are
-  obstacles (`Category.holdsObstacles`, `CatalogRules.slotOf`, `Spec.obstacles`, `Movement.isLoadable`), the box is
+  obstacles unless the movement's implied equipment is a load (`Category.holdsObstacles(implied)`, D253; `CatalogRules.slotOf`, `Spec.obstacles`, `Movement.isLoadable`), the box is
   equipment only (V21 moved the BOX technique), heights need their condition (`HeightKind.condition()`,
   `CatalogRules.heightApplies`: a box on the line, DEFICIT, TO_PLATFORM).
   Phase 6 (scores): `ScoreRanking` takes `longerWins` (WOD rule `higherIsBetter`, a max hold) in every ordering

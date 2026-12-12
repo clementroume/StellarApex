@@ -142,6 +142,11 @@
                   <input type="checkbox" formControlName="followsSharedCap" id="follows-shared" class="size-4 accent-(--color-primary)"/>
                   {{ 'WOD.EDITOR.ADVANCED.SHARED_CAP' | translate }}
                 </label>
+                <!-- Ties broken by the athlete's score on the WOD followed (18.2a by 18.2) -->
+                <label class="flex items-center gap-2 text-sm cursor-pointer pb-2">
+                  <input type="checkbox" formControlName="followsTiebreak" id="follows-tiebreak" class="size-4 accent-(--color-primary)"/>
+                  {{ 'WOD.EDITOR.ADVANCED.FOLLOWS_TIEBREAK' | translate }}
+                </label>
               </div>
             }
             @case ('scoreOn') {

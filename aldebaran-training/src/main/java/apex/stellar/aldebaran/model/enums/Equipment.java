@@ -63,7 +63,9 @@ public enum Equipment {
   TIRE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
   ATLAS_STONE(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
   KEG(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
-  LOG(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD);
+  LOG(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD),
+  // Long padded bar carried by a whole team (lot E bis): the line says how many athletes hold it
+  WORM(EquipmentCategory.STRONGMAN_ODD_OBJECT, Slot.LOAD);
 
   private final EquipmentCategory category;
   private final Slot slot;

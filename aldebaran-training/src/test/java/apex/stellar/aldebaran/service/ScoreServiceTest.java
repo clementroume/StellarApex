@@ -10,6 +10,7 @@ import apex.stellar.aldebaran.dto.ScoreComparisonResponse;
 import apex.stellar.aldebaran.dto.ScoreRequest;
 import apex.stellar.aldebaran.dto.ScoreResponse;
 import apex.stellar.aldebaran.dto.WodResponse;
+import apex.stellar.aldebaran.dto.WodRulesDto;
 import apex.stellar.aldebaran.exception.AntaresUnavailableException;
 import apex.stellar.aldebaran.exception.InvalidScoreException;
 import apex.stellar.aldebaran.exception.ResourceNotFoundException;
@@ -708,6 +709,37 @@ class ScoreServiceTest {
     assertEquals(1, result.getNumberOfElements());
     verify(scoreMapper).toResponse(inMyBox);
     verify(scoreRepository, never()).findLeaderboard(any(), any(), any(Pageable.class));
+  }
+
+  @Test
+  @DisplayName("getLeaderboard of a WOD breaking ties by the WOD followed: the best score at that level, PR or not")
+  void testGetLeaderboard_FollowedTiebreak_ReadsEveryScoreOfTheLevel() {
+    WodResponse dto = mock(WodResponse.class);
+    when(dto.scoreType()).thenReturn(ScoreType.TIME);
+    lenient().when(dto.teamSize()).thenReturn(null);
+    WodRulesDto rules = mock(WodRulesDto.class);
+    when(rules.followsTiebreak()).thenReturn(true);
+    when(rules.followsWodId()).thenReturn(2L);
+    when(dto.rules()).thenReturn(rules);
+    when(wodService.getWodDetail(1L)).thenReturn(dto);
+    // Equal on the WOD; on the WOD followed athlete 7 (Scaled 200 s, not a PR: an RX score is) beats athlete 8 (300 s)
+    Score tied8 = verified(1L, 8L, 400, ScalingLevel.SCALED);
+    Score tied7 = verified(2L, 7L, 400, ScalingLevel.SCALED);
+    // The Scaled leaderboard ranks the official version only (D141)
+    tied8.setScaledOfficial(true);
+    tied7.setScaledOfficial(true);
+    when(scoreRepository.findFilteredByWod(eq(1L), eq(false), any(), eq(false), isNull(), isNull(), eq(ScoreRepository.NO_SESSION)))
+        .thenReturn(List.of(tied8, tied7));
+    when(wodRepository.findById(2L))
+        .thenReturn(Optional.of(Wod.builder().id(2L).scoreType(ScoreType.TIME).build()));
+    when(scoreRepository.findByWodIdAndScaling(2L, ScalingLevel.SCALED))
+        .thenReturn(List.of(verified(3L, 8L, 300, ScalingLevel.SCALED), verified(4L, 7L, 200, ScalingLevel.SCALED)));
+
+    scoreService.getLeaderboard(1L, ScalingLevel.SCALED, null, false, null, null, null, PageRequest.of(0, 20));
+
+    var order = inOrder(scoreMapper);
+    order.verify(scoreMapper).toResponse(tied7);
+    order.verify(scoreMapper).toResponse(tied8);
   }
 
   private Score verified(long id, long athlete, int seconds, ScalingLevel scaling) {

@@ -232,7 +232,7 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   apparatus never unpicked (Muscle-up), the board name shown live under the line (`liveNameOf`: Back Squat + Box reads
   "Box Squat"), equipment and refinements always shown (no folds), line options as "+" chips (`line-options`, the
   standard in the user's language only), measures, load, height from the movement sheet
-  (`lineMeasures`, `takesLoad`, `heightKind` shown only when `heightApplies`, `advancing`; a burpee's bar is an obstacle,
+  (`lineMeasures`, `takesLoad`, `heightKind` shown only when `heightApplies`, `advancing`; a burpee's bar is an obstacle unless it lifts it,
   `holdsLoad`), % of 1RM only on a loaded line in reps (`percentOf`), line options once the movement is picked; the WOD
   tab writes sets and schemes in dedicated fields (`setsMode`: sets × reps, cells of reps with models, N RM, sets of a
   complex whose reps stay on each line; a sub-category starts from its own default), every tab in rounded cards, notes,

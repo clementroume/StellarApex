@@ -43,7 +43,7 @@ final class MetconVolume {
 
   /** A line and how it reads. */
   private record Line(
-      WodMovement line, LinePrescription prescription, PerSet perSet, double calorieScale) {
+      WodMovement line, LinePrescription prescription, PerSet perSet, double womenScale) {
 
     /**
      * Sets of an amount in the line's unit. Repetitions over a course length (a shuttle run, one rep
@@ -56,7 +56,11 @@ final class MetconVolume {
         return amount * meters / perSet.meters();
       }
       Integer value = prescription.measure().of(perSet);
-      double scale = prescription.measure() == Measure.CALORIES ? calorieScale : 1;
+      double scale =
+          switch (prescription.measure()) {
+            case CALORIES, METERS -> womenScale;
+            default -> 1;
+          };
       return value == null || value <= 0 ? 0 : amount * scale / value;
     }
 
@@ -127,12 +131,13 @@ final class MetconVolume {
       @Nullable Division division) {
     List<Line> lines = new ArrayList<>();
     for (WodMovement line : doneLines) {
+      LinePrescription prescription = prescription(wod, line, division);
       lines.add(
           new Line(
               line,
-              prescription(wod, line, division),
+              prescription,
               CatalogRules.perSet(line),
-              calorieScale(line, division)));
+              womenScale(line, division, prescription.measure())));
     }
     Map<WodMovement, Double> sets = new LinkedHashMap<>();
     lines.forEach(l -> sets.put(l.line(), 0.0));
@@ -196,10 +201,29 @@ final class MetconVolume {
       }
       return sets;
     }
+    double scale = deathByShare(wod, scoreReps, rounds, lines);
     for (Line l : lines) {
-      sets.put(l.line(), l.sets(prescribed(wod, l, rounds) * rotationShare(wod, l, lines)));
+      double share = l.prescription().kind() == Kind.OPEN_LADDER ? scale : 1;
+      sets.put(l.line(), l.sets(prescribed(wod, l, rounds) * rotationShare(wod, l, lines) * share));
     }
     return sets;
+  }
+
+  /**
+   * Share of the ladder a Death by scored in reps really did: the windows reached include the one
+   * only started, so the ladder lines count the score's reps, never more (D253).
+   */
+  private static double deathByShare(
+      Wod wod, @Nullable Integer scoreReps, int rounds, List<Line> lines) {
+    if (wod.getStructure() != WodStructure.DEATH_BY || scoreReps == null) {
+      return 1;
+    }
+    double ladder =
+        lines.stream()
+            .filter(l -> l.prescription().kind() == Kind.OPEN_LADDER)
+            .mapToDouble(l -> prescribed(wod, l, rounds))
+            .sum();
+    return ladder > scoreReps ? scoreReps / ladder : 1;
   }
 
   /**
@@ -218,15 +242,25 @@ final class MetconVolume {
 
   /**
    * A line in calories counts on its men's value (D151): "15/10 cal" is the same effort for both,
-   * so a woman's 10 cal are worth the men's 15.
+   * so a woman's 10 cal are worth the men's 15. A women's distance (D242) reads the same way.
    */
-  private static double calorieScale(WodMovement line, @Nullable Division division) {
-    if (division == Division.WOMEN
+  private static double womenScale(
+      WodMovement line, @Nullable Division division, Measure measure) {
+    if (division != Division.WOMEN) {
+      return 1;
+    }
+    // The pair of what the line is read in: a row "20/15 cal" also given "500/400 m" reads one of them
+    if (measure == Measure.CALORIES
         && line.getCalories() != null
         && line.getCaloriesFemale() != null
         && line.getCalories() > 0
         && line.getCaloriesFemale() > 0) {
       return (double) line.getCalories() / line.getCaloriesFemale();
+    }
+    Double female = line.getRules().getDistanceFemale();
+    if (measure == Measure.METERS
+        && line.getDistance() != null && female != null && line.getDistance() > 0 && female > 0) {
+      return line.getDistance() / female;
     }
     return 1;
   }
@@ -256,7 +290,17 @@ final class MetconVolume {
     int sets = lineSets != null && lineSets > 1 && p.kind() == Kind.FIXED && p.values().size() == 1
             ? lineSets
             : 1;
-    return sets * prescribedOnce(l, blockRounds(wod, l.line(), wodRounds));
+    return sets * prescribedOnce(l, blockRounds(wod, l.line(), wodRounds)) * windowRounds(wod, p);
+  }
+
+  /** Rounds of the lines in each window of a Death by (Open 14.2: two, D253), else 1. */
+  private static int windowRounds(Wod wod, LinePrescription p) {
+    return wod.getStructure() == WodStructure.DEATH_BY
+            && p.kind() == Kind.OPEN_LADDER
+            && wod.getRounds() != null
+            && wod.getRounds() > 1
+        ? wod.getRounds()
+        : 1;
   }
 
   /** Rounds of a line: its block's (1 by default), else the WOD's. */
@@ -457,6 +501,14 @@ final class MetconVolume {
       if (score != null && wod.getScoreType() == ScoreType.ROUNDS && score.getRounds() != null) {
         return Math.max(0, score.getRounds());
       }
+      if (wod.getStructure() == WodStructure.DEATH_BY) {
+        // The windows reached; a Death by's rounds are those of each window, never windows
+        Integer reps = scoreReps(score);
+        if (reps != null && wod.getLadderStart() != null) {
+          return deathByWindows(wod, reps);
+        }
+        return wod.getEmomRounds() != null && wod.getEmomRounds() > 0 ? wod.getEmomRounds() : 1;
+      }
       if (wod.getEmomRounds() != null && wod.getEmomRounds() > 0) {
         return wod.getEmomRounds();
       }
@@ -465,6 +517,28 @@ final class MetconVolume {
       }
     }
     return wod.getRounds() != null && wod.getRounds() > 0 ? wod.getRounds() : 1;
+  }
+
+  /**
+   * Windows of a Death by scored in total reps (Open 14.2): whole windows whose reps the score covers,
+   * plus the window started. Each window asks its rung of the ladder from every line, its rounds times.
+   */
+  static int deathByWindows(Wod wod, int scoreReps) {
+    int start = wod.getLadderStart();
+    int step = wod.getLadderStep() != null ? wod.getLadderStep() : start;
+    long lines =
+        wod.getMovements().stream()
+            .filter(m -> m.getSegment() == null || m.getSegment() == Segment.MAIN)
+            .count();
+    int windowRounds = wod.getRounds() != null && wod.getRounds() > 1 ? wod.getRounds() : 1;
+    int perRung = (int) Math.max(1, lines) * windowRounds;
+    int windows = 0;
+    long done = 0;
+    while (done < scoreReps && windows < 1000) {
+      done += (long) (start + windows * step) * perRung;
+      windows++;
+    }
+    return Math.max(1, windows);
   }
 
   /** Reps of a score: its reps, else its calories (a calorie is a rep). */

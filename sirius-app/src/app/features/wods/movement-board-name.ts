@@ -24,10 +24,10 @@ const RECEPTION_WORDS: Record<string, string> = {MUSCLE: 'Muscle', POWER: 'Power
 const STYLE_WORDS: Record<string, string> = {
   STRICT: 'Strict', KIPPING: 'Kipping', BUTTERFLY: 'Butterfly', TEMPO: 'Tempo', PAUSED: 'Paused',
   NEGATIVES: 'Negative', HAND_RELEASE: 'Hand-Release', TOUCH_AND_GO: 'Touch-and-Go',
-  JUMPING: 'Jumping', PUSH: 'Push', RUSSIAN: 'Russian', AMERICAN: 'American', STEP: 'Step', HALF: 'Half',
+  JUMPING: 'Jumping', PUSH: 'Push', RUSSIAN: 'Russian', AMERICAN: 'American', STEP: 'Step', HALF: 'Half', PARTIAL: 'Partial',
   DEFICIT: 'Deficit', TO_PLATFORM: 'Platform',
   FEET_ELEVATED: 'Feet-Elevated', CHEST_TO_WALL: 'Chest-to-Wall', FREESTANDING: 'Freestanding', SHOULDERS_ELEVATED: 'Shoulders-Elevated',
-  SEATED: 'Seated', INCLINED: 'Incline', DECLINED: 'Decline',
+  SEATED: 'Seated', INCLINED: 'Incline', DECLINED: 'Decline', SUPPORT: 'Support',
   L_SIT: 'L-Sit', TUCK: 'Tuck', PIKE: 'Pike', KNEES: 'Kneeling',
   ROCK: 'Rocking', BACKWARD: 'Backward', OVER: 'Over', SHUTTLE: 'Shuttle', LATERAL: 'Lateral', FACING: 'Facing',
   CROSSOVER: 'Crossover', CROSS_BODY: 'Cross-Body', CRAWL: 'Freestyle', BACKSTROKE: 'Backstroke',
@@ -39,7 +39,7 @@ const EQUIPMENT_WORDS: Record<string, string> = {
   BENCH: 'Bench', RINGS: 'Ring', PARALLETTES: 'Parallette', PARALLEL_BARS: 'Parallel Bar',
   MATADOR: 'Matador', ROPE: 'Rope', AB_WHEEL: 'Ab Wheel', BATTLE_ROPE: 'Battle Rope', PEGBOARD: 'Pegboard', ABMAT: 'AbMat', BOX: 'Box', ELASTIC_BAND: 'Banded',
   GHD: 'GHD', SLED: 'Sled', SLED_AND_ROPE: 'Sled', HARNESS: 'Harness', YOKE: 'Yoke',
-  HANDLES: "Farmer's Handle", TIRE: 'Tire', ATLAS_STONE: 'Atlas Stone', KEG: 'Keg', LOG: 'Log',
+  HANDLES: "Farmer's Handle", TIRE: 'Tire', ATLAS_STONE: 'Atlas Stone', KEG: 'Keg', LOG: 'Log', WORM: 'Worm',
   // The pull-up bar only tells a bar muscle-up from a ring one; elsewhere it is implied
   PULL_UP_BAR: '', JUMP_ROPE: ''
 };

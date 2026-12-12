@@ -277,12 +277,20 @@ export class WodEditorComponent implements OnInit {
     scoreType: new FormControl<string>('TIME', {nonNullable: true}),
     // Time cap (For Time, Rounds, Chipper, Ladder) or duration (AMRAP, ascending ladder), in minutes
     minutes: new FormControl<number | null>(null, Validators.min(0)),
+    // Women's time cap when it differs, in minutes (D244)
+    minutesFemale: new FormControl<number | null>(null, Validators.min(0)),
     // Rounds (Rounds, EMOM, Tabata)
     rounds: new FormControl<number | null>(null, Validators.min(1)),
-    // EMOM: every X minutes
+    // EMOM: every X minutes (also a Death by's window)
     everyMinutes: new FormControl<number | null>(1, Validators.min(0.25)),
+    // Death by: rounds of the lines in each window (D253)
+    windowRounds: new FormControl<number | null>(null, Validators.min(1)),
     workSeconds: new FormControl<number | null>(null, Validators.min(1)),
     restSeconds: new FormControl<number | null>(null, Validators.min(0)),
+    // Rest as long as needed (D244)
+    restAsNeeded: new FormControl<boolean>(false, {nonNullable: true}),
+    // For Load › Max: a bar every N seconds (D244)
+    barIntervalSeconds: new FormControl<number | null>(null, Validators.min(1)),
     // Ladder: descending values ("21-15-9") or ascending start + step (also the Death by progression)
     ladderUp: new FormControl<boolean>(false, {nonNullable: true}),
     ladder: new FormControl<string>('21-15-9', {nonNullable: true, validators: Validators.maxLength(50)}),
@@ -605,7 +613,7 @@ export class WodEditorComponent implements OnInit {
     if (structure === 'EVERY_MINUTE') patch.everyMinutes = 1;
     if (structure === 'EVERY_X' && (v.everyMinutes ?? 1) <= 1) patch.everyMinutes = 2;
     if (structure === 'INTERVALS' && v.workSeconds == null) Object.assign(patch, {workSeconds: 40, restSeconds: 20});
-    if (structure === 'DEATH_BY') Object.assign(patch, {ladderStart: 1, ladderStep: 1});
+    if (structure === 'DEATH_BY') Object.assign(patch, {ladderStart: 1, ladderStep: 1, everyMinutes: 1});
     else if (v.structure === 'DEATH_BY') Object.assign(patch, {ladderStart: 3, ladderStep: 3});
     if (structure === 'SCHEME' && v.category === 'FOR_TIME' && !ladderValues(v.ladder)) patch.ladder = '21-15-9';
     if (structure === 'LADDER' && v.category === 'FOR_TIME' && monotone(ladderValues(v.ladder) ?? [])) {
@@ -828,7 +836,8 @@ export class WodEditorComponent implements OnInit {
     const category = this.category();
     const structure = this.structure();
     switch (field) {
-      case 'ROUNDS': return category === 'FOR_TIME' && structure === 'ROUNDS' || structure === 'MAX_REPS';
+      case 'ROUNDS': return category === 'FOR_TIME' && structure === 'ROUNDS' || structure === 'MAX_REPS'
+        || structure === 'DEATH_BY';
       case 'EMOM_ROUNDS': return category === 'EMOM' && structure !== 'DEATH_BY' || category === 'TABATA';
       case 'WORK': return category === 'TABATA' || structure === 'INTERVALS';
       case 'ROTATION': return category === 'EMOM' && structure !== 'DEATH_BY';
@@ -1285,7 +1294,8 @@ export class WodEditorComponent implements OnInit {
           ? scaledLineRequest(this.form.controls.rows.at(i).controls.scaled,
             {weightUnit: r.weightUnit, distanceUnit: r.distanceUnit, heightUnit: r.heightUnit})
           : null,
-        rules: lineRulesRequest(this.form.controls.rows.at(i).controls.rules, {...context, distanceRounds: this.distanceRoundsOf(i)}),
+        rules: lineRulesRequest(this.form.controls.rows.at(i).controls.rules,
+          {...context, team, distanceRounds: this.distanceRoundsOf(i), distance: measure === 'DISTANCE'}),
         positionValues: r.positionValues
       };
     });
@@ -1304,6 +1314,10 @@ export class WodEditorComponent implements OnInit {
     if (!scaledFields.scheme) rules.scaledRepScheme = null;
     rules.ladderEnd = startStep && structure !== 'DEATH_BY' ? v.ladderEnd : null;
     rules.rotating = this.has('ROTATION') && v.rotating && v.rows.filter(r => r.segment === 'MAIN').length > 1;
+    rules.restAsNeeded = this.has('REST') && v.restAsNeeded;
+    rules.timeCapSecondsFemale = this.timed() && this.has('TIME_CAP') && v.minutesFemale != null && v.minutesFemale > 0
+      ? Math.round(v.minutesFemale * 60) : null;
+    rules.barIntervalSeconds = category === 'FOR_LOAD' && structure === 'MAX' ? v.barIntervalSeconds : null;
     // Reps per round (men's and women's) are Aldebaran's, worked out from the lines (lot E 4.7); the
     // stored values travel back unchanged so a WOD counting distance or time keeps its own
     return fitProfile({
@@ -1325,10 +1339,13 @@ export class WodEditorComponent implements OnInit {
       repMax: repMax ? Number(repMax) : this.kept.repMax ?? null,
       repsPerRound: this.kept.repsPerRound,
       timeCapSeconds: this.timed() ? minutes : undefined,
-      rounds: this.has('ROUNDS') ? v.rounds : null,
+      // A Death by's rounds are those of each window; its rounds field is the last minute (emomRounds)
+      rounds: structure === 'DEATH_BY' ? (this.has('ROUNDS') && (v.windowRounds ?? 0) > 1 ? v.windowRounds : null)
+        : this.has('ROUNDS') ? v.rounds : null,
       emomRounds: this.has('EMOM_ROUNDS') ? v.rounds ?? undefined : undefined,
-      emomInterval: structure === 'EVERY_MINUTE' || structure === 'DEATH_BY' ? 60
-        : structure === 'EVERY_X' && v.everyMinutes ? Math.round(v.everyMinutes * 60) : undefined,
+      emomInterval: structure === 'EVERY_MINUTE' ? 60
+        : (structure === 'EVERY_X' || structure === 'DEATH_BY') && v.everyMinutes ? Math.round(v.everyMinutes * 60)
+        : structure === 'DEATH_BY' ? 60 : undefined,
       workSeconds: this.has('WORK') ? v.workSeconds : null,
       restSeconds: this.has('REST') ? v.restSeconds : null,
       ladderStart: startStep ? v.ladderStart : null,
@@ -1447,11 +1464,15 @@ export class WodEditorComponent implements OnInit {
       structure,
       scoreType: wod.scoreType,
       minutes: wod.timeCapSeconds ? Math.round(wod.timeCapSeconds / 6) / 10 : null,
+      minutesFemale: wod.rules?.timeCapSecondsFemale ? Math.round(wod.rules.timeCapSecondsFemale / 6) / 10 : null,
       rounds: (category === 'FOR_TIME' && structure === 'ROUNDS') || structure === 'MAX_REPS'
         ? wod.rounds ?? roundsOf(wod.repScheme) : wod.emomRounds ?? null,
       everyMinutes: wod.emomInterval ? wod.emomInterval / 60 : 1,
+      windowRounds: structure === 'DEATH_BY' ? wod.rounds ?? null : null,
       workSeconds: wod.workSeconds ?? null,
       restSeconds: wod.restSeconds ?? null,
+      restAsNeeded: wod.rules?.restAsNeeded ?? false,
+      barIntervalSeconds: wod.rules?.barIntervalSeconds ?? null,
       ladderUp: forTimeLadderUp,
       ladder: usesValues ? wod.repScheme ?? '' : '21-15-9',
       ladderStart: wod.ladderStart ?? (structure === 'DEATH_BY' ? 1 : 3),

@@ -51,4 +51,14 @@ class LinePrescriptionTest {
 
     assertThat(LinePrescription.of(WodMovement.builder().build(), null).readable()).isFalse();
   }
+
+  @Test
+  @DisplayName("A women's distance (D242) is read for a woman, in the line's unit")
+  void womenDistance() {
+    WodMovement run = WodMovement.builder().distance(1.0).distanceUnit(Unit.MILES).build();
+    run.getRules().setDistanceFemale(0.5);
+    assertThat(LinePrescription.of(run, Division.WOMEN).total()).isEqualTo(Unit.MILES.toBase(0.5));
+    assertThat(LinePrescription.of(run, Division.MEN).total()).isEqualTo(Unit.MILES.toBase(1.0));
+    assertThat(LinePrescription.of(run, null).total()).isEqualTo(Unit.MILES.toBase(1.0));
+  }
 }

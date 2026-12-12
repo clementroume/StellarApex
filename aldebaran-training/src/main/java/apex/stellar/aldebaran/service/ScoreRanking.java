@@ -3,6 +3,7 @@ package apex.stellar.aldebaran.service;
 import apex.stellar.aldebaran.model.entities.Score;
 import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
 import java.util.Comparator;
+import java.util.Map;
 import java.util.function.Function;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.Sort.Order;
@@ -18,7 +19,8 @@ import org.springframework.data.domain.Sort.Order;
  * longest time first; every other TIME score ranks the shortest first.
  *
  * <p>The optional tiebreak time only separates equal performances between athletes (compare,
- * leaderboard); a personal record never depends on it.
+ * leaderboard); a personal record never depends on it. A WOD that follows another may then break
+ * the remaining ties by the athletes' scores on that WOD ({@link #followedTiebreak}).
  */
 public final class ScoreRanking {
 
@@ -66,6 +68,22 @@ public final class ScoreRanking {
    */
   public static Comparator<Score> rankingFirst(ScoreType type, boolean longerWins) {
     return performanceBestFirst(type, longerWins).thenComparing(ascending(Score::getTiebreakSeconds));
+  }
+
+  /**
+   * Ties of a WOD that follows another and says so (18.2a after 18.2, M2): the athlete's ranked
+   * score on the WOD followed, best first; an athlete without one comes after those with one.
+   *
+   * @param followedByUser Each athlete's best score on the WOD followed, by user ID.
+   * @param followedType The score type of the WOD followed.
+   * @param followedLongerWins Whether the longest time wins on the WOD followed.
+   * @return A comparator separating equal performances.
+   */
+  public static Comparator<Score> followedTiebreak(
+      Map<Long, Score> followedByUser, ScoreType followedType, boolean followedLongerWins) {
+    Comparator<Score> followed =
+        Comparator.nullsLast(rankingFirst(followedType, followedLongerWins));
+    return Comparator.comparing((Score s) -> followedByUser.get(s.getUserId()), followed);
   }
 
   /**
