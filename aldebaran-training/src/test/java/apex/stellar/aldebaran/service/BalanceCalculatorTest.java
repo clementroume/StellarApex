@@ -506,6 +506,23 @@ class BalanceCalculatorTest {
   }
 
   @Test
+  @DisplayName("A Death by scored in reps reaches the windows its reps cover, each window its rounds times (D253)")
+  void deathByWindows() {
+    Wod deathBy = wod(WodType.EMOM, ScoreType.REPS);
+    deathBy.setStructure(WodStructure.DEATH_BY);
+    deathBy.setLadderStart(10);
+    deathBy.setLadderStep(2);
+    line(deathBy, BURPEE, null);
+    line(deathBy, SQUAT, null);
+    // One round per window: 20, 24, 28 reps
+    assertThat(MetconVolume.deathByWindows(deathBy, 44)).isEqualTo(2);
+    // Two rounds per window (Open 14.2): 40, 48, then the third started
+    deathBy.setRounds(2);
+    assertThat(MetconVolume.deathByWindows(deathBy, 100)).isEqualTo(3);
+    assertThat(MetconVolume.deathByWindows(deathBy, 40)).isEqualTo(1);
+  }
+
+  @Test
   @DisplayName("A line without position goes last instead of failing the week")
   void lineWithoutPosition() {
     Wod strength = wod(WodType.FOR_LOAD, ScoreType.WEIGHT);

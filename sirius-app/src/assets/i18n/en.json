@@ -953,6 +953,7 @@
       "LADDER_END": "Last rung",
       "LADDER_END_OPEN": "open",
       "DEATH_MAX": "Last minute (optional)",
+      "WINDOW_ROUNDS": "Rounds per window",
       "REST_BETWEEN_SETS": "Rest between sets (s)",
       "IMPLEMENT": "Implement",
       "EQUIPMENT_ADDED": "Equipment added to the movement",
@@ -968,6 +969,7 @@
     "BOARD": {
       "DEATH_BY": "{{start}} rep(s) the 1st minute, +{{step}} each minute",
       "DEATH_BY_EVERY": "{{start}} rep(s) the first {{interval}}, +{{step}} every {{interval}}",
+      "WINDOW_ROUNDS": "{{rounds}} rounds in each window",
       "REST_SETS": "Rest {{rest}} between sets",
       "WINDOW_PILL": "Window {{time}}",
       "REST": "Rest {{rest}} between rounds",

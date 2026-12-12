@@ -249,11 +249,15 @@ class FormatProfilesTest {
     Wod deathBy = wod(WodType.EMOM, WodStructure.DEATH_BY, ScoreType.REPS, line(null), line(null));
     deathBy.setLadderStart(10);
     deathBy.setLadderStep(2);
+    // Two rounds in each window (Open 14.2, D253)
+    deathBy.setRounds(2);
     assertThatCode(() -> FormatProfiles.check(deathBy)).doesNotThrowAnyException();
 
     Wod scheme = wod(WodType.FOR_LOAD, WodStructure.SCHEME, ScoreType.LOAD, line(null));
     scheme.setRepScheme("5-4-3-2-1");
     scheme.setTeamSize(3);
+    // A time limit to climb the scheme (D253)
+    scheme.setTimeCapSeconds(600);
     assertThatCode(() -> FormatProfiles.check(scheme)).doesNotThrowAnyException();
 
     Wod yoke = wod(WodType.FOR_QUALITY, WodStructure.MAX, ScoreType.DISTANCE, line(null));

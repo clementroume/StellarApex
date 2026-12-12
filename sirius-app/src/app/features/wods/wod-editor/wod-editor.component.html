@@ -5,7 +5,7 @@
     <div class="editor-tabs-band sticky top-0 z-30 -mx-1 bg-background px-1 pb-2 pt-2">
     <div hlmTabsList class="grid h-auto w-full grid-cols-6" [attr.aria-label]="'WOD.EDITOR.TABS_LABEL' | translate">
       @for (t of visibleTabs(); track t) {
-        <button type="button" [hlmTabsTrigger]="t" [id]="'editor-tab-' + t"
+        <button type="button" [hlmTabsTrigger]="t"
                 class="relative flex-col gap-0.5 px-1 py-1.5 text-xs md:flex-row md:gap-1.5 md:text-sm">
           <ng-icon [name]="tabIcons[t]" aria-hidden="true"/>
           <span class="md:hidden">{{ 'WOD.EDITOR.TABS.' + t + '.SHORT' | translate }}</span>
@@ -54,10 +54,17 @@
         <input type="number" min="1" inputmode="numeric" id="quick-rounds" formControlName="rounds" hlmInput class="h-11 md:h-10"/>
       </label>
     }
-    @if (format() === 'EMOM:EVERY_X') {
+    @if (format() === 'EMOM:EVERY_X' || format() === 'EMOM:DEATH_BY') {
       <label class="flex flex-col gap-1.5 w-28">
         <span class="text-sm font-bold">{{ 'WOD.QUICK.EVERY' | translate }}</span>
         <input type="number" min="0.25" step="0.5" inputmode="decimal" id="emom-every" formControlName="everyMinutes" hlmInput class="h-11 md:h-10"/>
+      </label>
+    }
+    @if (format() === 'EMOM:DEATH_BY' && has('ROUNDS')) {
+      <!-- Rounds of the lines in each window (Open 14.2: two, D253) -->
+      <label class="flex flex-col gap-1.5 w-32">
+        <span class="text-sm font-bold">{{ 'WOD.QUICK.WINDOW_ROUNDS' | translate }}</span>
+        <input type="number" min="1" inputmode="numeric" id="window-rounds" formControlName="windowRounds" hlmInput class="h-11 md:h-10"/>
       </label>
     }
     @if (format() === 'TABATA:CLASSIC') {

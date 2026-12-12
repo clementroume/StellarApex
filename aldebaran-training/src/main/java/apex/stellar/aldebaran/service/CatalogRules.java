@@ -130,7 +130,7 @@ public final class CatalogRules {
           m.getRequiredRules(),
           m.getDumbbellBases(),
           List.of(),
-          m.getCategory() != null && m.getCategory().holdsObstacles());
+          m.getCategory() != null && m.getCategory().holdsObstacles(m.getImpliedEquipment()));
     }
 
     /**
@@ -155,7 +155,7 @@ public final class CatalogRules {
                       u.techniques() == null ? Set.of() : u.techniques(),
                       u.equipment() == null ? Set.of() : u.equipment()))
                   .toList(),
-          m.category() != null && m.category().holdsObstacles());
+          m.category() != null && m.category().holdsObstacles(m.impliedEquipment()));
     }
   }
 
@@ -513,7 +513,8 @@ public final class CatalogRules {
             case EQUIPMENT -> !equipment.isEmpty() || spec.impliedEquipment() != null;
             case SUPPORT_ON_RINGS_OR_PARALLETTES ->
                 !(equipment.contains(Equipment.RINGS.name())
-                        || equipment.contains(Equipment.PARALLETTES.name()))
+                        || equipment.contains(Equipment.PARALLETTES.name())
+                        || equipment.contains(Equipment.PARALLEL_BARS.name()))
                     || techniques.contains(Technique.SUPPORT.name());
             case LOAD_POSITION_IF_EQUIPMENT ->
                 equipment.isEmpty() || hasCategory(techniques, TechniqueCategory.LOAD_POSITION);

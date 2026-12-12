@@ -102,10 +102,11 @@ public final class FormatProfiles {
         .allowed(WORK, REST, EMOM_ROUNDS, ROTATION)
         .lines(LineReps.LINE, with(METCON_QUANTITIES, LineQuantity.MAX), ANY_LOAD)
         .team().carried());
-    // Scored in rounds reached, or in total reps (Open 14.2: two rounds per window, D252)
+    // Scored in windows reached, or in total reps (Open 14.2, D252); ROUNDS = rounds of the lines in
+    // each window (Open 14.2: two, D253)
     add(new Spec(WodStructure.DEATH_BY, WodType.EMOM,
             List.of(ScoreType.ROUNDS, ScoreType.REPS, ScoreType.NONE))
-        .required(LADDER).allowed(EMOM_INTERVAL, EMOM_ROUNDS)
+        .required(LADDER).allowed(EMOM_INTERVAL, EMOM_ROUNDS, ROUNDS)
         .lines(LineReps.WOD, EnumSet.of(LineQuantity.REPS), ANY_LOAD)
         .carried().lineCount(1, 2));
 
@@ -128,7 +129,8 @@ public final class FormatProfiles {
             ANY_LOAD));
     add(new Spec(WodStructure.SCHEME, WodType.FOR_LOAD,
             List.of(ScoreType.WEIGHT, ScoreType.LOAD, ScoreType.NONE))
-        .allowed(REST)
+        // A time limit to climb the scheme (Quarterfinals 2022 W4, D253)
+        .allowed(REST, TIME_CAP)
         .lines(LineReps.WOD, EnumSet.of(LineQuantity.REPS), EnumSet.of(LineLoad.FIXED, LineLoad.PERCENT))
         // Each member climbs the scheme, the team adds the load lifted (D252)
         .team());

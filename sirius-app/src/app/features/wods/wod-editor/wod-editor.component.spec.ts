@@ -216,8 +216,13 @@ describe('WodEditorComponent', () => {
     component.setStructure('DEATH_BY');
     const request = component.buildRequest();
     expect(request).toMatchObject({wodType: 'EMOM', structure: 'DEATH_BY', scoreType: 'ROUNDS', ladderStart: 1, ladderStep: 1,
-      emomInterval: 60, timeCapSeconds: undefined});
+      emomInterval: 60, timeCapSeconds: undefined, rounds: null});
     expect(request.movements[0].repsScheme).toBeUndefined();
+
+    // Open 14.2 (D253): a window every 3 minutes, two rounds in each
+    component.form.patchValue({everyMinutes: 3, windowRounds: 2, ladderStart: 10, ladderStep: 2});
+    expect(component.buildRequest()).toMatchObject({structure: 'DEATH_BY', emomInterval: 180, rounds: 2,
+      ladderStart: 10, ladderStep: 2});
   });
 
   it('should preset a Tabata and turn an EMOM with work / rest into intervals', () => {

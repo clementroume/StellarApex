@@ -52,9 +52,9 @@ public final class BalanceCalculator {
 
   /**
    * Version of these rules: a stored week of another version is rebuilt (D120; 6: women's distance,
-   * D242).
+   * D242; 7: Death by windows, D253).
    */
-  public static final int RULES_VERSION = 6;
+  public static final int RULES_VERSION = 7;
 
   /** A set at or above this share of the 1RM is near the record (D124). */
   public static final double NEAR_RECORD = 0.8;

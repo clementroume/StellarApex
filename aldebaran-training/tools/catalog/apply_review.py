@@ -287,6 +287,7 @@ def fit(request: dict, profiles: dict, advancing: dict[str, bool], problems: lis
     profile = profiles.get(f"{request['wodType']}:{request.get('structure')}")
     if profile:
         allowed = set(profile["allowedFields"]) | set(profile["requiredFields"])
+        carry_over(request, allowed, profile, problems)
         for field, paths in FIELDS.items():
             if field in allowed:
                 continue
@@ -331,6 +332,13 @@ def fit(request: dict, profiles: dict, advancing: dict[str, bool], problems: lis
     profile = profiles.get(f"{request['wodType']}:{request.get('structure')}")
     if profile:
         for line in lines:
+            if "TIME" not in profile["quantities"] and line.get("durationSeconds") \
+                    and request["wodType"] == "FOR_LOAD":
+                # A strength window (Dragon: a 4RM within 4 min): the line's standard says it
+                add_standard(line["rules"], f"Within {minutes(line['durationSeconds'])}.",
+                             f"En {minutes(line['durationSeconds'])} maximum.")
+                problems.append(f"durée de ligne en standard ({line['movementName']} {line['durationSeconds']} s)")
+                line["durationSeconds"] = None
             if "TIME" not in profile["quantities"] and line.get("durationSeconds"):
                 problems.append(f"durée de ligne retirée ({line['movementName']} {line['durationSeconds']} s)")
                 line["durationSeconds"] = None
@@ -366,6 +374,41 @@ def fit(request: dict, profiles: dict, advancing: dict[str, bool], problems: lis
 def add_standard(rules: dict, en: str, fr: str):
     rules["standardEn"] = "\n".join(t for t in (rules.get("standardEn"), en) if t)
     rules["standardFr"] = "\n".join(t for t in (rules.get("standardFr"), fr) if t)
+
+
+def minutes(seconds: int) -> str:
+    """A duration written as on a whiteboard: "4 min", "1:30 min"."""
+    return f"{seconds // 60} min" if seconds % 60 == 0 else f"{seconds // 60}:{seconds % 60:02d} min"
+
+
+def carry_over(request: dict, allowed: set[str], profile: dict, problems: list[str]):
+    """Moves a value the format keeps elsewhere instead of dropping it (D253).
+
+    An EMOM in intervals counts its rounds in emomRounds (Fight Gone Bad: 3), an ascending For Time ladder
+    its last rung (Leehan: 7 rungs of 6), a max-reps AMRAP of one line its duration on the line (Open 12.1:
+    7 min of burpees).
+    """
+    rules = request["rules"]
+    rounds = request.get("rounds")
+    if rounds and "ROUNDS" not in allowed:
+        if "EMOM_ROUNDS" in allowed and not request.get("emomRounds") \
+                and request.get("structure") != "CLASSIC":
+            request["emomRounds"] = rounds
+            request["rounds"] = None
+            problems.append(f"rounds = {rounds} reporté en emomRounds")
+        elif "LADDER_END" in allowed and request.get("ladderStart") and request.get("ladderStep") \
+                and not rules.get("ladderEnd"):
+            rules["ladderEnd"] = request["ladderStart"] + (rounds - 1) * request["ladderStep"]
+            request["rounds"] = None
+            problems.append(f"rounds = {rounds} reporté en dernier barreau {rules['ladderEnd']}")
+    cap = request.get("timeCapSeconds")
+    lines = [line for line in request["movements"] if (line.get("segment") or "MAIN") == "MAIN"]
+    if cap and "TIME_CAP" not in allowed and "TIME" in profile["quantities"] and len(lines) == 1 \
+            and not lines[0].get("durationSeconds") \
+            and str(lines[0].get("repsScheme") or "").strip().lower() in ("", "max"):
+        lines[0]["durationSeconds"] = cap
+        request["timeCapSeconds"] = None
+        problems.append(f"timeCapSeconds = {cap} reporté en durée de la ligne {lines[0]['movementName']}")
 
 
 def restructure(request: dict):
@@ -663,7 +706,9 @@ def apply_wods(db: Database, api: Api, report: list[str]):
             report.append(f"- **{entry['title']}** : " + " ; ".join(problems))
             continue
         try:
-            if entry["action"] == "update":
+            # An addition already applied by an earlier run is updated in place: the script can be run again
+            action = "update" if entry["action"] == "add" and entry["title"] in wods else entry["action"]
+            if action == "update":
                 existing = wods.get(entry.get("previousTitle") or entry["title"]) or wods.get(entry["title"])
                 if existing is None:
                     report.append(f"- **{entry['title']}** : introuvable pour la mise à jour")
@@ -674,11 +719,8 @@ def apply_wods(db: Database, api: Api, report: list[str]):
                     continue
                 api.call("PUT", f"/aldebaran/wods/{existing['id']}", request)
             else:
-                if entry["title"] in wods:
-                    report.append(f"- {entry['title']} : existe déjà, ajout ignoré")
-                    continue
                 api.call("POST", "/aldebaran/wods", request)
-            done[entry["action"]] += 1
+            done[action] += 1
         except ApiError as error:
             report.append(f"- **{entry['title']}** ({entry['action']}) : {error_detail(error)}")
     report.append(f"- {done['update']} mis à jour, {done['add']} ajoutés")

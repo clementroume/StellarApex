@@ -271,7 +271,17 @@ final class MetconVolume {
     int sets = lineSets != null && lineSets > 1 && p.kind() == Kind.FIXED && p.values().size() == 1
             ? lineSets
             : 1;
-    return sets * prescribedOnce(l, blockRounds(wod, l.line(), wodRounds));
+    return sets * prescribedOnce(l, blockRounds(wod, l.line(), wodRounds)) * windowRounds(wod, p);
+  }
+
+  /** Rounds of the lines in each window of a Death by (Open 14.2: two, D253), else 1. */
+  private static int windowRounds(Wod wod, LinePrescription p) {
+    return wod.getStructure() == WodStructure.DEATH_BY
+            && p.kind() == Kind.OPEN_LADDER
+            && wod.getRounds() != null
+            && wod.getRounds() > 1
+        ? wod.getRounds()
+        : 1;
   }
 
   /** Rounds of a line: its block's (1 by default), else the WOD's. */
@@ -472,6 +482,14 @@ final class MetconVolume {
       if (score != null && wod.getScoreType() == ScoreType.ROUNDS && score.getRounds() != null) {
         return Math.max(0, score.getRounds());
       }
+      if (wod.getStructure() == WodStructure.DEATH_BY) {
+        // The windows reached; a Death by's rounds are those of each window, never windows
+        Integer reps = scoreReps(score);
+        if (reps != null && wod.getLadderStart() != null) {
+          return deathByWindows(wod, reps);
+        }
+        return wod.getEmomRounds() != null && wod.getEmomRounds() > 0 ? wod.getEmomRounds() : 1;
+      }
       if (wod.getEmomRounds() != null && wod.getEmomRounds() > 0) {
         return wod.getEmomRounds();
       }
@@ -480,6 +498,28 @@ final class MetconVolume {
       }
     }
     return wod.getRounds() != null && wod.getRounds() > 0 ? wod.getRounds() : 1;
+  }
+
+  /**
+   * Windows of a Death by scored in total reps (Open 14.2): whole windows whose reps the score covers,
+   * plus the window started. Each window asks its rung of the ladder from every line, its rounds times.
+   */
+  static int deathByWindows(Wod wod, int scoreReps) {
+    int start = wod.getLadderStart();
+    int step = wod.getLadderStep() != null ? wod.getLadderStep() : start;
+    long lines =
+        wod.getMovements().stream()
+            .filter(m -> m.getSegment() == null || m.getSegment() == Segment.MAIN)
+            .count();
+    int windowRounds = wod.getRounds() != null && wod.getRounds() > 1 ? wod.getRounds() : 1;
+    int perRung = (int) Math.max(1, lines) * windowRounds;
+    int windows = 0;
+    long done = 0;
+    while (done < scoreReps && windows < 1000) {
+      done += (long) (start + windows * step) * perRung;
+      windows++;
+    }
+    return Math.max(1, windows);
   }
 
   /** Reps of a score: its reps, else its calories (a calorie is a rep). */

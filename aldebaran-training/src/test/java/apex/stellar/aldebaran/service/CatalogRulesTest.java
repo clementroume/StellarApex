@@ -290,6 +290,15 @@ class CatalogRulesTest {
     CatalogRules.Spec thruster = new CatalogRules.Spec("Thruster", Set.of(Equipment.DUMBBELL), Set.of(),
         Equipment.BARBELL, false, Set.of(), Set.of());
     assertThat(CatalogRules.slotOf(thruster, Equipment.DUMBBELL)).isEqualTo(Equipment.Slot.LOAD);
+    // A burpee lifting its own implement loads it (Burpee Deadlift, D253)
+    assertThat(Category.BURPEES.holdsObstacles(null)).isTrue();
+    assertThat(Category.BURPEES.holdsObstacles(Equipment.BOX)).isTrue();
+    assertThat(Category.BURPEES.holdsObstacles(Equipment.BARBELL)).isFalse();
+    Movement burpeeDeadlift =
+        Movement.builder().name("Burpee Deadlift").category(Category.BURPEES).impliedEquipment(Equipment.BARBELL)
+            .equipment(EnumSet.of(Equipment.DUMBBELL)).build();
+    assertThat(burpeeDeadlift.isLoadable()).isTrue();
+    assertThat(CatalogRules.slotOf(Spec.of(burpeeDeadlift), Equipment.DUMBBELL)).isEqualTo(Equipment.Slot.LOAD);
   }
 
   @Test
@@ -336,6 +345,12 @@ class CatalogRulesTest {
         .hasMessage("error.wod.movement.required.support_on_rings_or_parallettes");
     CatalogRules.normalizeAndCheck(hold, line(Set.of("RINGS"), Set.of("SUPPORT")), List.of());
     CatalogRules.normalizeAndCheck(hold, line(Set.of("PULL_UP_BAR"), Set.of()), List.of());
+    // Parallel bars too (D248)
+    Spec dipBars =
+        new Spec("Hold", EnumSet.of(Equipment.PARALLEL_BARS), Set.of(Technique.values()), null, false,
+            Set.of(RequiredRule.SUPPORT_ON_RINGS_OR_PARALLETTES), Set.of());
+    assertThatThrownBy(() -> CatalogRules.normalizeAndCheck(dipBars, line(Set.of("PARALLEL_BARS"), Set.of()), List.of()))
+        .isInstanceOf(InvalidWodMovementException.class);
   }
 
   @Test

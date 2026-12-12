@@ -38,7 +38,10 @@ export function isLoad(reference: MovementReferenceData | null, equipment: strin
  * dumbbell is jumped over, lot E 5 quinquies; families from Aldebaran's `obstacleCategories`).
  */
 export function holdsLoad(facts: LineFacts, equipment: string): boolean {
-  const obstacle = (facts.reference?.obstacleCategories ?? []).includes(facts.detail.category ?? '');
+  // A burpee lifting its own implement (Burpee Deadlift) loads it (D253)
+  const implied = facts.detail.impliedEquipment;
+  const obstacle = (facts.reference?.obstacleCategories ?? []).includes(facts.detail.category ?? '')
+    && !(implied && isLoad(facts.reference, implied));
   return !obstacle && isLoad(facts.reference, equipment);
 }
 

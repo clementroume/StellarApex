@@ -12,6 +12,6 @@ public enum RequiredRule {
   SWING_STYLE,
   /** An equipment (Muscle-up: rings or bar). */
   EQUIPMENT,
-  /** A support (SUPPORT) on rings or parallettes (Hold). */
+  /** A support (SUPPORT) on rings, parallettes or parallel bars (Hold); name kept, stored in the catalog. */
   SUPPORT_ON_RINGS_OR_PARALLETTES
 }
