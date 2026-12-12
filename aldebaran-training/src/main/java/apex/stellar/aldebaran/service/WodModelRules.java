@@ -179,7 +179,10 @@ final class WodModelRules {
    */
   private static void checkScoreOptions(Wod wod, WodRules rules) {
     ScoreType score = wod.getScoreType();
-    boolean rounds = wod.getRounds() != null || wod.getStructure() == WodStructure.ROUNDS;
+    // A Death by's rounds are those of each window (D253), not rounds the score options act on
+    boolean rounds =
+        (wod.getRounds() != null && wod.getStructure() != WodStructure.DEATH_BY)
+            || wod.getStructure() == WodStructure.ROUNDS;
     if (rules.getScoreMode() == ScoreMode.SUM_OF_ROUND_TIMES && score != ScoreType.TIME) {
       throw new InvalidWodException("error.wod.format.score", rules.getScoreMode());
     }

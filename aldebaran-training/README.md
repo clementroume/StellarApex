@@ -235,7 +235,8 @@ only on rings, parallettes or parallel bars; required there by `SUPPORT_ON_RINGS
   ruck) never with a load, grip widths on a bar only, a few technique × equipment exclusions (no hand release on rings,
   no shuttle on a treadmill); weightlifting receptions and starts (muscle, squat, split, from blocks, deficit) with a
   bar or dumbbells only (phase 5 quinquies); in a family of obstacles (`Category.holdsObstacles`: burpees) a bar or a
-  dumbbell takes the apparatus slot and is never a load (`CatalogRules.slotOf`); a usual name fixing another combination keeps it (Single-Arm Barbell Farmer Carry,
+  dumbbell takes the apparatus slot and is never a load (`CatalogRules.slotOf`), unless the movement lifts its own
+  implement (an implied load: Burpee Deadlift, `Category.holdsObstacles(implied)`, D253); a usual name fixing another combination keeps it (Single-Arm Barbell Farmer Carry,
   Fireman's Carry); 400 otherwise (former V20 removed the catalog values that broke these rules). The implied equipment is never written on a line (canonical
   form, `normalize`; former V18), unless another load is written.
 * **Prescription sheet** (former V17): `movements.quantities` (what a line may prescribe, usual one first: `REPS`,
@@ -254,7 +255,7 @@ only on rings, parallettes or parallel bars; required there by `SUPPORT_ON_RINGS
   Fran is a `FOR_TIME` / `SCHEME` WOD (`repScheme` 21-15-9) of the `GIRLS` category.
 * **WOD structure** (former V14, written by the Sirius quick editor): `rounds` (a "rounds for time": Helen
   = `FOR_TIME` + 3), `restSeconds` (between rounds, or the rest of an interval), `workSeconds`
-  (intervals, Tabata 20 s), `ladderStart` / `ladderStep` (ascending ladder 3-6-9..., Death by 1 + 1),
+  (intervals, Tabata 20 s), `ladderStart` / `ladderStep` (ascending ladder 3-6-9..., Death by 1 + 1, its `rounds` = rounds in each window, D253),
   carried load `carriedLoad` / `carriedLoadFemale` / `carriedLoadUnit` (Murph vest; V13 of lot E renamed
   `vest_weight*`), and per WOD movement `segment` = `BUY_IN`, `MAIN` (default) or `BUY_OUT`. A descending
   ladder and strength sets stay in `repScheme`.
@@ -429,6 +430,8 @@ missing or older-rules weeks it needs (`WeeklyBalanceService`, advisory lock per
   variant (held in one hand, Suitcase Deadlift), normalization no longer removes it; `RULES_VERSION` 5: Tabata and
   EMOM › Intervals read their rounds in `emomRounds`, an interval lasts its work + rest; distances per round
   (`distanceScheme`) count round by round, and an EMOM in rotation counts each station on 1/N of the intervals;
+  `RULES_VERSION` 7 (D253): a Death by counts the `rounds` of each window (Open 14.2: two) and a score in reps reaches
+  the windows its reps cover (`MetconVolume.deathByWindows`);
 * strength (For Load, scored by load, or any score with sets, D122): completed sets, warm-ups under half the best set
   left out, a set of 1 to 5 reps worth half; one movement or one complex reads the athlete's sets, several lines
   the prescription.

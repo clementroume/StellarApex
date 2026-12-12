@@ -201,10 +201,29 @@ final class MetconVolume {
       }
       return sets;
     }
+    double scale = deathByShare(wod, scoreReps, rounds, lines);
     for (Line l : lines) {
-      sets.put(l.line(), l.sets(prescribed(wod, l, rounds) * rotationShare(wod, l, lines)));
+      double share = l.prescription().kind() == Kind.OPEN_LADDER ? scale : 1;
+      sets.put(l.line(), l.sets(prescribed(wod, l, rounds) * rotationShare(wod, l, lines) * share));
     }
     return sets;
+  }
+
+  /**
+   * Share of the ladder a Death by scored in reps really did: the windows reached include the one
+   * only started, so the ladder lines count the score's reps, never more (D253).
+   */
+  private static double deathByShare(
+      Wod wod, @Nullable Integer scoreReps, int rounds, List<Line> lines) {
+    if (wod.getStructure() != WodStructure.DEATH_BY || scoreReps == null) {
+      return 1;
+    }
+    double ladder =
+        lines.stream()
+            .filter(l -> l.prescription().kind() == Kind.OPEN_LADDER)
+            .mapToDouble(l -> prescribed(wod, l, rounds))
+            .sum();
+    return ladder > scoreReps ? scoreReps / ladder : 1;
   }
 
   /**

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import apex.stellar.aldebaran.exception.InvalidWodException;
 import apex.stellar.aldebaran.model.entities.Wod;
+import apex.stellar.aldebaran.model.entities.Wod.WodStructure;
 import apex.stellar.aldebaran.model.entities.Wod.ScoreType;
 import apex.stellar.aldebaran.model.entities.WodBlock;
 import apex.stellar.aldebaran.model.entities.WodMovement;
@@ -290,6 +291,10 @@ class WodModelRulesTest {
     chipper.setRounds(4);
     chipper.getRules().setTimeGainEveryRounds(2);
     assertThatCode(() -> WodModelRules.normalizeAndCheck(chipper)).doesNotThrowAnyException();
+    // A Death by's rounds are those of each window (D253): no option acting on rounds
+    chipper.setStructure(WodStructure.DEATH_BY);
+    chipper.setRounds(2);
+    assertRefused(chipper, "error.wod.option.rounds");
   }
 
   @Test

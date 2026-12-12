@@ -520,6 +520,14 @@ class BalanceCalculatorTest {
     deathBy.setRounds(2);
     assertThat(MetconVolume.deathByWindows(deathBy, 100)).isEqualTo(3);
     assertThat(MetconVolume.deathByWindows(deathBy, 40)).isEqualTo(1);
+    // The window only started counts the reps done, never its whole rung: 100 reps, not 144
+    Score hundred = new Score();
+    hundred.setReps(100);
+    Score full = new Score();
+    full.setReps(144);
+    double done = MetconVolume.sets(deathBy, hundred, null).values().stream().mapToDouble(Double::doubleValue).sum();
+    double whole = MetconVolume.sets(deathBy, full, null).values().stream().mapToDouble(Double::doubleValue).sum();
+    assertThat(done).isCloseTo(whole * 100 / 144, within(1e-6));
   }
 
   @Test
