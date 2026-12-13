@@ -1,11 +1,11 @@
 package apex.stellar.antares.controller;
 
-import apex.stellar.antares.config.InternalSecretFilter;
 import apex.stellar.antares.dto.GymMemberCheckResponse;
 import apex.stellar.antares.dto.GymTypeResponse;
 import apex.stellar.antares.dto.UserDivisionResponse;
 import apex.stellar.antares.service.AthleteProfileService;
 import apex.stellar.antares.service.GymService;
+import apex.stellar.sol.internal.InternalSecretFilter;
 import io.swagger.v3.oas.annotations.Hidden;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

@@ -1,5 +1,6 @@
 package apex.stellar.aldebaran.exception;
 
+import apex.stellar.sol.problem.BaseExceptionHandler;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -9,52 +10,37 @@ import jakarta.validation.ConstraintViolationException;
 import java.net.URI;
 import java.util.List;
 import java.util.Locale;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
 import org.springframework.context.MessageSource;
-import org.springframework.context.NoSuchMessageException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
-import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /**
  * Centralized exception handler for Aldebaran Training API.
  *
  * <p>Converts application exceptions into standard RFC 7807 Problem Details. Titles are
- * standardized (English) while details are internationalized via {@link MessageSource}.
+ * standardized (English) while details are internationalized via {@link MessageSource}. Not Found,
+ * Conflict, Access Denied and unexpected errors come from {@link BaseExceptionHandler} (shared by
+ * the backends); this class adds Aldebaran's exceptions and its validation format.
  */
 @RestControllerAdvice
-@RequiredArgsConstructor
-@Slf4j
-public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
-
-  private final MessageSource messageSource;
+public class GlobalExceptionHandler extends BaseExceptionHandler {
 
   /**
-   * Handles {@link ResourceNotFoundException} when a requested resource cannot be found. Returns a
-   * 404 Not Found status.
+   * Creates the handler.
+   *
+   * @param messageSource The localized messages.
    */
-  @ApiResponse(
-      responseCode = "404",
-      description = "Resource or Entity Not Found",
-      content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-  @ExceptionHandler(ResourceNotFoundException.class)
-  public ResponseEntity<@NonNull ProblemDetail> handleNotFound(
-      ResourceNotFoundException ex, HttpServletRequest request, Locale locale) {
-
-    log.debug("Resource not found: {}", ex.getMessage());
-    String message = getLocalizedMessage(ex.getMessageKey(), ex.getArgs(), locale);
-    return createProblemResponse(HttpStatus.NOT_FOUND, "Resource Not Found", message, request);
+  public GlobalExceptionHandler(MessageSource messageSource) {
+    super(messageSource);
   }
 
   /**
@@ -72,23 +58,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     log.debug("Entity not found: {}", ex.getMessage());
     return createProblemResponse(
         HttpStatus.NOT_FOUND, "Entity Not Found", ex.getMessage(), request);
-  }
-
-  /**
-   * Handles {@link DataConflictException} when a request conflicts with the current state of the
-   * server. Returns a 409-Conflict status.
-   */
-  @ApiResponse(
-      responseCode = "409",
-      description = "Data Conflict (e.g., unique constraint violation)",
-      content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-  @ExceptionHandler(DataConflictException.class)
-  public ResponseEntity<@NonNull ProblemDetail> handleConflict(
-      DataConflictException ex, HttpServletRequest request, Locale locale) {
-
-    log.warn("Data conflict on request [{}]: {}", request.getRequestURI(), ex.getMessage());
-    String message = getLocalizedMessage(ex.getMessageKey(), ex.getArgs(), locale);
-    return createProblemResponse(HttpStatus.CONFLICT, "Data Conflict", message, request);
   }
 
   /**
@@ -260,70 +229,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     problemDetail.setProperty("errors", errors);
 
     return createResponseEntity(problemDetail, headers, status, request);
-  }
-
-  /**
-   * Handles {@link AccessDeniedException} when a user lacks the necessary permissions. Returns a
-   * 403 Forbidden status.
-   */
-  @ApiResponse(
-      responseCode = "403",
-      description = "Access Denied",
-      content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-  @ExceptionHandler(AccessDeniedException.class)
-  public ResponseEntity<@NonNull ProblemDetail> handleAccessDenied(
-      AccessDeniedException ex, HttpServletRequest request, Locale locale) {
-    log.warn("Access denied for {}: {}", request.getRequestURI(), ex.getMessage());
-
-    String defaultMessage = getLocalizedMessage("error.access.denied", null, locale);
-    String message = defaultMessage;
-
-    if (ex.getMessage() != null && ex.getMessage().startsWith("error.")) {
-      message = messageSource.getMessage(ex.getMessage(), null, defaultMessage, locale);
-    }
-
-    return createProblemResponse(HttpStatus.FORBIDDEN, "Access Denied", message, request);
-  }
-
-  /**
-   * Catch-all handler for any unexpected runtime exceptions. Logs the full stack trace and returns
-   * a generic 500 Internal Server Error.
-   */
-  @ApiResponse(
-      responseCode = "500",
-      description = "Unexpected Internal Server Error",
-      content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
-  @ExceptionHandler(Exception.class)
-  public ResponseEntity<@NonNull ProblemDetail> handleGeneric(
-      Exception ex, HttpServletRequest request, Locale locale) {
-
-    log.error("Unhandled exception caught for request {}", request.getRequestURI(), ex);
-    String message = getLocalizedMessage("error.internal.server", null, locale);
-
-    return createProblemResponse(
-        HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error", message, request);
-  }
-
-  // --- Helpers ---
-
-  private ResponseEntity<@NonNull ProblemDetail> createProblemResponse(
-      HttpStatus status, String title, String detail, HttpServletRequest request) {
-
-    ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
-    problemDetail.setTitle(title);
-    problemDetail.setInstance(URI.create(request.getRequestURI()));
-
-    return ResponseEntity.status(status).body(problemDetail);
-  }
-
-  /** Safely retrieves a localized message. Returns the key itself if not found. */
-  private String getLocalizedMessage(String key, Object[] args, Locale locale) {
-    try {
-      return messageSource.getMessage(key, args, locale);
-    } catch (NoSuchMessageException e) {
-      log.warn("No message found for key '{}'", key, e);
-      return key;
-    }
   }
 
   /** Structured representation of a validation error for a specific field. */

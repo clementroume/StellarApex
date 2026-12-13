@@ -1,19 +1,19 @@
 package apex.stellar.antares.service;
 
-import static apex.stellar.antares.service.GatewayIdentityService.*;
+import static apex.stellar.sol.identity.IdentityHeaders.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import apex.stellar.antares.model.Division;
 import apex.stellar.antares.model.Gym;
 import apex.stellar.antares.model.Gym.GymStatus;
-import apex.stellar.antares.model.GymRole;
 import apex.stellar.antares.model.Membership;
 import apex.stellar.antares.model.Membership.MembershipStatus;
-import apex.stellar.antares.model.Permission;
 import apex.stellar.antares.model.PlatformRole;
 import apex.stellar.antares.model.User;
 import apex.stellar.antares.repository.jpa.UserRepository;
+import apex.stellar.sol.identity.GymRole;
+import apex.stellar.sol.identity.Permission;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -73,7 +73,7 @@ class GatewayIdentityServiceTest {
   void verify_Division_ShouldBeSent() {
     user.setDivision(Division.WOMEN);
 
-    assertEquals("WOMEN", verify().getFirst(HEADER_AUTH_USER_DIVISION));
+    assertEquals("WOMEN", verify().getFirst(USER_DIVISION));
   }
 
   @Test
@@ -81,13 +81,13 @@ class GatewayIdentityServiceTest {
   void verify_NoMembership_ShouldSendUserHeadersOnly() {
     HttpHeaders headers = verify();
 
-    assertEquals("1", headers.getFirst(HEADER_AUTH_USER_ID));
-    assertEquals("USER", headers.getFirst(HEADER_AUTH_USER_ROLE));
-    assertEquals("fr", headers.getFirst(HEADER_AUTH_USER_LOCALE));
-    assertEquals(SECRET, headers.getFirst(HEADER_INTERNAL_SECRET));
-    assertEquals("", headers.getFirst(HEADER_AUTH_MEMBERSHIPS));
-    assertEquals("", headers.getFirst(HEADER_AUTH_USER_DIVISION));
-    assertFalse(headers.containsHeader(HEADER_AUTH_ACTOR_ID));
+    assertEquals("1", headers.getFirst(USER_ID));
+    assertEquals("USER", headers.getFirst(USER_ROLE));
+    assertEquals("fr", headers.getFirst(USER_LOCALE));
+    assertEquals(SECRET, headers.getFirst(INTERNAL_SECRET));
+    assertEquals("", headers.getFirst(MEMBERSHIPS));
+    assertEquals("", headers.getFirst(USER_DIVISION));
+    assertFalse(headers.containsHeader(ACTOR_ID));
   }
 
   @Test
@@ -120,8 +120,8 @@ class GatewayIdentityServiceTest {
         "10:COACH:WOD_WRITE+SCORE_VERIFY,"
             + "20:OWNER:WOD_WRITE+SCORE_VERIFY+MANAGE_MEMBERSHIPS+MANAGE_SETTINGS,"
             + "30:ATHLETE:",
-        headers.getFirst(HEADER_AUTH_MEMBERSHIPS));
-    assertEquals("USER", headers.getFirst(HEADER_AUTH_USER_ROLE));
+        headers.getFirst(MEMBERSHIPS));
+    assertEquals("USER", headers.getFirst(USER_ROLE));
   }
 
   @Test
@@ -132,8 +132,8 @@ class GatewayIdentityServiceTest {
 
     HttpHeaders headers = verify();
 
-    assertEquals("ADMIN", headers.getFirst(HEADER_AUTH_USER_ROLE));
-    assertEquals("10:ATHLETE:", headers.getFirst(HEADER_AUTH_MEMBERSHIPS));
+    assertEquals("ADMIN", headers.getFirst(USER_ROLE));
+    assertEquals("10:ATHLETE:", headers.getFirst(MEMBERSHIPS));
   }
 
   @Test
@@ -144,7 +144,7 @@ class GatewayIdentityServiceTest {
         User.builder().id(1L).platformRole(PlatformRole.ADMIN).demo(true).locale("fr").build();
     when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-    assertEquals("USER", verify().getFirst(HEADER_AUTH_USER_ROLE));
+    assertEquals("USER", verify().getFirst(USER_ROLE));
   }
 
   // --- Support session ---
@@ -158,9 +158,9 @@ class GatewayIdentityServiceTest {
 
     HttpHeaders headers = response.getHeaders();
     assertEquals(HttpStatus.OK, response.getStatusCode());
-    assertEquals("1", headers.getFirst(HEADER_AUTH_USER_ID));
-    assertEquals("USER", headers.getFirst(HEADER_AUTH_USER_ROLE));
-    assertEquals("10:ATHLETE:", headers.getFirst(HEADER_AUTH_MEMBERSHIPS));
-    assertEquals("99", headers.getFirst(HEADER_AUTH_ACTOR_ID));
+    assertEquals("1", headers.getFirst(USER_ID));
+    assertEquals("USER", headers.getFirst(USER_ROLE));
+    assertEquals("10:ATHLETE:", headers.getFirst(MEMBERSHIPS));
+    assertEquals("99", headers.getFirst(ACTOR_ID));
   }
 }

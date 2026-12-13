@@ -1,0 +1,15 @@
+# Build context of the Java backends is the repository root (D274): send Docker only what the
+# Dockerfiles copy. Sirius builds from its own folder with its own .dockerignore.
+*
+!mvnw
+!.mvn/
+!pom.xml
+!sol-commons/pom.xml
+!sol-commons/src/
+!antares-auth/pom.xml
+!antares-auth/src/
+!aldebaran-training/pom.xml
+!aldebaran-training/src/
+!bellatrix-swagger/pom.xml
+!bellatrix-swagger/src/
+**/.DS_Store

@@ -2,6 +2,7 @@ package apex.stellar.antares.config;
 
 import static org.springframework.security.config.Customizer.withDefaults;
 
+import apex.stellar.sol.internal.InternalSecretFilter;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;

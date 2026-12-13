@@ -9,7 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import apex.stellar.aldebaran.config.SecurityConfig.ForwardedAuthFilter;
 import apex.stellar.aldebaran.model.enums.Division;
 import apex.stellar.aldebaran.security.AldebaranUserPrincipal;
-import apex.stellar.aldebaran.security.GymAccess;
+import apex.stellar.sol.identity.GymAccess;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;

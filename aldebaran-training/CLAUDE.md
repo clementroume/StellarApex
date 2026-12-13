@@ -16,13 +16,15 @@ sessions through `SessionService` / `WodService`, data exported from `docs-priva
 sessions through `ScoreService`). The demo seeders act as the demo account they write for (`DemoActor`, in-memory
 security context on the seeding thread, demo profile only; decision of 2026-11-19): never call a service as another user
 anywhere else.
-`./mvnw verify` runs unit tests and `*IT` (Testcontainers PostgreSQL + Redis, Docker required).
+`./mvnw -pl aldebaran-training -am verify` (from the root) runs unit tests and `*IT` (Testcontainers PostgreSQL + Redis,
+Docker required).
 
 ## Identity and security
 
-- No login here: `config/SecurityConfig` trusts the `X-Auth-*` headers set by Antares through Traefik
-  (checked with `X-Internal-Secret`, constant time, empty secret rejects all) and builds `security/AldebaranUserPrincipal`
-  (`platformRole`, `memberships: Map<gymId, GymAccess(role, permissions)>`, `actorId`).
+- No login here: `config/SecurityConfig` trusts the `X-Auth-*` headers set by Antares through Traefik,
+  read by `sol-commons` `ForwardedAuthFilter` (checked with `X-Internal-Secret`, constant time, empty secret rejects all;
+  `SecurityConfig.ForwardedAuthFilter` adds the division and birth year) and builds `security/AldebaranUserPrincipal`
+  (extends `StellarPrincipal`: `platformRole`, `memberships: Map<gymId, GymAccess(role, permissions)>`, `actorId`).
   Header contract: see root `CLAUDE.md`.
 - `security/SecurityService`: `isAdmin`, `hasGymPermission(principal, gymId, perm)`,
   `getCurrentUserMemberGymIds()` (returns `{-1}` when empty so JPQL `IN` stays valid; used in SpEL
@@ -35,7 +37,7 @@ anywhere else.
   through their session).
 - Sessions: `security/SessionSecurity` (frame = gym members; content = staff of any role, or per
   `VisibilityPolicy` / participation; `canReadWodContent` gates session WODs in `WodSecurity.canRead`
-  and `ScoreSecurity.canCreate`). Time-based rules use the `Clock` bean (`config/ClockConfig`, UTC)
+  and `ScoreSecurity.canCreate`). Time-based rules use the `Clock` bean (UTC, from `sol-commons` `SolClockAutoConfiguration`)
   and the gym's zone (`SessionSettingsService.zoneOf`). Session WODs are created / updated / deleted
   only through `WodService.*SessionWod` from `SessionService`. Lock per block
   (`SessionService.BlockLocks`, from `scores.session_block_id` set by `ScoreService.attachToSession`, `WodLockedException` → 409): scored block frozen, checked block
@@ -156,8 +158,8 @@ anywhere else.
   `WodRepository.countByMovementEquipment/Technique`; 409 `error.movement.variant.in.use`) and
   `MuscleService.applyParent` (one-level functional groups, same region; 409).
 - Errors: throw domain exceptions with a message key (`ResourceNotFoundException("error.wod.not.found", id)`,
-  `WodLockedException` → 409); `exception/GlobalExceptionHandler` turns them into localized
-  `ProblemDetail`. Add new keys to `messages.properties` and `messages_fr.properties`.
+  `WodLockedException` → 409); `exception/GlobalExceptionHandler` (extends `sol-commons` `BaseExceptionHandler`,
+  which owns `ResourceNotFoundException` / `DataConflictException`, 403 and 500) turns them into localized `ProblemDetail`. Add new keys to `messages.properties` and `messages_fr.properties`.
 - Tests: `*Test` = unit (JUnit 5 + Mockito, principals from `security/TestPrincipals`); `*IT` extends
   `config/BaseIntegrationTest` (full context, random port, Testcontainers; one JVM and one context
   shared by all ITs, tables truncated before each test: create your own data, never depend on order,

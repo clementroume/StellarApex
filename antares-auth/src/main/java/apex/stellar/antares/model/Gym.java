@@ -1,5 +1,6 @@
 package apex.stellar.antares.model;
 
+import apex.stellar.sol.identity.GymRole;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;

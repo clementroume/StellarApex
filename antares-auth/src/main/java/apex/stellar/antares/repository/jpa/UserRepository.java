@@ -1,10 +1,10 @@
 package apex.stellar.antares.repository.jpa;
 
 import apex.stellar.antares.config.ApplicationConfig; // This import will be updated later
-import apex.stellar.antares.model.GymRole;
 import apex.stellar.antares.model.Membership.MembershipStatus;
 import apex.stellar.antares.model.PlatformRole;
 import apex.stellar.antares.model.User;
+import apex.stellar.sol.identity.GymRole;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

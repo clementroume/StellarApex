@@ -6,13 +6,13 @@ import static org.mockito.Mockito.*;
 
 import apex.stellar.antares.config.SupportSessionAuthentication;
 import apex.stellar.antares.dto.SupportSessionRequest;
-import apex.stellar.antares.exception.DataConflictException;
 import apex.stellar.antares.mapper.UserMapper;
 import apex.stellar.antares.model.PlatformRole;
 import apex.stellar.antares.model.SupportSession;
 import apex.stellar.antares.model.User;
 import apex.stellar.antares.repository.jpa.SupportSessionRepository;
 import apex.stellar.antares.repository.jpa.UserRepository;
+import apex.stellar.sol.problem.DataConflictException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;

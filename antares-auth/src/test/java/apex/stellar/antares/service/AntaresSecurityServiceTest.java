@@ -3,8 +3,10 @@ package apex.stellar.antares.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import apex.stellar.antares.model.*; 
+import apex.stellar.antares.model.*;
 import apex.stellar.antares.repository.jpa.MembershipRepository;
+import apex.stellar.sol.identity.GymRole;
+import apex.stellar.sol.identity.Permission;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;

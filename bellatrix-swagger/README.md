@@ -74,8 +74,8 @@ springdoc.swagger-ui.urls[1].url=/aldebaran-docs
 ## Build
 
 ```bash
-./mvnw verify   # builds and runs the startup and proxy tests (*IT, Failsafe)
-# From the project root
+# From the project root (root Maven reactor)
+./mvnw -pl bellatrix-swagger -am verify   # builds and runs the startup and proxy tests (*IT, Failsafe)
 docker compose build bellatrix-swagger
 ```
 

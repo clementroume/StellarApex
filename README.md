@@ -184,8 +184,14 @@ Direct access to databases for development:
 | Service   | Tests (unit + integration)        | Build / Run                              |
 |-----------|-----------------------------------|------------------------------------------|
 | Sirius    | `cd sirius-app && npm test`       | `npm run build`, `npm start` (port 4200) |
-| Antares   | `cd antares-auth && ./mvnw verify` | `docker compose build antares-auth`     |
-| Aldebaran | `cd aldebaran-training && ./mvnw verify` | `docker compose build aldebaran-training` |
+| Antares   | `./mvnw -pl antares-auth -am verify` | `docker compose build antares-auth`     |
+| Aldebaran | `./mvnw -pl aldebaran-training -am verify` | `docker compose build aldebaran-training` |
+| Bellatrix | `./mvnw -pl bellatrix-swagger -am verify` | `docker compose build bellatrix-swagger` |
+
+The Java backends are modules of one Maven reactor: the root `pom.xml` (parent: Spring Boot, Java and
+library versions) and a single `mvnw`, run from the project root. `sol-commons` is the library they share
+(identity headers sent by Antares through Traefik, internal secret, ProblemDetail base, clock); `-am`
+builds it with the service. Each service keeps its own image, built from the root context.
 
 Backend integration tests (`*IT`) start PostgreSQL and Redis with Testcontainers, so Docker must be
 running. All `*IT` classes of a backend share one JVM, one PostgreSQL + Redis pair and one Spring

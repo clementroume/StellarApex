@@ -20,4 +20,4 @@ paths:
 - Existing rows: add a default or a backfill so the migration works on a populated database.
 - Keep the entity, the DTOs (and Sirius models in `sirius-app/src/app/api/**/models`) and the README
   in sync with the schema change.
-- Verify with `./mvnw verify` in the service (ITs apply every migration on a fresh PostgreSQL).
+- Verify with `./mvnw -pl <service> -am verify` from the root (ITs apply every migration on a fresh PostgreSQL).

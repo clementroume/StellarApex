@@ -7,14 +7,14 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 
 import apex.stellar.antares.model.Gym;
-import apex.stellar.antares.model.GymRole;
 import apex.stellar.antares.model.Membership;
-import apex.stellar.antares.model.Permission;
 import apex.stellar.antares.model.PlatformRole;
 import apex.stellar.antares.model.User;
 import apex.stellar.antares.repository.jpa.GymRepository;
 import apex.stellar.antares.repository.jpa.MembershipRepository;
 import apex.stellar.antares.repository.jpa.UserRepository;
+import apex.stellar.sol.identity.GymRole;
+import apex.stellar.sol.identity.Permission;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;

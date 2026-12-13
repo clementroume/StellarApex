@@ -93,8 +93,8 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
    */
   @Query(
       "SELECT m FROM Membership m WHERE m.gym.id = :gymId"
-          + " AND m.gymRole IN (apex.stellar.antares.model.GymRole.OWNER,"
-          + " apex.stellar.antares.model.GymRole.PROGRAMMER)")
+          + " AND m.gymRole IN (apex.stellar.sol.identity.GymRole.OWNER,"
+          + " apex.stellar.sol.identity.GymRole.PROGRAMMER)")
   List<Membership> findHoldersByGymId(Long gymId);
 
   /**
@@ -106,8 +106,8 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
   @EntityGraph(attributePaths = {"user"})
   @Query(
       "SELECT m FROM Membership m WHERE m.gym.id IN :gymIds"
-          + " AND m.gymRole IN (apex.stellar.antares.model.GymRole.OWNER,"
-          + " apex.stellar.antares.model.GymRole.PROGRAMMER)")
+          + " AND m.gymRole IN (apex.stellar.sol.identity.GymRole.OWNER,"
+          + " apex.stellar.sol.identity.GymRole.PROGRAMMER)")
   List<Membership> findHoldersByGymIdIn(Collection<Long> gymIds);
 
   /**
@@ -131,8 +131,8 @@ public interface MembershipRepository extends JpaRepository<Membership, Long> {
    */
   @Query(
       "SELECT count(m) > 0 FROM Membership m WHERE m.user.id = :userId"
-          + " AND m.gymRole IN (apex.stellar.antares.model.GymRole.OWNER,"
-          + " apex.stellar.antares.model.GymRole.PROGRAMMER)"
+          + " AND m.gymRole IN (apex.stellar.sol.identity.GymRole.OWNER,"
+          + " apex.stellar.sol.identity.GymRole.PROGRAMMER)"
           + " AND m.gym.status = apex.stellar.antares.model.Gym.GymStatus.PENDING_APPROVAL")
   boolean existsPendingGymRequest(Long userId);
 }

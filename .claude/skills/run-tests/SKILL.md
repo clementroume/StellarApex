@@ -12,16 +12,20 @@ Backend ITs need Docker (Testcontainers): check `docker info` first and say so i
 
 ## While working: targeted tests
 
-- Antares / Aldebaran unit tests: `cd <service> && ./mvnw -B test -Dtest=ClassName` (or `ClassName#method`).
-- Backend ITs only: `cd <service> && ./mvnw -B verify -Dtest=NoSuch -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=ClassName`.
+Backends are modules of the root Maven reactor: run `./mvnw` from the project root, never from a service folder.
+`-am` also builds `sol-commons`, hence `-Dsurefire.failIfNoSpecifiedTests=false` on targeted runs.
+
+- Antares / Aldebaran / sol-commons unit tests: `./mvnw -B -pl <module> -am test -Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false` (or `ClassName#method`).
+- Backend ITs only: `./mvnw -B -pl <module> -am verify -Dtest=NoSuch -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=ClassName -Dfailsafe.failIfNoSpecifiedTests=false`.
 - Sirius: `cd sirius-app && npm test -- --include='src/app/path/to/file.spec.ts'`.
 
 ## Before proposing a commit: the full suite of each touched service
 
-Find the touched services with `git status --short` (folders `antares-auth`, `aldebaran-training`,
-`bellatrix-swagger`, `sirius-app`), then run:
+Find the touched services with `git status --short` (folders `sol-commons`, `antares-auth`, `aldebaran-training`,
+`bellatrix-swagger`, `sirius-app`, root `pom.xml`), then run:
 
-- Backends: `cd <service> && ./mvnw -B verify` (about 30 s to 1 min each).
+- Backends: `./mvnw -B -pl <service> -am verify` from the root (about 30 s to 1 min each). A change to `sol-commons`
+  or the root `pom.xml` touches every backend: `./mvnw -B verify`.
 - Sirius: `cd sirius-app && npm test && npm run build`.
 
 ITs share one JVM, one database and one Spring context: a test that passes alone and fails in the

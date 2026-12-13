@@ -24,15 +24,16 @@ containerized microservice behind Traefik.
 
 ## How to Build
 
-This project uses the Maven Wrapper (`mvnw`), which will download the correct Maven version
-automatically.
+The Java backends share one Maven reactor: run the Maven Wrapper (`mvnw`) from the project root, it
+downloads the right Maven version. `-pl <module> -am` builds this service with the modules it depends on
+(`sol-commons`, the shared library).
 
 ### Build the JAR
 
 To build the executable JAR and run all tests:
 
 ```bash
-./mvnw verify
+./mvnw -pl aldebaran-training -am verify
 ```
 
 This command runs all unit tests (`*Test.java`) and integration tests (`*IT.java`). Integration tests
@@ -42,7 +43,7 @@ truncated before each test.
 To build the JAR without running tests:
 
 ```bash
-./mvnw clean package -DskipTests
+./mvnw -pl aldebaran-training -am clean package -DskipTests
 ```
 
 ### Docker

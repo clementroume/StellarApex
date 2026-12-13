@@ -30,6 +30,7 @@ jobs:
       training: ${{ steps.filter.outputs.training }}
       swagger: ${{ steps.filter.outputs.swagger }}
       shared: ${{ steps.filter.outputs.shared }}
+      backend: ${{ steps.filter.outputs.backend }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -44,6 +45,12 @@ jobs:
               - 'aldebaran-training/**'
             swagger:
               - 'bellatrix-swagger/**'
+            # Root Maven reactor and shared library (D274): every backend builds from them
+            backend:
+              - 'pom.xml'
+              - 'mvnw'
+              - '.mvn/**'
+              - 'sol-commons/**'
             shared:
               - '.github/workflows/ci.yml'
               - 'docker-compose.yml'
@@ -83,7 +90,7 @@ jobs:
   # --- JOB 3: Build Auth Backend (Antares) ---
   build-backend-auth:
     needs: filter
-    if: needs.filter.outputs.auth == 'true' || needs.filter.outputs.shared == 'true'
+    if: needs.filter.outputs.auth == 'true' || needs.filter.outputs.backend == 'true' || needs.filter.outputs.shared == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -100,18 +107,17 @@ jobs:
           cache: 'maven'
 
       - name: Build & test auth backend
-        working-directory: ./antares-auth
         env:
           SPRING_APPLICATION_JSON: '{"application.security.jwt.cookie.secure": false}'
           JWT_SECRET: ${{ env.JWT_SECRET }}
         run: |
           chmod +x ./mvnw
-          ./mvnw -B verify
+          ./mvnw -B -pl antares-auth -am verify
 
   # --- JOB 4: Build Training Backend (Aldebaran) ---
   build-backend-training:
     needs: filter
-    if: needs.filter.outputs.training == 'true' || needs.filter.outputs.shared == 'true'
+    if: needs.filter.outputs.training == 'true' || needs.filter.outputs.backend == 'true' || needs.filter.outputs.shared == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -128,15 +134,14 @@ jobs:
           cache: 'maven'
 
       - name: Build & test training backend
-        working-directory: ./aldebaran-training
         run: |
           chmod +x ./mvnw
-          ./mvnw -B verify
+          ./mvnw -B -pl aldebaran-training -am verify
 
   # --- JOB 5: Build Swagger Gateway (Bellatrix) ---
   build-backend-swagger:
     needs: filter
-    if: needs.filter.outputs.swagger == 'true' || needs.filter.outputs.shared == 'true'
+    if: needs.filter.outputs.swagger == 'true' || needs.filter.outputs.backend == 'true' || needs.filter.outputs.shared == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -153,10 +158,9 @@ jobs:
           cache: 'maven'
 
       - name: Build & test swagger gateway
-        working-directory: ./bellatrix-swagger
         run: |
           chmod +x ./mvnw
-          ./mvnw -B verify
+          ./mvnw -B -pl bellatrix-swagger -am verify
 
   # --- JOB 6: single required check ---
   # Branch protection requires only this job: it fails when a build job failed or was cancelled,
