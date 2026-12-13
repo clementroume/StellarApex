@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!--
+      Root reactor (D274): aggregator and parent of the Java backends. One build gives every service
+      the same Spring Boot, Java and library versions, and checks the shared sol-commons contracts
+      against all of them. Each service still builds, ships and runs on its own:
+      ./mvnw -pl <service> -am verify
+    -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>4.2.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>apex.stellar</groupId>
+    <artifactId>stellar-apex</artifactId>
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+    <name>stellar-apex</name>
+    <description>StellarApex backends (reactor and parent)</description>
+
+    <modules>
+        <module>sol-commons</module>
+        <module>antares-auth</module>
+        <module>aldebaran-training</module>
+        <module>bellatrix-swagger</module>
+    </modules>
+
+    <properties>
+        <java.version>25</java.version>
+        <org.mapstruct.version>1.6.3</org.mapstruct.version>
+        <springdoc.version>3.2.1</springdoc.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>apex.stellar</groupId>
+                <artifactId>sol-commons</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+</project>

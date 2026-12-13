@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import apex.stellar.antares.model.Gym.GymStatus;
 import apex.stellar.antares.model.Membership.MembershipStatus;
+import apex.stellar.sol.identity.GymRole;
+import apex.stellar.sol.identity.Permission;
 import java.util.EnumSet;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;

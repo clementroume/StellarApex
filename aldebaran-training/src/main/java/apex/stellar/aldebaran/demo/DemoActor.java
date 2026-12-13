@@ -2,7 +2,7 @@ package apex.stellar.aldebaran.demo;
 
 import apex.stellar.aldebaran.model.enums.Division;
 import apex.stellar.aldebaran.security.AldebaranUserPrincipal;
-import apex.stellar.aldebaran.security.GymAccess;
+import apex.stellar.sol.identity.GymAccess;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

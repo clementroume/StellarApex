@@ -11,12 +11,10 @@ updates:
       minor-and-patch:
         update-types: [ "minor", "patch" ]
 
-  # The three Maven backends in one entry: Spring Boot, springdoc... give a single pull request.
+  # The Maven backends are one reactor (root pom.xml, D274): Spring Boot, springdoc... give a single
+  # pull request for every module.
   - package-ecosystem: "maven"
-    directories:
-      - "/antares-auth"
-      - "/aldebaran-training"
-      - "/bellatrix-swagger"
+    directory: "/"
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5

@@ -74,8 +74,9 @@ services:
   # --- 3. ANTARES - AUTH & USERS SPRINGBOOT API ---
   antares-auth:
     build:
-      context: ./antares-auth
-      dockerfile: Dockerfile
+      # Root context: the backends build through the root Maven reactor (D274)
+      context: .
+      dockerfile: antares-auth/Dockerfile
     image: antares-auth:latest
     container_name: antares-auth
     env_file: ./.env
@@ -97,8 +98,9 @@ services:
   # --- 4. ALDEBARAN - WORKOUTS & PERFORMANCE SPRINGBOOT API ---
   aldebaran-training:
     build:
-      context: ./aldebaran-training
-      dockerfile: Dockerfile
+      # Root context: the backends build through the root Maven reactor (D274)
+      context: .
+      dockerfile: aldebaran-training/Dockerfile
     image: aldebaran-training:latest
     container_name: aldebaran-training
     env_file: ./.env
@@ -119,8 +121,9 @@ services:
   # --- 5. BELLATRIX - SWAGGER API DOCS SERVER ---
   bellatrix-swagger:
     build:
-      context: ./bellatrix-swagger
-      dockerfile: Dockerfile
+      # Root context: the backends build through the root Maven reactor (D274)
+      context: .
+      dockerfile: bellatrix-swagger/Dockerfile
     image: bellatrix-swagger:latest
     container_name: bellatrix-swagger
     env_file: ./.env

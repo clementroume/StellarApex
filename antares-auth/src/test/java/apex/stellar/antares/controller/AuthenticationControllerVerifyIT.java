@@ -203,7 +203,7 @@ class AuthenticationControllerVerifyIT extends BaseIntegrationTest {
         Membership.builder()
             .user(userRepository.findByEmail("athlete_p@test.com").orElseThrow())
             .gym(pendingGym)
-            .gymRole(apex.stellar.antares.model.GymRole.ATHLETE)
+            .gymRole(apex.stellar.sol.identity.GymRole.ATHLETE)
             .status(MembershipStatus.ACTIVE)
             .build());
 
@@ -264,7 +264,7 @@ class AuthenticationControllerVerifyIT extends BaseIntegrationTest {
         Membership.builder()
             .user(userRepository.findByEmail("owner_s@test.com").orElseThrow())
             .gym(suspended)
-            .gymRole(apex.stellar.antares.model.GymRole.OWNER)
+            .gymRole(apex.stellar.sol.identity.GymRole.OWNER)
             .status(MembershipStatus.ACTIVE)
             .build());
 

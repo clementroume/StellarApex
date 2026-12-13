@@ -1,8 +1,8 @@
 package apex.stellar.antares.dto;
 
-import apex.stellar.antares.model.GymRole;
 import apex.stellar.antares.model.Membership;
-import apex.stellar.antares.model.Permission;
+import apex.stellar.sol.identity.GymRole;
+import apex.stellar.sol.identity.Permission;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import java.util.Set;

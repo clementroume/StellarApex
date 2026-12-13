@@ -1,11 +1,13 @@
 # StellarApex
 
 Web app for CrossFit athletes and gyms (WODs, movements, muscles, scores, gym memberships).
-Monorepo: one folder per service, each with its own build. Service-specific guidance lives in the
-`CLAUDE.md` of each service folder.
+Monorepo: one folder per service. The Java backends are modules of one root Maven reactor (`pom.xml`,
+one `mvnw` at the root, D274): same versions everywhere, each service still built, shipped and run on its
+own. Sirius has its own npm build. Service-specific guidance lives in the `CLAUDE.md` of each service folder.
 
 | Folder               | Name      | Role                                                          | Stack                                  |
 |----------------------|-----------|---------------------------------------------------------------|----------------------------------------|
+| `sol-commons`        | Sol       | Library shared by the Java backends: identity headers, internal secret, ProblemDetail base, clock | Java 25, Spring (no Lombok) |
 | `antares-auth`       | Antares   | Auth (JWT in HttpOnly cookies), users, gyms, memberships; Traefik forward-auth | Java 25, Spring Boot 4.1, PostgreSQL, Redis |
 | `aldebaran-training` | Aldebaran | Sport domain: muscles, movements, WODs, scores               | Java 25, Spring Boot 4.1, PostgreSQL   |
 | `bellatrix-swagger`  | Bellatrix | Swagger/OpenAPI aggregator                                    | Spring Boot                            |
@@ -24,12 +26,14 @@ cd sirius-app && npm test          # Vitest via ng test (non-watch)
 cd sirius-app && npm run build     # production build (CI runs this)
 cd sirius-app && npm run e2e       # Playwright journeys on :4200 against the local Docker stack (optional, not in CI; see Sirius README)
 cd sirius-app && npm start         # dev server on :4200, proxies /antares and /aldebaran to the local Traefik (Host: stellar.apex)
-cd antares-auth && ./mvnw verify   # unit tests + *IT (Failsafe, Testcontainers: Docker must run)
-cd aldebaran-training && ./mvnw verify
+./mvnw -pl antares-auth -am verify        # from the root: unit tests + *IT (Failsafe, Testcontainers: Docker must run)
+./mvnw -pl aldebaran-training -am verify  # -am also builds (and tests) sol-commons
+./mvnw verify                             # every backend module
 ```
 
-CI (`.github/workflows/ci.yml`) runs `npm test` + production build for Sirius and `./mvnw -B verify`
-per backend, filtered by changed paths. Always run the relevant suite before calling work done.
+CI (`.github/workflows/ci.yml`) runs `npm test` + production build for Sirius and `./mvnw -B -pl <service> -am verify`
+per backend, filtered by changed paths (a change to the root `pom.xml`, the wrapper or `sol-commons` runs every
+backend). Backend images build from the root context (`docker-compose.yml`, root `.dockerignore`). Always run the relevant suite before calling work done.
 
 ## Rights model (most important cross-service contract)
 

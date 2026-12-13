@@ -6,12 +6,12 @@ import static org.mockito.Mockito.*;
 
 import apex.stellar.aldebaran.dto.MuscleRequest;
 import apex.stellar.aldebaran.dto.MuscleResponse;
-import apex.stellar.aldebaran.exception.DataConflictException;
-import apex.stellar.aldebaran.exception.ResourceNotFoundException;
 import apex.stellar.aldebaran.mapper.MuscleMapper;
 import apex.stellar.aldebaran.model.entities.Muscle;
 import apex.stellar.aldebaran.model.entities.Muscle.MuscleRegion;
 import apex.stellar.aldebaran.repository.MuscleRepository;
+import apex.stellar.sol.problem.DataConflictException;
+import apex.stellar.sol.problem.ResourceNotFoundException;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;

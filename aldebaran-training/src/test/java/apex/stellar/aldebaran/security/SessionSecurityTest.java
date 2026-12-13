@@ -12,6 +12,7 @@ import apex.stellar.aldebaran.repository.SessionBlockRepository;
 import apex.stellar.aldebaran.repository.SessionLogRepository;
 import apex.stellar.aldebaran.repository.SessionRepository;
 import apex.stellar.aldebaran.service.SessionSettingsService;
+import apex.stellar.sol.identity.GymAccess;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;

@@ -86,6 +86,12 @@
 
 
     <dependencies>
+
+        <!-- Shared contracts: identity headers, internal secret, ProblemDetail base, clock (D273) -->
+        <dependency>
+            <artifactId>sol-commons</artifactId>
+            <groupId>apex.stellar</groupId>
+        </dependency>
         <dependency>
             <artifactId>spring-boot-starter-webmvc</artifactId>
             <groupId>org.springframework.boot</groupId>
@@ -187,24 +193,15 @@
     </dependencies>
 
     <description>Aldebaran Training Service (Workouts and Performance)</description>
-    <groupId>apex.stellar</groupId>
     <modelVersion>4.0.0</modelVersion>
 
     <name>aldebaran-training</name>
 
     <parent>
-        <artifactId>spring-boot-starter-parent</artifactId>
-        <groupId>org.springframework.boot</groupId>
-        <relativePath/>
-        <version>4.2.0</version>
+        <artifactId>stellar-apex</artifactId>
+        <groupId>apex.stellar</groupId>
+        <relativePath>../pom.xml</relativePath>
+        <version>1.0.0</version>
     </parent>
-
-    <properties>
-        <java.version>25</java.version>
-        <org.mapstruct.version>1.6.3</org.mapstruct.version>
-        <springdoc.version>3.2.1</springdoc.version>
-    </properties>
-
-    <version>1.0.0</version>
 
 </project>

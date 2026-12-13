@@ -27,6 +27,7 @@ jobs:
       training: ${{ steps.filter.outputs.training }}
       swagger: ${{ steps.filter.outputs.swagger }}
       shared: ${{ steps.filter.outputs.shared }}
+      backend: ${{ steps.filter.outputs.backend }}
       is_schedule: ${{ github.event_name == 'schedule' }}
     steps:
       - uses: actions/checkout@v7
@@ -42,6 +43,12 @@ jobs:
               - 'aldebaran-training/**'
             swagger:
               - 'bellatrix-swagger/**'
+            # Root Maven reactor and shared library (D274): every backend builds from them
+            backend:
+              - 'pom.xml'
+              - 'mvnw'
+              - '.mvn/**'
+              - 'sol-commons/**'
             shared:
               - '.github/workflows/codeql.yml'
               - 'docker-compose.yml'
@@ -52,7 +59,7 @@ jobs:
   analyze-auth:
     needs: filter
     # Run if: Scheduled scan OR Auth changes OR Shared config changes
-    if: needs.filter.outputs.is_schedule == 'true' || needs.filter.outputs.auth == 'true' || needs.filter.outputs.shared == 'true'
+    if: needs.filter.outputs.is_schedule == 'true' || needs.filter.outputs.auth == 'true' || needs.filter.outputs.backend == 'true' || needs.filter.outputs.shared == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -78,10 +85,9 @@ jobs:
           build-mode: manual
 
       - name: Build Antares Auth
-        working-directory: ./antares-auth
         run: |
           chmod +x mvnw
-          ./mvnw clean package -DskipTests
+          ./mvnw -B -pl antares-auth -am clean package -DskipTests
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
@@ -94,7 +100,7 @@ jobs:
   analyze-training:
     needs: filter
     # Run if: Scheduled scan OR Training changes OR Shared config changes
-    if: needs.filter.outputs.is_schedule == 'true' || needs.filter.outputs.training == 'true' || needs.filter.outputs.shared == 'true'
+    if: needs.filter.outputs.is_schedule == 'true' || needs.filter.outputs.training == 'true' || needs.filter.outputs.backend == 'true' || needs.filter.outputs.shared == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -120,10 +126,9 @@ jobs:
           build-mode: manual
 
       - name: Build Aldebaran Training
-        working-directory: ./aldebaran-training
         run: |
           chmod +x mvnw
-          ./mvnw clean package -DskipTests
+          ./mvnw -B -pl aldebaran-training -am clean package -DskipTests
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4
@@ -136,7 +141,7 @@ jobs:
   analyze-swagger:
     needs: filter
     # Run if: Scheduled scan OR Swagger changes OR Shared config changes
-    if: needs.filter.outputs.is_schedule == 'true' || needs.filter.outputs.swagger == 'true' || needs.filter.outputs.shared == 'true'
+    if: needs.filter.outputs.is_schedule == 'true' || needs.filter.outputs.swagger == 'true' || needs.filter.outputs.backend == 'true' || needs.filter.outputs.shared == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -162,10 +167,9 @@ jobs:
           build-mode: manual
 
       - name: Build Bellatrix Swagger
-        working-directory: ./bellatrix-swagger
         run: |
           chmod +x mvnw
-          ./mvnw clean package -DskipTests
+          ./mvnw -B -pl bellatrix-swagger -am clean package -DskipTests
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v4

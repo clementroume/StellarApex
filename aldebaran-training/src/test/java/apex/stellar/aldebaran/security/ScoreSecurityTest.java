@@ -16,6 +16,7 @@ import apex.stellar.aldebaran.model.entities.Score;
 import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.repository.ScoreRepository;
 import apex.stellar.aldebaran.repository.WodRepository;
+import apex.stellar.sol.identity.GymAccess;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;

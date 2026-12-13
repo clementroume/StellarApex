@@ -1,5 +1,7 @@
 package apex.stellar.antares.model;
 
+import apex.stellar.sol.identity.GymRole;
+import apex.stellar.sol.identity.Permission;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;

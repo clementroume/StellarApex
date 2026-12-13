@@ -13,7 +13,6 @@ import apex.stellar.antares.dto.ResetPasswordRequest;
 import apex.stellar.antares.dto.TokenRefreshResponse;
 import apex.stellar.antares.dto.UserResponse;
 import apex.stellar.antares.dto.VerifyEmailRequest;
-import apex.stellar.antares.exception.ResourceNotFoundException;
 import apex.stellar.antares.model.PlatformRole;
 import apex.stellar.antares.model.User;
 import apex.stellar.antares.service.AuthenticationService;
@@ -22,6 +21,8 @@ import apex.stellar.antares.service.EmailVerificationService;
 import apex.stellar.antares.service.GatewayIdentityService;
 import apex.stellar.antares.service.JwtService;
 import apex.stellar.antares.service.PasswordResetService;
+import apex.stellar.sol.identity.IdentityHeaders;
+import apex.stellar.sol.problem.ResourceNotFoundException;
 import io.swagger.v3.oas.annotations.Hidden;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -63,7 +64,6 @@ public class AuthenticationController {
   private static final String HEADER_AUTH_USER_LOGIN = "X-Auth-User-Login";
   private static final String HEADER_AUTH_USER_NAME = "X-Auth-User-Name";
   private static final String HEADER_AUTH_USER_EMAIL = "X-Auth-User-Email";
-  private static final String HEADER_AUTH_USER_ROLE = "X-Auth-User-Role";
   private static final String HEADER_FORWARDED_PROTO = "X-Forwarded-Proto";
   private static final String HEADER_FORWARDED_HOST = "X-Forwarded-Host";
   private static final String HEADER_FORWARDED_URI = "X-Forwarded-Uri";
@@ -323,7 +323,7 @@ public class AuthenticationController {
                       .replaceAll("\\p{M}", ""))
               .header(HEADER_AUTH_USER_EMAIL, user.getUsername())
               .header(
-                  HEADER_AUTH_USER_ROLE,
+                  IdentityHeaders.USER_ROLE,
                   StringUtils.capitalize(user.getPlatformRole().name().toLowerCase()))
               .build()
           : ResponseEntity.status(HttpStatus.FORBIDDEN).build();

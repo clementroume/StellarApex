@@ -1,143 +1,165 @@
 package apex.stellar.aldebaran.security;
 
 import apex.stellar.aldebaran.model.enums.Division;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.List;
+import apex.stellar.sol.identity.GymAccess;
+import apex.stellar.sol.identity.StellarPrincipal;
 import java.util.Map;
-import java.util.Set;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.userdetails.UserDetails;
 
 /**
- * Custom Principal implementation representing the authenticated user within the Aldebaran context.
- *
- * <p>This class adapts the authentication data transmitted via HTTP headers (X-Auth-*) by the
- * Antares Identity Provider (via Traefik) into a Spring Security compatible principal.
- *
- * <p>It bridges the gap between the infrastructure authentication (Gateway) and the microservice
- * authorization logic. The platform role (ADMIN/USER) is kept apart from the per-gym memberships
- * (role and effective permissions in each gym the user belongs to).
+ * The authenticated user within Aldebaran: the shared {@link StellarPrincipal} (id, platform role,
+ * memberships, support-session actor) plus the athlete facts Aldebaran copies on the scores the
+ * user logs (division and birth year).
  */
-@Data
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
-public class AldebaranUserPrincipal implements UserDetails {
-
-  /** The unique identifier of the user (Subject). */
-  private Long id;
-
-  /** The user's platform-wide role (ADMIN or USER), independent of any gym. */
-  private String platformRole;
-
-  /**
-   * Usable memberships, keyed by gym ID. Rights are evaluated on the gym owning each resource, not
-   * on a single "current" gym.
-   */
-  @Builder.Default private Map<Long, GymAccess> memberships = Map.of();
+public class AldebaranUserPrincipal extends StellarPrincipal {
 
   /**
    * The user's competition division ({@code X-Auth-User-Division}), or {@code null} when not chosen.
    * Copied on each score the user logs for themselves.
    */
-  @Nullable private Division division;
+  private final @Nullable Division division;
 
   /**
    * The user's birth year ({@code X-Auth-User-Birth-Year}), or {@code null} when not given. Only used
    * to derive the age group copied on the user's own scores (D55); never stored.
    */
-  @Nullable private Integer birthYear;
+  private final @Nullable Integer birthYear;
 
   /**
-   * The platform admin acting as this user through an audited support session ({@code
-   * X-Auth-Actor-Id}), or {@code null} for a normal request. Rights stay those of the user.
-   */
-  @Nullable private Long actorId;
-
-  /**
-   * Returns every gym the user can read from.
+   * Creates the principal.
    *
-   * @return The member gym IDs (never null).
+   * @param id The user's id.
+   * @param platformRole The platform role (ADMIN or USER).
+   * @param memberships Usable memberships keyed by gym id; null means none.
+   * @param division The division, or null.
+   * @param birthYear The birth year, or null.
+   * @param actorId The admin acting through a support session, or null.
    */
-  public Set<Long> getMemberGymIds() {
-    return memberships == null ? Set.of() : memberships.keySet();
+  public AldebaranUserPrincipal(
+      Long id,
+      String platformRole,
+      @Nullable Map<Long, GymAccess> memberships,
+      @Nullable Division division,
+      @Nullable Integer birthYear,
+      @Nullable Long actorId) {
+    super(id, platformRole, memberships, actorId);
+    this.division = division;
+    this.birthYear = birthYear;
   }
 
   /**
-   * Checks if the user is a member of the given gym.
+   * Starts a principal.
    *
-   * @param gymId The gym owning the resource.
-   * @return true if the user holds a usable membership in that gym.
+   * @return An empty builder.
    */
-  public boolean isMemberOf(Long gymId) {
-    return gymId != null && memberships != null && memberships.containsKey(gymId);
+  public static Builder builder() {
+    return new Builder();
   }
 
   /**
-   * Checks if the user holds a permission in the given gym.
+   * Returns the division.
    *
-   * @param gymId The gym owning the resource.
-   * @param permission The permission to verify (e.g., "WOD_WRITE").
-   * @return true if the user's membership in that gym grants the permission.
+   * @return The division, or null when not chosen.
    */
-  public boolean hasGymPermission(Long gymId, String permission) {
-    if (gymId == null || memberships == null) {
-      return false;
+  public @Nullable Division getDivision() {
+    return division;
+  }
+
+  /**
+   * Returns the birth year.
+   *
+   * @return The birth year, or null when not given.
+   */
+  public @Nullable Integer getBirthYear() {
+    return birthYear;
+  }
+
+  /** Builder of {@link AldebaranUserPrincipal} (security filter, demo actors, tests). */
+  public static final class Builder {
+
+    private Long id;
+    private String platformRole;
+    private Map<Long, GymAccess> memberships = Map.of();
+    private Division division;
+    private Integer birthYear;
+    private Long actorId;
+
+    private Builder() {}
+
+    /**
+     * Sets the user id.
+     *
+     * @param id The user id.
+     * @return This builder.
+     */
+    public Builder id(Long id) {
+      this.id = id;
+      return this;
     }
-    GymAccess access = memberships.get(gymId);
-    return access != null && access.hasPermission(permission);
-  }
 
-  // -------------------------------------------------------------------------
-  // UserDetails Implementation
-  // -------------------------------------------------------------------------
-
-  /**
-   * Returns the authorities granted to the user, derived from the platform role only (so that
-   * {@code hasRole('ADMIN')} never depends on the gym context). Adds the 'ROLE_' prefix to comply
-   * with Spring Security defaults.
-   */
-  @Override
-  @NonNull
-  public Collection<? extends GrantedAuthority> getAuthorities() {
-    if (platformRole == null) {
-      return Collections.emptyList();
+    /**
+     * Sets the platform role.
+     *
+     * @param platformRole ADMIN or USER.
+     * @return This builder.
+     */
+    public Builder platformRole(String platformRole) {
+      this.platformRole = platformRole;
+      return this;
     }
-    // Defensive check: avoid double prefixing if upstream changes
-    String authority = platformRole.startsWith("ROLE_") ? platformRole : "ROLE_" + platformRole;
-    return List.of(new SimpleGrantedAuthority(authority));
-  }
 
-  /**
-   * Returns the password used to authenticate the user.
-   *
-   * @return null, as authentication is offloaded to the Gateway/IdP and no password is required
-   *     within the microservice context.
-   */
-  @Override
-  @Nullable
-  public String getPassword() {
-    return null;
-  }
+    /**
+     * Sets the memberships.
+     *
+     * @param memberships Usable memberships keyed by gym id.
+     * @return This builder.
+     */
+    public Builder memberships(Map<Long, GymAccess> memberships) {
+      this.memberships = memberships;
+      return this;
+    }
 
-  /**
-   * Returns the username used to authenticate the user.
-   *
-   * <p>In this architecture, the User ID (Long) serves as the unique principal identifier.
-   *
-   * @return The string representation of the User ID. Never returns null.
-   */
-  @Override
-  @NonNull
-  public String getUsername() {
-    return id != null ? String.valueOf(id) : "";
+    /**
+     * Sets the division.
+     *
+     * @param division The division, or null.
+     * @return This builder.
+     */
+    public Builder division(Division division) {
+      this.division = division;
+      return this;
+    }
+
+    /**
+     * Sets the birth year.
+     *
+     * @param birthYear The birth year, or null.
+     * @return This builder.
+     */
+    public Builder birthYear(Integer birthYear) {
+      this.birthYear = birthYear;
+      return this;
+    }
+
+    /**
+     * Sets the support-session actor.
+     *
+     * @param actorId The admin id, or null.
+     * @return This builder.
+     */
+    public Builder actorId(Long actorId) {
+      this.actorId = actorId;
+      return this;
+    }
+
+    /**
+     * Builds the principal.
+     *
+     * @return The principal.
+     */
+    public AldebaranUserPrincipal build() {
+      return new AldebaranUserPrincipal(
+          id, platformRole, memberships, division, birthYear, actorId);
+    }
   }
 }

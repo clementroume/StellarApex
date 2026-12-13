@@ -6,21 +6,22 @@ FROM eclipse-temurin:25-jdk AS builder
 
 WORKDIR /app
 
-# Copy Maven wrapper and configuration files first.
-# This leverages Docker layer caching: if pom.xml doesn't change,
-# dependencies won't be re-downloaded in the next step.
+# The build context is the repository root (root Maven reactor, D274): copy the wrapper, the root
+# pom and every module pom (the reactor needs them all to resolve), then only the sources this
+# service is built from.
 COPY mvnw .
 COPY .mvn .mvn
 COPY pom.xml .
+COPY sol-commons/pom.xml sol-commons/
+COPY antares-auth/pom.xml antares-auth/
+COPY aldebaran-training/pom.xml aldebaran-training/
+COPY bellatrix-swagger/pom.xml bellatrix-swagger/
+COPY sol-commons/src sol-commons/src
+COPY antares-auth/src antares-auth/src
 
-# Download dependencies offline to speed up subsequent builds.
-RUN chmod +x mvnw && ./mvnw dependency:go-offline
-
-# Copy the actual application source code.
-COPY src src
-
-# Build the executable JAR, skipping tests for faster build times.
-RUN ./mvnw clean package -DskipTests
+# Build the executable JAR of this service and of the modules it depends on, skipping tests.
+# The local Maven repository is a BuildKit cache, so dependencies are not downloaded on each build.
+RUN --mount=type=cache,target=/root/.m2 chmod +x mvnw && ./mvnw -B -q -pl antares-auth -am clean package -DskipTests
 
 # ==============================================================================
 # STAGE 2: Optimizer (Layer Extraction)
@@ -33,7 +34,7 @@ FROM eclipse-temurin:25-jre AS optimizer
 WORKDIR /app
 
 # Retrieve the JAR built in the previous stage.
-COPY --from=builder /app/target/*.jar app.jar
+COPY --from=builder /app/antares-auth/target/*.jar app.jar
 
 # Extract the layers (dependencies, spring-boot-loader, etc.) into the 'extracted' directory.
 RUN java -Djarmode=tools -jar app.jar extract --layers --launcher --destination extracted

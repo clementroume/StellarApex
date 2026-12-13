@@ -3,6 +3,7 @@ package apex.stellar.aldebaran.security;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import apex.stellar.sol.identity.GymAccess;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
