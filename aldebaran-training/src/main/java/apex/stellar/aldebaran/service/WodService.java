@@ -20,6 +20,7 @@ import apex.stellar.aldebaran.dto.WodScaledLineResponse;
 import apex.stellar.aldebaran.dto.WodSummaryResponse;
 import apex.stellar.aldebaran.dto.WodTeamGroupDto;
 import apex.stellar.aldebaran.exception.InvalidWodException;
+import apex.stellar.aldebaran.exception.InvalidWodMovementException;
 import apex.stellar.aldebaran.exception.WodLockedException;
 import apex.stellar.aldebaran.mapper.WodMapper;
 import apex.stellar.aldebaran.model.entities.CatalogCode;
@@ -1006,7 +1007,13 @@ public class WodService {
     // The version of the line is checked like any line, then its canonical variant kept
     WodMovement version = LineVersions.scaled(line);
     if (version != line) {
-      applyCatalogRules(version, movementService.getMovement(request.movementId()));
+      MovementResponse movement = movementService.getMovement(request.movementId());
+      // Another variant drops the quantities it cannot take: the version must then say its own
+      if (!FormatProfiles.quantities(line).isEmpty()
+          && FormatProfiles.quantities(version).isEmpty()) {
+        throw new InvalidWodMovementException("error.wod.line.scaled.quantity", movement.name());
+      }
+      applyCatalogRules(version, movement);
       scaled.setEquipment(new HashSet<>(version.getEquipment()));
       scaled.setTechniques(new HashSet<>(version.getTechniques()));
     }

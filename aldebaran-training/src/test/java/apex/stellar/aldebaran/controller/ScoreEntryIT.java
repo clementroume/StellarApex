@@ -141,7 +141,7 @@ class ScoreEntryIT extends BaseIntegrationTest {
   // --- Tests ---
 
   @Test
-  @DisplayName("A Scaled movement never inherits a value it cannot take; a written one is refused")
+  @DisplayName("A Scaled movement never inherits a value it cannot take; a written one, or none at all, is refused")
   void scaledDropsUntakenInheritedValues() throws Exception {
     Movement boxJump =
         sheet("Burpee Box Jump S", HeightKind.BOX, Equipment.BOX, LineQuantity.REPS);
@@ -207,6 +207,21 @@ class ScoreEntryIT extends BaseIntegrationTest {
                     """
                         .formatted(GYM, boxJump.getId(), burpee.getId())))
         .andExpect(status().isBadRequest());
+
+    // A version left with no quantity at all (400 m run scaled to burpees, reps forgotten): refused
+    mockMvc
+        .perform(
+            as(post("/aldebaran/wods"), COACH, STAFF, "MEN")
+                .content(
+                    """
+                    {"title": "Box Sprint 3", "wodType": "FOR_TIME", "structure": "SINGLE",
+                     "scoreType": "TIME", "gymId": %d, "isPublic": false, "competition": false,
+                     "movements": [{"movementId": %d, "orderIndex": 1, "distance": 400,
+                       "distanceUnit": "METERS", "scaled": {"movementId": %d}}]}
+                    """
+                        .formatted(GYM, run.getId(), burpee.getId())))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Burpee S")));
   }
 
   @Test
