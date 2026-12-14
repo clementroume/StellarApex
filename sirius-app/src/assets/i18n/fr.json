@@ -1815,6 +1815,8 @@
       "INVITE_HINT": "Pré-remplit la box ou prog et le code : partage-le à tes athlètes.",
       "AUTO": "Inscription automatique",
       "AUTO_DESC": "Les nouveaux membres sont actifs tout de suite, sans validation du staff.",
+      "TIME_ZONE": "Fuseau horaire",
+      "TIME_ZONE_HINT": "Place les jours des séances et les heures des cours (ex. Europe/Paris).",
       "DANGER": "Zone sensible",
       "TRANSFER": "Transférer",
       "TRANSFER_TITLE_BOX": "Transférer la box",
@@ -2066,10 +2068,8 @@
     },
     "SETTINGS": {
       "TITLE": "Séances",
-      "DESC": "Règle de visibilité par défaut des nouvelles séances et fuseau horaire de la box.",
+      "DESC": "Règle de visibilité par défaut des nouvelles séances.",
       "DEFAULT": "Visibilité par défaut",
-      "TIME_ZONE": "Fuseau horaire",
-      "TIME_ZONE_HINT": "Sert à placer « le jour J à 18 h » et « le lendemain » (ex. Europe/Paris).",
       "SAVED": "Réglages des séances enregistrés."
     },
     "JOURNAL": {

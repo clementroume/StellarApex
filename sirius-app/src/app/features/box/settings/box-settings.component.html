@@ -88,7 +88,30 @@
         </div>
       </form>
 
-      <!-- Sessions: default visibility policy and time zone (Aldebaran) -->
+      <!-- Time zone (Antares): places the days of the sessions and the class times -->
+      <form hlmCard [formGroup]="zoneForm" (ngSubmit)="saveZone()">
+        <div hlmCardHeader>
+          <h2 hlmCardTitle class="text-lg">{{ 'BOX.SETTINGS.TIME_ZONE' | translate }}</h2>
+        </div>
+        <div hlmCardContent class="flex flex-col gap-4">
+          <div class="flex flex-col gap-1.5">
+            <label hlmLabel for="settings-zone">{{ 'BOX.SETTINGS.TIME_ZONE' | translate }}</label>
+            <input hlmInput id="settings-zone" class="h-11 md:h-10" formControlName="timeZone" list="settings-time-zones"
+                   autocomplete="off" spellcheck="false" aria-describedby="settings-zone-hint"/>
+            <datalist id="settings-time-zones">
+              @for (zone of zones; track zone) {
+                <option [value]="zone"></option>
+              }
+            </datalist>
+            <p id="settings-zone-hint" class="text-xs text-muted-foreground">{{ 'BOX.SETTINGS.TIME_ZONE_HINT' | translate }}</p>
+          </div>
+          <button type="submit" hlmBtn class="sm:self-end" [disabled]="isSaving() || zoneForm.pristine || zoneForm.invalid">
+            {{ 'GLOBAL.SAVE' | translate }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Sessions: default visibility policy (Aldebaran) -->
       @if (staffGym.membership(); as m) {
         <app-session-settings-card [gymId]="m.gymId" [programming]="m.gymProgramming"/>
       }

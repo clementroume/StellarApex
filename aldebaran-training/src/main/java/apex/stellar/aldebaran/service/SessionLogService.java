@@ -10,6 +10,7 @@ import apex.stellar.aldebaran.model.entities.Score;
 import apex.stellar.aldebaran.model.entities.Session;
 import apex.stellar.aldebaran.model.entities.SessionBlock;
 import apex.stellar.aldebaran.model.entities.SessionLog;
+import apex.stellar.aldebaran.model.entities.SessionLog.Source;
 import apex.stellar.aldebaran.repository.ScoreRepository;
 import apex.stellar.aldebaran.repository.SessionLogRepository;
 import apex.stellar.aldebaran.repository.SessionRepository;
@@ -99,6 +100,26 @@ public class SessionLogService {
   @Transactional
   public SessionLog findOrCreate(
       Session session, Long userId, LocalDate date, Long gymId, Long loggedBy) {
+    return findOrCreate(session, userId, date, gymId, loggedBy, Source.MANUAL);
+  }
+
+  /**
+   * Same as {@link #findOrCreate(Session, Long, LocalDate, Long, Long)}, recording who creates a
+   * new journal: the athlete or staff ({@code MANUAL}), or the planning at attendance ({@code
+   * PLANNING}, D266). An existing journal keeps its source.
+   *
+   * @param session The session.
+   * @param userId The athlete.
+   * @param date The day the session was done.
+   * @param gymId The gym where it was done.
+   * @param loggedBy The user creating the journal.
+   * @param source Origin of a new journal.
+   * @return The journal.
+   * @throws InvalidSessionException if a new journal's day is outside the session or in the future.
+   */
+  @Transactional
+  public SessionLog findOrCreate(
+      Session session, Long userId, LocalDate date, Long gymId, Long loggedBy, Source source) {
     return sessionLogRepository
         .findByUserIdAndSessionId(userId, session.getId())
         .orElseGet(
@@ -113,6 +134,7 @@ public class SessionLogService {
                       .session(session)
                       .gymId(gymId)
                       .date(date)
+                      .source(source)
                       .loggedBy(loggedBy)
                       .build();
               session.getBlocks().forEach(b -> journal.getBlocks().put(b.getId(), true));
@@ -189,6 +211,31 @@ public class SessionLogService {
     }
     sessionLogRepository.delete(journal);
     balanceMaintenance.journalChanged(journal.getUserId(), journal.getDate());
+  }
+
+  /**
+   * Withdraws a journal the planning created when the athlete no longer takes part (absent,
+   * removed, class unlinked; event {@code rigel.participation.revoked}). Kept when the athlete made
+   * it theirs: scores linked to it, or a block they unchecked. Never a {@code MANUAL} journal.
+   *
+   * @param userId The athlete.
+   * @param sessionId The session.
+   * @return Whether a journal was deleted.
+   */
+  @Transactional
+  public boolean deletePlanningLog(Long userId, Long sessionId) {
+    SessionLog journal =
+        sessionLogRepository.findByUserIdAndSessionId(userId, sessionId).orElse(null);
+    if (journal == null
+        || journal.getSource() != Source.PLANNING
+        || journal.getBlocks().containsValue(false)
+        || scoreRepository.existsBySessionLogId(journal.getId())) {
+      return false;
+    }
+    sessionLogRepository.delete(journal);
+    balanceMaintenance.journalChanged(journal.getUserId(), journal.getDate());
+    log.info("Planning journal of session id={} withdrawn for user id={}", sessionId, userId);
+    return true;
   }
 
   /**

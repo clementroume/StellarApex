@@ -163,15 +163,20 @@ Sunday); the same blocks at two dates are two sessions. Disciplines: `CROSSFIT`,
   is.
 * Visibility of the content (frame = date, type, discipline, block kinds and themes, always shown to
   members): `ADVANCE` (instant chosen before the session), `DAY_OF` (instant on a day of the session),
-  `AFTER` (day after the last day, 00:00), `AFTER_PARTICIPANTS` (`AFTER`, and each participant from
+  `AFTER` (end of the last class linked in the planning, `sessions.planned_until` from Rigel; without a
+  linked class the day after the last day, 00:00), `AFTER_PARTICIPANTS` (`AFTER`, and each participant from
   their journal), `PARTICIPANTS_ONLY`. A program only uses `ADVANCE` / `DAY_OF`. `contentVisibleFrom`
   is computed with the gym's time zone. Staff (Owner, Programmer, Coach) always read the content;
   hidden content is null in responses and session WODs and their leaderboards answer 403.
 * Gym settings (`gym_session_settings`): `defaultVisibility` (built-in: `AFTER_PARTICIPANTS` for a
-  box, `ADVANCE` for a program, read from Antares) and `timeZone` (default `Europe/Paris`).
+  box, `ADVANCE` for a program, read from Antares). The time zone is the gym's, kept in Antares (`MANAGE_SETTINGS`,
+  D267) and read through its internal API (`GymFactsService`, cached 10 min, evicted on `antares.gym.zone-changed`);
+  `timeZone` in the settings response is read-only.
 * Journal (former V12, `session_logs` + `session_log_blocks`): "Séance faite" creates the athlete's journal
   (one per session, on one of its days, never in the future) with every block checked; blocks can be
-  unchecked; `source` `MANUAL` (`PLANNING` reserved for the planning service). A score on a session
+  unchecked; `source` `MANUAL`, or `PLANNING` when Rigel confirms the athlete's participation in a linked
+  class (`rigel.participation.confirmed`, `logged_by` = the staff member or the athlete when presumed present).
+  A withdrawn participation deletes a `PLANNING` journal only while it has no score and no block changed. A score on a session
   WOD joins the athlete's journal (created when missing, e.g. by a judge); a borrowed WOD's score
   joins it with `sessionLogId`. A journal makes its athlete a participant; it cannot be deleted while scores are linked.
   **Lock per block** (`SessionService`, `BlockLocks`): a block holding scores (`scores.session_block_id`,
@@ -556,7 +561,11 @@ after checking rights, locks (409) and that each week only swaps its own parts (
 * `POST /sessions/{id}/logs` `{date?, gymId?}`: "Séance faite". `GET /session-logs/me` (`from`, `to`),
   `PUT /session-logs/{id}/blocks/{blockId}` `{done}`, `DELETE /session-logs/{id}`.
 * `GET` / `PUT /gyms/{gymId}/session-settings` `{defaultVisibility, timeZone}`: members read,
-  `MANAGE_SETTINGS` writes.
+  `MANAGE_SETTINGS` writes the visibility (the zone is changed in Antares).
+* Events (sol-commons outbox, queue `aldebaran.events`): a box session's creation, frame change or deletion
+  publishes `aldebaran.session.upserted` / `deleted` (never for a program or a personal session); Rigel's
+  `rigel.session.slots-changed` sets `planned_until`, `rigel.participation.confirmed` / `revoked` write or remove
+  `PLANNING` journals. `SessionResponse.plannedUntil` tells Sirius when "after" opens.
 * `GET /sessions/reference-data`: types, disciplines, block kinds, stimuli, visibility policies.
 
 ## Catalog (private repeatable migrations)

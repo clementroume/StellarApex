@@ -5,6 +5,7 @@ import static org.mockito.Mockito.when;
 
 import apex.stellar.aldebaran.client.AntaresClient;
 import apex.stellar.aldebaran.client.AntaresClient.AthleteFacts;
+import apex.stellar.aldebaran.client.AntaresClient.GymFacts;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +22,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 import org.testcontainers.utility.DockerImageName;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -53,10 +55,15 @@ public abstract class BaseIntegrationTest {
   static final GenericContainer<?> redis =
       new GenericContainer<>(DockerImageName.parse("redis:8-alpine")).withExposedPorts(6379);
 
+  /** Events between services (sol-commons outbox relayed to RabbitMQ). */
+  @ServiceConnection
+  static final RabbitMQContainer rabbit = new RabbitMQContainer("rabbitmq:4-management-alpine");
+
   static {
     // Parallel startup for speed
     postgres.start();
     redis.start();
+    rabbit.start();
   }
 
   @Autowired protected MockMvc mockMvc;
@@ -99,6 +106,7 @@ public abstract class BaseIntegrationTest {
   @BeforeEach
   void defaultAthleteFacts() {
     when(antaresClient.getAthleteFacts(any())).thenReturn(new AthleteFacts(null, null));
+    when(antaresClient.getGymFacts(any())).thenReturn(new GymFacts(false, "Europe/Paris"));
   }
 
   @BeforeEach

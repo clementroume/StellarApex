@@ -118,7 +118,7 @@ class GatewayIdentityServiceTest {
 
     assertEquals(
         "10:COACH:WOD_WRITE+SCORE_VERIFY,"
-            + "20:OWNER:WOD_WRITE+SCORE_VERIFY+MANAGE_MEMBERSHIPS+MANAGE_SETTINGS,"
+            + "20:OWNER:WOD_WRITE+SCORE_VERIFY+MANAGE_MEMBERSHIPS+MANAGE_SETTINGS+MANAGE_SCHEDULE,"
             + "30:ATHLETE:",
         headers.getFirst(MEMBERSHIPS));
     assertEquals("USER", headers.getFirst(USER_ROLE));

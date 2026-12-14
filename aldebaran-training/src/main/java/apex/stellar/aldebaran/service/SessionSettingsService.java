@@ -6,16 +6,15 @@ import apex.stellar.aldebaran.exception.InvalidSessionException;
 import apex.stellar.aldebaran.model.entities.GymSessionSettings;
 import apex.stellar.aldebaran.model.entities.Session.VisibilityPolicy;
 import apex.stellar.aldebaran.repository.GymSessionSettingsRepository;
-import java.time.DateTimeException;
 import java.time.ZoneId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Session settings of the gyms (D30): default visibility policy and time zone. A gym without
- * settings uses {@code AFTER_PARTICIPANTS} (physical box) or {@code ADVANCE} (virtual program) and
- * {@value #DEFAULT_TIME_ZONE}.
+ * Session settings of the gyms (D30): default visibility policy, and the gym's time zone read from
+ * Antares (D267). A gym without settings uses {@code AFTER_PARTICIPANTS} (physical box) or {@code
+ * ADVANCE} (virtual program); a personal session uses {@value #DEFAULT_TIME_ZONE}.
  */
 @Service
 @RequiredArgsConstructor
@@ -26,6 +25,7 @@ public class SessionSettingsService {
 
   private final GymSessionSettingsRepository settingsRepository;
   private final AntaresClient antaresClient;
+  private final GymFactsService gymFactsService;
 
   /**
    * Retrieves the session settings of a gym, defaults included.
@@ -39,33 +39,28 @@ public class SessionSettingsService {
   public GymSessionSettingsDto getSettings(Long gymId) {
     return settingsRepository
         .findById(gymId)
-        .map(s -> new GymSessionSettingsDto(s.getDefaultVisibility(), s.getTimeZone()))
-        .orElseGet(() -> new GymSessionSettingsDto(builtInPolicy(gymId), DEFAULT_TIME_ZONE));
+        .map(GymSessionSettings::getDefaultVisibility)
+        .map(policy -> new GymSessionSettingsDto(policy, zoneOf(gymId).getId()))
+        .orElseGet(() -> new GymSessionSettingsDto(builtInPolicy(gymId), zoneOf(gymId).getId()));
   }
 
   /**
    * Saves the session settings of a gym.
    *
    * @param gymId The gym.
-   * @param request The settings.
+   * @param request The settings (its time zone is ignored: a gym setting of Antares, D267).
    * @return The saved settings.
-   * @throws InvalidSessionException for an unknown time zone, or a policy a program cannot use.
+   * @throws InvalidSessionException for a policy a program cannot use.
    */
   @Transactional
   public GymSessionSettingsDto updateSettings(Long gymId, GymSessionSettingsDto request) {
-    try {
-      ZoneId.of(request.timeZone());
-    } catch (DateTimeException e) {
-      throw new InvalidSessionException("error.session.timezone.invalid", request.timeZone());
-    }
     checkPolicyAllowed(gymId, request.defaultVisibility());
     settingsRepository.save(
         GymSessionSettings.builder()
             .gymId(gymId)
             .defaultVisibility(request.defaultVisibility())
-            .timeZone(request.timeZone())
             .build());
-    return request;
+    return new GymSessionSettingsDto(request.defaultVisibility(), zoneOf(gymId).getId());
   }
 
   /**
@@ -83,21 +78,16 @@ public class SessionSettingsService {
   }
 
   /**
-   * Time zone placing the gym's days in time.
+   * Time zone placing the gym's days in time: the gym's, from Antares (cached).
    *
    * @param gymId The gym, or null for a personal session.
    * @return The zone.
+   * @throws apex.stellar.aldebaran.exception.AntaresUnavailableException on a cache miss while
+   *     Antares cannot answer (503).
    */
-  @Transactional(readOnly = true)
   public ZoneId zoneOf(Long gymId) {
-    String zone =
-        gymId == null
-            ? DEFAULT_TIME_ZONE
-            : settingsRepository
-                .findById(gymId)
-                .map(GymSessionSettings::getTimeZone)
-                .orElse(DEFAULT_TIME_ZONE);
-    return ZoneId.of(zone);
+    return ZoneId.of(
+        gymId == null ? DEFAULT_TIME_ZONE : gymFactsService.factsOf(gymId).timeZone());
   }
 
   /**

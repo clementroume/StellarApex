@@ -15,13 +15,13 @@ Backend ITs need Docker (Testcontainers): check `docker info` first and say so i
 Backends are modules of the root Maven reactor: run `./mvnw` from the project root, never from a service folder.
 `-am` also builds `sol-commons`, hence `-Dsurefire.failIfNoSpecifiedTests=false` on targeted runs.
 
-- Antares / Aldebaran / sol-commons unit tests: `./mvnw -B -pl <module> -am test -Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false` (or `ClassName#method`).
+- Antares / Aldebaran / Rigel / sol-commons unit tests: `./mvnw -B -pl <module> -am test -Dtest=ClassName -Dsurefire.failIfNoSpecifiedTests=false` (or `ClassName#method`).
 - Backend ITs only: `./mvnw -B -pl <module> -am verify -Dtest=NoSuch -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=ClassName -Dfailsafe.failIfNoSpecifiedTests=false`.
 - Sirius: `cd sirius-app && npm test -- --include='src/app/path/to/file.spec.ts'`.
 
 ## Before proposing a commit: the full suite of each touched service
 
-Find the touched services with `git status --short` (folders `sol-commons`, `antares-auth`, `aldebaran-training`,
+Find the touched services with `git status --short` (folders `sol-commons`, `antares-auth`, `aldebaran-training`, `rigel-planning`,
 `bellatrix-swagger`, `sirius-app`, root `pom.xml`), then run:
 
 - Backends: `./mvnw -B -pl <service> -am verify` from the root (about 30 s to 1 min each). A change to `sol-commons`

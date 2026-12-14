@@ -24,7 +24,7 @@ describe('BoxSettingsComponent', () => {
 
   const settings: GymSettingsResponse = {
     id: 4, name: 'Spartacus CrossFit', description: 'Box', isProgramming: false, status: 'ACTIVE',
-    enrollmentCode: 'SPARTA 1', isAutoSubscription: false
+    enrollmentCode: 'SPARTA 1', isAutoSubscription: false, timeZone: 'Europe/Paris'
   };
   const caps = (canBecomeHolder: boolean) => ({
     canChangeStatus: true, canChangeRole: true, canChangePermissions: true, canRemove: true, canBan: true, canBecomeHolder
@@ -85,6 +85,16 @@ describe('BoxSettingsComponent', () => {
 
     expect(gymService.updateGym).toHaveBeenCalledWith(4, {name: 'Sparta', description: null});
     expect(userService.refreshCurrentUser).toHaveBeenCalled();
+  });
+
+  it('should change the time zone and keep the enrollment settings', async () => {
+    await setup('OWNER');
+    expect(component.zoneForm.getRawValue().timeZone).toBe('Europe/Paris');
+    component.zoneForm.setValue({timeZone: ' America/Montreal '});
+    component.saveZone();
+
+    expect(gymService.updateSettings).toHaveBeenCalledWith(4,
+      {enrollmentCode: 'SPARTA 1', isAutoSubscription: false, timeZone: 'America/Montreal'});
   });
 
   it('should regenerate the code after confirmation', async () => {

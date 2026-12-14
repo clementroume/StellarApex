@@ -52,6 +52,7 @@ public interface GymMapper {
         gym.isProgramming(),
         gym.getStatus(),
         gym.getEnrollmentCode(),
-        gym.isAutoSubscription());
+        gym.isAutoSubscription(),
+        gym.getTimeZone());
   }
 }

@@ -1,6 +1,6 @@
 ---
 name: flyway-migration
-description: Add or change a database schema in StellarApex with a new Flyway migration (next version number, schemas antares / aldebaran, ddl-auto=validate). Use whenever an entity or table changes.
+description: Add or change a database schema in StellarApex with a new Flyway migration (next version number, schemas antares / aldebaran / rigel, ddl-auto=validate). Use whenever an entity or table changes.
 paths:
   - "**/src/main/resources/db/migration/**"
   - "**/model/entities/**"
@@ -10,7 +10,7 @@ paths:
 # Flyway migrations
 
 - Schema changes ONLY through a new migration in `<service>/src/main/resources/db/migration`
-  (`antares-auth` -> schema `antares`, `aldebaran-training` -> schema `aldebaran`).
+  (`antares-auth` -> schema `antares`, `aldebaran-training` -> schema `aldebaran`, `rigel-planning` -> schema `rigel`).
 - Never edit or rename a migration that was already applied (merged or run locally): add a new one.
 - Name: `V<next>__Short_description.sql`, where `<next>` is the highest existing number in THAT
   service + 1 (`ls <service>/src/main/resources/db/migration | sort -V | tail -3`). Each service

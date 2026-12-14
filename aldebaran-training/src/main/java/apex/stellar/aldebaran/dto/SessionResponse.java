@@ -14,6 +14,8 @@ import java.util.List;
  * @param date Day of a WOD session, Monday of a specialty week.
  * @param endDate Last day the session is proposed on.
  * @param contentVisibleFrom Instant the content opens to the whole gym, or null.
+ * @param plannedUntil End of the last class linked to the session in the planning (Rigel), or null;
+ *     {@code AFTER} content opens then (D271).
  * @param myLog The user's journal of the session, or null.
  */
 public record SessionResponse(
@@ -29,6 +31,7 @@ public record SessionResponse(
     Long authorId,
     VisibilityPolicy visibilityPolicy,
     Instant contentVisibleFrom,
+    Instant plannedUntil,
     LocalDateTime createdAt,
     LocalDateTime updatedAt,
     List<SessionBlockResponse> blocks,

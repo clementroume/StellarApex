@@ -38,7 +38,12 @@ Docker required).
 - Sessions: `security/SessionSecurity` (frame = gym members; content = staff of any role, or per
   `VisibilityPolicy` / participation; `canReadWodContent` gates session WODs in `WodSecurity.canRead`
   and `ScoreSecurity.canCreate`). Time-based rules use the `Clock` bean (UTC, from `sol-commons` `SolClockAutoConfiguration`)
-  and the gym's zone (`SessionSettingsService.zoneOf`). Session WODs are created / updated / deleted
+  and the gym's zone (`SessionSettingsService.zoneOf`: Antares `gyms.time_zone` through `GymFactsService`, cached,
+  evicted on `antares.gym.zone-changed`). Events (lot F, sol-commons outbox, `config/PlanningEventsConfig`): box
+  sessions publish `aldebaran.session.upserted|deleted` from `SessionService` (never programs or personal sessions);
+  Rigel's `rigel.session.slots-changed` sets `sessions.planned_until` (`applyPlannedUntil`: `AFTER` opens at the end
+  of the last linked class, D271) and `rigel.participation.confirmed|revoked` write / remove `PLANNING` journals
+  (`PlanningParticipationService`; a journal with a score or a changed block is kept). Session WODs are created / updated / deleted
   only through `WodService.*SessionWod` from `SessionService`. Lock per block
   (`SessionService.BlockLocks`, from `scores.session_block_id` set by `ScoreService.attachToSession`, `WodLockedException` → 409): scored block frozen, checked block
   undeletable but editable, date / type / deletion locked once a journal exists. `@PastOrPresent` dates (scores, journals) are checked against the

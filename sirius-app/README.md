@@ -31,7 +31,7 @@ npm run e2e         # Playwright end-to-end journeys (local stack, see below)
 npm run e2e:clean   # delete the data left by the e2e journeys (local database)
 ```
 
-`npm start` proxies `/antares` and `/aldebaran` to the local Traefik (`https://localhost` with
+`npm start` proxies `/antares`, `/aldebaran` and `/rigel` to the local Traefik (`https://localhost` with
 `Host: stellar.apex`, `proxy.conf.json`; the Docker stack must run) and rewrites the session cookies
 for `localhost`, so the app on `http://localhost:4200` works with the dev seed accounts.
 
@@ -105,8 +105,8 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   removable in a WOD session), warm-up always first, cool down always last (text only), accessory /
   finisher optional; blocks are lettered A, B, C from their order and carry a theme shown in advance.
   Each block's WOD is written with the WOD editor or borrowed (a standalone WOD; "Program in a
-  session" on a WOD page prefills it, as a competition block for an official one). Session settings
-  (default policy, time zone) sit in My box › Settings.
+  session" on a WOD page prefills it, as a competition block for an official one). The default
+  policy sits in My box › Settings, next to the box's time zone (Antares, used by sessions and the planning).
 * **WOD editor** (`features/wods/wod-editor`, every WOD: WOD pages, session blocks and My training › My WODs):
   six tabs (WOD, Movements, Team, Scaled, Advanced, Preview), saved from any tab. WOD: two rows of chips, the
   category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its sub-category (For Time: Rounds, Once,

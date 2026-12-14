@@ -114,6 +114,11 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
             <groupId>org.springframework.boot</groupId>
         </dependency>
+        <!-- Events between services (sol-commons outbox relayed to RabbitMQ, D268 / D281) -->
+        <dependency>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
+            <groupId>org.springframework.boot</groupId>
+        </dependency>
         <dependency>
             <artifactId>spring-boot-starter-cache</artifactId>
             <groupId>org.springframework.boot</groupId>
@@ -199,6 +204,16 @@
         <dependency>
             <artifactId>testcontainers-postgresql</artifactId>
             <groupId>org.testcontainers</groupId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <artifactId>testcontainers-rabbitmq</artifactId>
+            <groupId>org.testcontainers</groupId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <artifactId>awaitility</artifactId>
+            <groupId>org.awaitility</groupId>
             <scope>test</scope>
         </dependency>
 

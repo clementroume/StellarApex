@@ -491,7 +491,7 @@ class GymControllerIT extends BaseIntegrationTest {
   void testUpdateSettings_Success() throws Exception {
     // Given: User is Owner
     createMembership(testUser, activeGym, GymRole.OWNER);
-    GymSettingsRequest request = new GymSettingsRequest("NEW_CODE", true);
+    GymSettingsRequest request = new GymSettingsRequest("NEW_CODE", true, null);
 
     // When
     mockMvc

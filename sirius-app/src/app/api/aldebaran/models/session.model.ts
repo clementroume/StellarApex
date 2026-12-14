@@ -135,6 +135,8 @@ export interface SessionResponse {
   visibilityPolicy?: VisibilityPolicy | null;
   // Instant the content opens to the whole gym (ISO), null for participants only / personal
   contentVisibleFrom?: string | null;
+  // End of the last class linked in the planning (Rigel, ISO): when "after" opens; null without a class
+  plannedUntil?: string | null;
   createdAt: string;
   updatedAt: string;
   blocks: SessionBlockResponse[];
@@ -168,8 +170,8 @@ export interface SessionSummaryResponse {
 
 export interface GymSessionSettings {
   defaultVisibility: VisibilityPolicy;
-  // IANA time zone (e.g. Europe/Paris)
-  timeZone: string;
+  // IANA time zone of the gym (read-only here: kept in Antares, box settings)
+  timeZone?: string;
 }
 
 export interface SessionReferenceData {

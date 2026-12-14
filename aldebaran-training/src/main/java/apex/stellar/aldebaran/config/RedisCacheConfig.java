@@ -54,6 +54,9 @@ public class RedisCacheConfig {
   /** Cache name for Workout of the Day (WOD) data. */
   public static final String CACHE_WODS = "wods";
 
+  /** Cache name for a gym's type and time zone, read from Antares (default TTL, 10 min). */
+  public static final String CACHE_GYM_FACTS = "gym-facts";
+
   /**
    * Configures the {@link RedisCacheManager} with custom serializers for specific DTOs.
    *

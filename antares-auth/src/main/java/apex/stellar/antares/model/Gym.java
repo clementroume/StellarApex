@@ -42,6 +42,9 @@ public class Gym implements Serializable {
 
   @Serial private static final long serialVersionUID = 1L;
 
+  /** Time zone of a new gym until its staff changes it. */
+  public static final String DEFAULT_TIME_ZONE = "Europe/Paris";
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -83,6 +86,14 @@ public class Gym implements Serializable {
    */
   @Column(name = "is_auto_subscription", nullable = false)
   private boolean isAutoSubscription;
+
+  /**
+   * IANA time zone of the gym (D267): places local days and class times; read by Aldebaran and Rigel
+   * through the internal API.
+   */
+  @Column(name = "time_zone", nullable = false, length = 64)
+  @Builder.Default
+  private String timeZone = DEFAULT_TIME_ZONE;
 
   /** The lifecycle status of the Gym (e.g., pending admin approval). */
   @Enumerated(EnumType.STRING)

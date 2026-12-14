@@ -14,9 +14,9 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Session settings of a gym (D30): the default visibility policy of its sessions and the time zone
- * used to place "the day of the session" and "the next day" in time. A gym without a row uses the
- * defaults of {@code SessionSettingsService}.
+ * Session settings of a gym (D30): the default visibility policy of its sessions. A gym without a
+ * row uses the default of {@code SessionSettingsService}. The time zone is the gym's, in Antares
+ * (D267).
  */
 @Getter
 @Setter
@@ -34,7 +34,4 @@ public class GymSessionSettings {
   @Enumerated(EnumType.STRING)
   @Column(name = "default_visibility", nullable = false, length = 30)
   private VisibilityPolicy defaultVisibility;
-
-  @Column(name = "time_zone", nullable = false, length = 50)
-  private String timeZone;
 }

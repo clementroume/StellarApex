@@ -15,6 +15,7 @@ COPY pom.xml .
 COPY sol-commons/pom.xml sol-commons/
 COPY antares-auth/pom.xml antares-auth/
 COPY aldebaran-training/pom.xml aldebaran-training/
+COPY rigel-planning/pom.xml rigel-planning/
 COPY bellatrix-swagger/pom.xml bellatrix-swagger/
 COPY bellatrix-swagger/src bellatrix-swagger/src
 

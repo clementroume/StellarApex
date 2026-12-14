@@ -22,5 +22,17 @@
     "cookieDomainRewrite": {
       "stellar.apex": "localhost"
     }
+  },
+  "/rigel": {
+    "target": "https://localhost",
+    "secure": false,
+    "changeOrigin": false,
+    "headers": {
+      "Host": "stellar.apex",
+      "Origin": "https://stellar.apex"
+    },
+    "cookieDomainRewrite": {
+      "stellar.apex": "localhost"
+    }
   }
 }

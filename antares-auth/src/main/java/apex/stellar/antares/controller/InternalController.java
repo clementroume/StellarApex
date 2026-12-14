@@ -5,6 +5,7 @@ import apex.stellar.antares.dto.GymTypeResponse;
 import apex.stellar.antares.dto.UserDivisionResponse;
 import apex.stellar.antares.service.AthleteProfileService;
 import apex.stellar.antares.service.GymService;
+import apex.stellar.sol.identity.GymRole;
 import apex.stellar.sol.internal.InternalSecretFilter;
 import io.swagger.v3.oas.annotations.Hidden;
 import java.util.List;
@@ -33,29 +34,33 @@ public class InternalController {
   private final AthleteProfileService athleteProfileService;
 
   /**
-   * Tells whether a gym is a virtual programming or a physical box. Used by Aldebaran to keep
-   * competitions and WOD copies to physical gyms.
+   * Tells whether a gym is a virtual programming or a physical box, and its time zone. Used by
+   * Aldebaran (competitions and WOD copies stay in physical gyms, local days of sessions) and Rigel
+   * (planning of physical boxes only, class times).
    *
    * @param gymId The ID of the gym.
-   * @return {@code {"programming": true|false}}, 404 for an unknown gym.
+   * @return {@code {"programming": true|false, "timeZone": "Europe/Paris"}}, 404 for an unknown
+   *     gym.
    */
   @GetMapping("/gyms/{gymId}")
   public ResponseEntity<GymTypeResponse> getGymType(@PathVariable Long gymId) {
-    return ResponseEntity.ok(new GymTypeResponse(gymService.isProgramming(gymId)));
+    return ResponseEntity.ok(gymService.getGymFacts(gymId));
   }
 
   /**
    * Tells whether a user holds a usable membership in a gym (ACTIVE membership, and ACTIVE gym or
-   * OWNER/PROGRAMMER role). Used by Aldebaran before gym staff log a score for an athlete.
+   * OWNER/PROGRAMMER role), and their role. Used by Aldebaran before gym staff log a score for an
+   * athlete, and by Rigel for a class's coach and a member added by staff.
    *
    * @param gymId The ID of the gym.
    * @param userId The ID of the user.
-   * @return {@code {"member": true|false}}.
+   * @return {@code {"member": true|false, "role": "COACH"|null}}.
    */
   @GetMapping("/gyms/{gymId}/members/{userId}")
   public ResponseEntity<GymMemberCheckResponse> isMember(
       @PathVariable Long gymId, @PathVariable Long userId) {
-    return ResponseEntity.ok(new GymMemberCheckResponse(gymService.isUsableMember(gymId, userId)));
+    GymRole role = gymService.usableRole(gymId, userId);
+    return ResponseEntity.ok(new GymMemberCheckResponse(role != null, role));
   }
 
   /**

@@ -67,6 +67,7 @@ public class DevGymWodSeeder implements ApplicationRunner {
   private final DevScoreSeeder devScoreSeeder;
   private final DemoPrograms demoPrograms;
   private final DemoProgramScores demoProgramScores;
+  private final DemoPlanningAnnouncer demoPlanningAnnouncer;
   private final TransactionTemplate transactionTemplate;
   private final Clock clock;
   private final int maxAttempts;
@@ -81,6 +82,7 @@ public class DevGymWodSeeder implements ApplicationRunner {
    * @param devScoreSeeder Public test and benchmark scores.
    * @param demoPrograms The demo programs' sessions.
    * @param demoProgramScores The demo programs' journals and scores.
+   * @param demoPlanningAnnouncer Announces the box program's sessions to the planning.
    * @param transactionManager Transaction manager used for the background seeding.
    * @param clock The application clock (the seed day centres the programs).
    * @param maxAttempts Number of lookups before giving up.
@@ -94,6 +96,7 @@ public class DevGymWodSeeder implements ApplicationRunner {
       DevScoreSeeder devScoreSeeder,
       DemoPrograms demoPrograms,
       DemoProgramScores demoProgramScores,
+      DemoPlanningAnnouncer demoPlanningAnnouncer,
       PlatformTransactionManager transactionManager,
       Clock clock,
       @Value("${aldebaran.dev-seeder.max-attempts:12}") int maxAttempts,
@@ -104,6 +107,7 @@ public class DevGymWodSeeder implements ApplicationRunner {
     this.devScoreSeeder = devScoreSeeder;
     this.demoPrograms = demoPrograms;
     this.demoProgramScores = demoProgramScores;
+    this.demoPlanningAnnouncer = demoPlanningAnnouncer;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
     this.clock = clock;
     this.maxAttempts = maxAttempts;
@@ -159,6 +163,11 @@ public class DevGymWodSeeder implements ApplicationRunner {
     Map<String, Long> users = users();
     for (DemoPrograms.Program program : programs) {
       demoProgramScores.seed(program, gymOf(program, ids), users, today);
+    }
+    for (DemoPrograms.Program program : programs) {
+      if (!"ZEUS".equals(program.key())) {
+        demoPlanningAnnouncer.announce(gymOf(program, ids), program.titlePrefix());
+      }
     }
   }
 

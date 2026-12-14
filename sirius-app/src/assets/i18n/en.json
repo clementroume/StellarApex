@@ -1815,6 +1815,8 @@
       "INVITE_HINT": "Pre-fills the box or program and the code: share it with your athletes.",
       "AUTO": "Automatic enrollment",
       "AUTO_DESC": "New members are active at once, without staff approval.",
+      "TIME_ZONE": "Time zone",
+      "TIME_ZONE_HINT": "Places the days of the sessions and the class times (e.g. Europe/Paris).",
       "DANGER": "Danger zone",
       "TRANSFER": "Transfer",
       "TRANSFER_TITLE_BOX": "Transfer the box",
@@ -2066,10 +2068,8 @@
     },
     "SETTINGS": {
       "TITLE": "Sessions",
-      "DESC": "Default visibility rule of new sessions and time zone of the box.",
+      "DESC": "Default visibility rule of new sessions.",
       "DEFAULT": "Default visibility",
-      "TIME_ZONE": "Time zone",
-      "TIME_ZONE_HINT": "Places \"on the day at 6 pm\" and \"the day after\" in time (e.g. Europe/Paris).",
       "SAVED": "Session settings saved."
     },
     "JOURNAL": {

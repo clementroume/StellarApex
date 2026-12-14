@@ -42,6 +42,7 @@ class BellatrixControllerIT {
     // Point both services to the WireMock instance
     registry.add("swagger.services.antares.url", () -> "http://localhost:18080");
     registry.add("swagger.services.aldebaran.url", () -> "http://localhost:18080");
+    registry.add("swagger.services.rigel.url", () -> "http://localhost:18080");
   }
 
   @BeforeEach
@@ -70,6 +71,19 @@ class BellatrixControllerIT {
                             }
                           }
                         }
+                        """)));
+
+    // Mock Rigel OpenAPI response
+    stubFor(
+        WireMock.get(urlEqualTo("/rigel-docs"))
+            .willReturn(
+                aResponse()
+                    .withStatus(200)
+                    .withHeader("Content-Type", "application/json")
+                    .withBody(
+                        """
+                        {"openapi": "3.0.1", "info": {"title": "Rigel Planning API"},
+                         "paths": {"/rigel/bookings/me": {}}}
                         """)));
 
     // Mock Aldebaran OpenAPI response
@@ -139,6 +153,16 @@ class BellatrixControllerIT {
         .andExpect(jsonPath("$.info.title").value("Aldebaran Training API"))
         .andExpect(jsonPath("$.paths").exists())
         .andExpect(jsonPath("$.paths['/aldebaran/workouts']").exists());
+  }
+
+  @Test
+  @DisplayName("GET /rigel-docs should return the planning OpenAPI specification")
+  void testGetRigelApiDocs() throws Exception {
+    mockMvc
+        .perform(get("/rigel-docs"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.info.title").value("Rigel Planning API"))
+        .andExpect(jsonPath("$.paths['/rigel/bookings/me']").exists());
   }
 
   @Test

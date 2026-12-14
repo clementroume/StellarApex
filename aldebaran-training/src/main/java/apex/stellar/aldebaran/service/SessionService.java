@@ -33,6 +33,10 @@ import apex.stellar.aldebaran.security.AldebaranUserPrincipal;
 import apex.stellar.aldebaran.security.SecurityService;
 import apex.stellar.aldebaran.security.SessionSecurity;
 import apex.stellar.aldebaran.security.WodSecurity;
+import apex.stellar.sol.events.EventPublisher;
+import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.events.contract.SessionDeleted;
+import apex.stellar.sol.events.contract.SessionUpserted;
 import apex.stellar.sol.problem.ResourceNotFoundException;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -94,6 +98,8 @@ public class SessionService {
   private final SessionLogService sessionLogService;
   private final SecurityService securityService;
   private final BalanceMaintenanceService balanceMaintenance;
+  private final GymFactsService gymFactsService;
+  private final EventPublisher eventPublisher;
 
   // -------------------------------------------------------------------------
   // READ
@@ -201,6 +207,7 @@ public class SessionService {
         applyBlocks(session, request.blocks(), principal, BlockLocks.NONE);
     Session saved = sessionRepository.saveAndFlush(session);
     orphans.forEach(wodService::deleteSessionWod);
+    publishUpserted(saved);
     log.info("Created session id={} (gym {}) with {} blocks", saved.getId(), saved.getGymId(),
         saved.getBlocks().size());
     return toResponse(saved, principal);
@@ -215,9 +222,13 @@ public class SessionService {
    */
   @Transactional
   public void moveDate(Session session, LocalDate date) {
+    if (!date.equals(session.getDate())) {
+      // Rigel relinks the classes of the new day and sends their end again
+      session.setPlannedUntil(null);
+    }
     session.schedule(session.getType(), date);
     applyVisibility(session, session.getVisibilityPolicy(), null);
-    sessionRepository.save(session);
+    publishUpserted(sessionRepository.save(session));
   }
 
   /**
@@ -250,8 +261,13 @@ public class SessionService {
     SessionType oldType = session.getType();
     LocalDate oldDate = session.getDate();
     session.schedule(request.type(), request.date());
-    if (logged && (oldType != session.getType() || !oldDate.equals(session.getDate()))) {
+    boolean moved = oldType != session.getType() || !oldDate.equals(session.getDate());
+    if (logged && moved) {
       throw new WodLockedException("error.session.frame.locked", id);
+    }
+    if (moved) {
+      // Rigel relinks the classes of the new days and sends their end again
+      session.setPlannedUntil(null);
     }
     applyVisibility(
         session,
@@ -263,6 +279,7 @@ public class SessionService {
         applyBlocks(session, request.blocks(), principal, locksOf(session, logged));
     Session saved = sessionRepository.saveAndFlush(session);
     orphans.forEach(wodService::deleteSessionWod);
+    publishUpserted(saved);
     if (logged) {
       balanceMaintenance.sessionChanged(id);
     }
@@ -305,10 +322,70 @@ public class SessionService {
             .filter(w -> w != null && !w.isStandalone())
             .map(Wod::getId)
             .toList();
+    if (isPhysicalBoxSession(session)) {
+      eventPublisher.publish(
+          EventTypes.SESSION_DELETED, new SessionDeleted(session.getId(), session.getGymId()));
+    }
     sessionRepository.delete(session);
     sessionRepository.flush();
     owned.forEach(wodService::deleteSessionWod);
     log.info("Deleted session id={}", id);
+  }
+
+  /**
+   * Records the end of the last class linked to a session in Rigel (event {@code
+   * rigel.session.slots-changed}, D271): {@code AFTER} / {@code AFTER_PARTICIPANTS} content opens
+   * then, or the next day at 00:00 without classes. Other policies keep their opening.
+   *
+   * @param sessionId The session (an unknown one is ignored: it was deleted meanwhile).
+   * @param plannedUntil End of the last scheduled class linked to it, or null.
+   */
+  @Transactional
+  public void applyPlannedUntil(Long sessionId, Instant plannedUntil) {
+    sessionRepository
+        .findById(sessionId)
+        .ifPresent(
+            session -> {
+              session.setPlannedUntil(plannedUntil);
+              VisibilityPolicy policy = session.getVisibilityPolicy();
+              if (policy == VisibilityPolicy.AFTER
+                  || policy == VisibilityPolicy.AFTER_PARTICIPANTS) {
+                session.setContentVisibleFrom(afterOpening(session));
+              }
+              sessionRepository.save(session);
+            });
+  }
+
+  /** Tells Rigel about a session of a physical box (its classes are linked to it). */
+  private void publishUpserted(Session session) {
+    if (isPhysicalBoxSession(session)) {
+      eventPublisher.publish(
+          EventTypes.SESSION_UPSERTED,
+          new SessionUpserted(
+              session.getId(),
+              session.getGymId(),
+              session.getType().name(),
+              session.getDiscipline().name(),
+              session.getDate(),
+              session.getEndDate(),
+              session.getTitle()));
+    }
+  }
+
+  private boolean isPhysicalBoxSession(Session session) {
+    return session.getGymId() != null
+        && !gymFactsService.factsOf(session.getGymId()).programming();
+  }
+
+  /** AFTER opening: the end of the last linked class, else the day after the session at 00:00. */
+  private Instant afterOpening(Session session) {
+    return session.getPlannedUntil() != null
+        ? session.getPlannedUntil()
+        : session
+            .getEndDate()
+            .plusDays(1)
+            .atStartOfDay(settingsService.zoneOf(session.getGymId()))
+            .toInstant();
   }
 
   // -------------------------------------------------------------------------
@@ -355,7 +432,8 @@ public class SessionService {
    *       before at 00:00);
    *   <li>DAY_OF: the chosen local instant, on a day of the session (default: its first day at
    *       00:00);
-   *   <li>AFTER / AFTER_PARTICIPANTS: the day after its last day at 00:00;
+   *   <li>AFTER / AFTER_PARTICIPANTS: the end of the last class linked in the planning (D271),
+   *       else the day after its last day at 00:00;
    *   <li>PARTICIPANTS_ONLY: never for the whole gym.
    * </ul>
    */
@@ -386,8 +464,7 @@ public class SessionService {
             }
             yield local.atZone(zone).toInstant();
           }
-          case AFTER, AFTER_PARTICIPANTS ->
-              session.getEndDate().plusDays(1).atStartOfDay(zone).toInstant();
+          case AFTER, AFTER_PARTICIPANTS -> afterOpening(session);
           case PARTICIPANTS_ONLY -> null;
         };
     session.setVisibilityPolicy(policy);
@@ -625,6 +702,7 @@ public class SessionService {
         session.getAuthorId(),
         session.getVisibilityPolicy(),
         session.getContentVisibleFrom(),
+        session.getPlannedUntil(),
         session.getCreatedAt(),
         session.getUpdatedAt(),
         blocks,

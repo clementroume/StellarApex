@@ -34,12 +34,12 @@ describe('SessionSettingsCardComponent', () => {
     init();
     expect(sessionService.getSettings).toHaveBeenCalledWith(4);
     const component = fixture.componentInstance;
-    expect(component.form.getRawValue()).toEqual({defaultVisibility: 'AFTER_PARTICIPANTS', timeZone: 'Europe/Paris'});
+    expect(component.form.getRawValue()).toEqual({defaultVisibility: 'AFTER_PARTICIPANTS'});
 
     component.form.controls.defaultVisibility.setValue('PARTICIPANTS_ONLY');
     component.form.markAsDirty();
     (fixture.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
-    expect(sessionService.updateSettings).toHaveBeenCalledWith(4, {defaultVisibility: 'PARTICIPANTS_ONLY', timeZone: 'Europe/Paris'});
+    expect(sessionService.updateSettings).toHaveBeenCalledWith(4, {defaultVisibility: 'PARTICIPANTS_ONLY'});
     expect(notifications.showSuccess).toHaveBeenCalledWith('SESSION.SETTINGS.SAVED');
   });
 

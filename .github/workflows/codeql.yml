@@ -25,6 +25,7 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
       auth: ${{ steps.filter.outputs.auth }}
       training: ${{ steps.filter.outputs.training }}
+      planning: ${{ steps.filter.outputs.planning }}
       swagger: ${{ steps.filter.outputs.swagger }}
       shared: ${{ steps.filter.outputs.shared }}
       backend: ${{ steps.filter.outputs.backend }}
@@ -41,6 +42,8 @@ jobs:
               - 'antares-auth/**'
             training:
               - 'aldebaran-training/**'
+            planning:
+              - 'rigel-planning/**'
             swagger:
               - 'bellatrix-swagger/**'
             # Root Maven reactor and shared library (D274): every backend builds from them
@@ -134,6 +137,47 @@ jobs:
         uses: github/codeql-action/analyze@v4
         with:
           category: "/language:java-kotlin/training"
+
+  # ==============================================================================
+  # JOB 2b bis: ANALYZE RIGEL (PLANNING, lot F)
+  # ==============================================================================
+  analyze-planning:
+    needs: filter
+    # Run if: Scheduled scan OR Planning changes OR Shared config changes
+    if: needs.filter.outputs.is_schedule == 'true' || needs.filter.outputs.planning == 'true' || needs.filter.outputs.backend == 'true' || needs.filter.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup JDK 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: 25
+          distribution: temurin
+          cache: maven
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
+
+      - name: Build Rigel Planning
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -pl rigel-planning -am clean package -DskipTests
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:java-kotlin/planning"
 
   # ==============================================================================
   # JOB 2c: ANALYZE BELLATRIX (SWAGGER)
