@@ -1,95 +1,23 @@
 // ==============================================================================
 //  ALLOY CONFIGURATION - UNIFIED TELEMETRY COLLECTOR
-//  Architecture: OTLP Forwarder + Infrastructure Scraper + Log Aggregator
+//  Traces + metrics: OTLP pushed by the backends and Traefik, forwarded to Tempo / Prometheus.
+//  Logs: read from Docker for every container (the backends write JSON on stdout), sent to Loki.
+//  Metrics of the infrastructure: scraped here, written to Prometheus.
 // ==============================================================================
 
-// --- 1. RECEIVERS (INPUT) ---
+// --- 1. OTLP (PUSH): traces and metrics of the backends and of Traefik ---
 
-// A. OTLP RECEIVER (PUSH MODE)
-// Receives Telemetry (Metrics, Traces, Logs) pushed by Spring Boot applications.
 otelcol.receiver.otlp "default" {
   grpc { endpoint = "0.0.0.0:4317" }
   http { endpoint = "0.0.0.0:4318" }
 
+  // Logs never come over OTLP: they are read from Docker (section 3).
   output {
     metrics = [otelcol.processor.batch.default.input]
     traces  = [otelcol.processor.batch.default.input]
-    logs    = [otelcol.processor.batch.default.input]
   }
 }
 
-// B. INFRASTRUCTURE SCRAPING (PULL MODE)
-// Scrapes metrics from infrastructure components (Proxy, DB, Cache, Observability Stack).
-prometheus.scrape "infrastructure" {
-  targets = [
-    // Core Infrastructure
-    {__address__ = "altair-proxy:8082",      service = "traefik",    group = "infrastructure"},
-    {__address__ = "vega-cadvisor:8080",     service = "cadvisor",   group = "infrastructure"},
-    {__address__ = "vega-postgres:9187",     service = "postgres",   group = "infrastructure"},
-    {__address__ = "vega-redis:9121",        service = "redis",      group = "infrastructure"},
-
-    // Self-Monitoring (Observability Stack Health)
-    {__address__ = "vega-loki:3100",         service = "loki",       group = "infrastructure"},
-    {__address__ = "vega-tempo:3200",        service = "tempo",      group = "infrastructure"},
-    {__address__ = "vega-prometheus:9090",   service = "prometheus", group = "infrastructure"},
-  ]
-  scrape_interval = "15s"
-  forward_to      = [prometheus.remote_write.infra.receiver]
-}
-
-// C. SELF-MONITORING ("Monitoring the Monitor")
-// Exposes Alloy's internal health metrics to detect ingestion issues or bottlenecks.
-prometheus.exporter.self "alloy_health" {}
-
-prometheus.scrape "alloy_internal" {
-  targets    = prometheus.exporter.self.alloy_health.targets
-  forward_to = [prometheus.remote_write.infra.receiver]
-}
-
-// --- 2. LOG DISCOVERY (DOCKER SOCKET) ---
-
-// Discover running Docker containers via the Unix socket.
-discovery.docker "containers" {
-  host = "unix:///var/run/docker.sock"
-}
-
-// Log Filtering Strategy (Blacklist Mode)
-discovery.relabel "logs_infra_filter" {
-  targets = discovery.docker.containers.targets
-
-  // 1. Extract the clean container name
-  rule {
-    source_labels = ["__meta_docker_container_name"]
-    regex         = "/(.*)"
-    target_label  = "container"
-  }
-
-  // 2. Standardize the 'service_name' label to match OTel conventions
-  rule {
-    source_labels = ["__meta_docker_container_name"]
-    regex         = "/(.*)"
-    target_label  = "service_name"
-  }
-
-  // 3. Drop logs from Spring Boot applications.
-  rule {
-    source_labels = ["container"]
-    // Update this regex if you add more Spring Boot services
-    regex         = "(antares-auth|bellatrix-swagger|aldebaran-training)"
-    action        = "drop"
-  }
-}
-
-// Read logs from the filtered list of containers (Tailing)
-loki.source.docker "infra_logs" {
-  host       = "unix:///var/run/docker.sock"
-  targets    = discovery.relabel.logs_infra_filter.output
-  forward_to = [loki.write.local.receiver]
-}
-
-// --- 3. PROCESSORS ---
-
-// Batches data to optimize network throughput and reduce API calls to backends.
 otelcol.processor.batch "default" {
   timeout         = "1s"
   send_batch_size = 1000
@@ -97,13 +25,9 @@ otelcol.processor.batch "default" {
   output {
     metrics = [otelcol.exporter.otlphttp.prometheus.input]
     traces  = [otelcol.exporter.otlphttp.tempo.input]
-    logs    = [otelcol.exporter.otlphttp.loki.input]
   }
 }
 
-// --- 4. EXPORTERS (OUTPUT) ---
-
-// A. Forward Metrics to Prometheus (via OTLP Receiver)
 otelcol.exporter.otlphttp "prometheus" {
   client {
     endpoint = "http://vega-prometheus:9090/api/v1/otlp"
@@ -111,7 +35,6 @@ otelcol.exporter.otlphttp "prometheus" {
   }
 }
 
-// B. Forward Traces to Tempo
 otelcol.exporter.otlphttp "tempo" {
   client {
     endpoint = "http://vega-tempo:4318"
@@ -119,24 +42,137 @@ otelcol.exporter.otlphttp "tempo" {
   }
 }
 
-// C. Forward Application Logs to Loki (via OTLP)
-otelcol.exporter.otlphttp "loki" {
-  client {
-    endpoint = "http://vega-loki:3100/otlp"
-    tls { insecure = true }
-  }
+// --- 2. INFRASTRUCTURE METRICS (PULL) ---
+
+prometheus.scrape "infrastructure" {
+  targets = [
+    {__address__ = "altair-proxy:8082",    service = "traefik",    group = "infrastructure"},
+    {__address__ = "vega-cadvisor:8080",   service = "cadvisor",   group = "infrastructure"},
+    {__address__ = "vega-postgres:9187",   service = "postgres",   group = "infrastructure"},
+    {__address__ = "vega-redis:9121",      service = "redis",      group = "infrastructure"},
+    {__address__ = "mira-broker:15692",    service = "rabbitmq",   group = "infrastructure"},
+
+    // Self-monitoring of the observability stack
+    {__address__ = "vega-loki:3100",       service = "loki",       group = "observability"},
+    {__address__ = "vega-tempo:3200",      service = "tempo",      group = "observability"},
+    {__address__ = "vega-prometheus:9090", service = "prometheus", group = "observability"},
+  ]
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.default.receiver]
 }
 
-// D. Write Infrastructure Logs to Loki (Direct Push)
-loki.write "local" {
-  endpoint {
-    url = "http://vega-loki:3100/loki/api/v1/push"
-  }
+// RabbitMQ: depth of every queue (events of the services and their DLQ), one series per queue.
+prometheus.scrape "rabbitmq_queues" {
+  targets         = [{__address__ = "mira-broker:15692", service = "rabbitmq", group = "infrastructure"}]
+  metrics_path    = "/metrics/detailed"
+  params          = {"family" = ["queue_coarse_metrics", "queue_consumer_count"]}
+  scrape_interval = "15s"
+  forward_to      = [prometheus.remote_write.default.receiver]
 }
 
-// E. Write Scraped Metrics to Prometheus (Remote Write)
-prometheus.remote_write "infra" {
+prometheus.exporter.self "alloy" {}
+
+prometheus.scrape "alloy" {
+  targets    = prometheus.exporter.self.alloy.targets
+  forward_to = [prometheus.remote_write.default.receiver]
+}
+
+prometheus.remote_write "default" {
   endpoint {
     url = "http://vega-prometheus:9090/api/v1/write"
+  }
+}
+
+// --- 3. LOGS (DOCKER) ---
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  // service_name: the Compose service (= spring.application.name for the backends)
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service_name"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "compose_project"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.backends.receiver]
+}
+
+// The backends write one ECS JSON object per line (logging.structured.format.console=ecs).
+// The level becomes a label; the trace and span ids become structured metadata (one value per
+// request: never labels), which Grafana turns into a link to the trace in Tempo.
+loki.process "backends" {
+  stage.match {
+    selector = "{service_name=~\"antares-auth|aldebaran-training|rigel-planning|bellatrix-swagger\"}"
+
+    stage.json {
+      expressions = {
+        level    = "log.level",
+        logger   = "log.logger",
+        trace_id = "traceId",
+        span_id  = "spanId",
+      }
+    }
+
+    // Same level values as Traefik and Grafana's level colours: info, warn, error...
+    stage.template {
+      source   = "level"
+      template = "{{ ToLower .Value }}"
+    }
+
+    stage.labels {
+      values = { level = "" }
+    }
+
+    stage.structured_metadata {
+      values = { trace_id = "", span_id = "", logger = "" }
+    }
+  }
+
+  // Traefik (JSON logs and access logs): the access log of a request carries its trace id too.
+  stage.match {
+    selector = "{service_name=\"altair-proxy\"}"
+
+    stage.json {
+      expressions = {
+        level    = "level",
+        trace_id = "TraceId",
+        span_id  = "SpanId",
+      }
+    }
+
+    stage.labels {
+      values = { level = "" }
+    }
+
+    stage.structured_metadata {
+      values = { trace_id = "", span_id = "" }
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://vega-loki:3100/loki/api/v1/push"
   }
 }

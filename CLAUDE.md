@@ -17,7 +17,11 @@ own. Sirius has its own npm build. Service-specific guidance lives in the `CLAUD
 
 Infra: `docker-compose.yml` (Traefik `altair-proxy`, `castor-db` PostgreSQL 18, `pollux-cache` Redis 8,
 `mira-broker` RabbitMQ 4: events between services, `MIRA_USER` / `MIRA_PASSWORD` in `.env`),
-`docker-compose.observability.yml` (Grafana/Prometheus/Loki/Alloy). Public host: `https://stellar.apex`
+`docker-compose.observability.yml` (Vega: Alloy, Loki, Tempo, Prometheus, Grafana; included by `docker-compose.yml`,
+config in `monitoring/`, lot 11 bis): backends log ECS JSON on stdout (read from Docker by Alloy, `trace_id` as Loki
+structured metadata), send traces and metrics over OTLP when `OTLP_ENABLED`; a trace starts at Traefik. Outgoing HTTP
+calls use the injected `RestClient.Builder` (instrumented), never `RestClient.create()` / `builder()`, or the call
+leaves the trace. Public host: `https://stellar.apex`
 (`/antares`, `/aldebaran`, `/rigel`), docs on `docs.stellar.apex`. Human docs: one `README.md` per service plus
 the root one; keep them in sync with code changes.
 
@@ -27,7 +31,7 @@ the root one; keep them in sync with code changes.
 cd sirius-app && npm test          # Vitest via ng test (non-watch)
 cd sirius-app && npm run build     # production build (CI runs this)
 cd sirius-app && npm run e2e       # Playwright journeys on :4200 against the local Docker stack (optional, not in CI; see Sirius README)
-cd sirius-app && npm start         # dev server on :4200, proxies /antares, /aldebaran, /rigel to the local Traefik (Host: stellar.apex)
+cd sirius-app && npm start         # dev server on :4200, proxies /antares, /aldebaran, /rigel to the local Traefik (Host: stellar.apex), /grafana (Host: monitor.stellar.apex: Grafana with the :4200 admin session)
 ./mvnw -pl antares-auth -am verify        # from the root: unit tests + *IT (Failsafe, Testcontainers: Docker must run)
 ./mvnw -pl aldebaran-training -am verify  # -am also builds (and tests) sol-commons
 ./mvnw -pl rigel-planning -am verify      # Testcontainers PostgreSQL + Redis + RabbitMQ in every backend
@@ -172,7 +176,8 @@ and a virtual programming); there is no "active gym" in requests.
 - Events (lot F, D268 / D281 / D285): sol-commons `events` = outbox table in each service's schema (written in the business
   transaction by `EventPublisher`), relayed every second with publisher confirms to the RabbitMQ topic exchange
   `stellar.events` (routing key = type `<service>.<aggregate>.<fact>`), one quorum queue per consumer (`<service>.events`,
-  DLQ after 5 deliveries), deduplicated by `processed_events`. Contracts in `apex.stellar.sol.events.contract`
+  DLQ after 5 deliveries), deduplicated by `processed_events`; lag in the `sol.outbox.*` gauges (D280, Grafana "Events" and its
+  alerts in `monitoring/grafana`). Contracts in `apex.stellar.sol.events.contract`
   (`EventTypes`): `aldebaran.session.upserted|deleted` (box sessions only) → Rigel; `rigel.session.slots-changed`,
   `rigel.participation.confirmed|revoked` → Aldebaran (`sessions.planned_until`, `PLANNING` journals);
   `antares.membership.ended` → Rigel; `antares.gym.zone-changed` → Aldebaran, Rigel; `rigel.booking.promoted`,
@@ -260,9 +265,13 @@ Rules common to every lot session (the brief of a lot only lists what is specifi
 - Tests: targeted while working, the full suite of each touched service before proposing a commit
   (skill `run-tests`). ITs share one database: never depend on order or on another test's data.
 - Run `/code-review medium` on the branch before opening a PR and fix the confirmed findings.
-- Browser checks only on `http://localhost:4200` with the demo accounts (`docs-private/comptes-test/comptes-demo.md`,
-  password = `application.demo.password`, never repeated in chat); never credentials on
-  `https://stellar.apex`, never an admin account.
+- Browser checks on the local stack only: `http://localhost:4200` with the demo accounts
+  (`docs-private/comptes-test/comptes-demo.md`, password = `application.demo.password`, never repeated in chat).
+  Claude never types credentials on the `*.stellar.apex` hosts. Never an admin account, except D308: one platform
+  admin account dedicated to Claude, a real account (never a demo account, D68), created, promoted and signed in by
+  the user (Claude never types its password), used only on the local stack (`http://localhost:4200` and the
+  fictitious `*.stellar.apex` hosts, which resolve to 127.0.0.1); deleted, and this exception removed, as soon as
+  the app's final name is chosen and applied (at the latest before pre-production, roadmap §6).
 - Anything outside the brief is reported to the steering session in one line at once; a big addition
   goes in its own PR.
 - Handover note in `docs-private/roadmap/lot<x>-passation-<theme>.md`, project notes in

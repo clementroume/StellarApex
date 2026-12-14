@@ -1,0 +1,12 @@
+# Dashboards kept as JSON in monitoring/grafana/dashboards (edits in the UI are not saved: export
+# the JSON and commit it).
+apiVersion: 1
+
+providers:
+  - name: stellar-apex
+    folder: StellarApex
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

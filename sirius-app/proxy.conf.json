@@ -34,5 +34,17 @@
     "cookieDomainRewrite": {
       "stellar.apex": "localhost"
     }
+  },
+  "/grafana": {
+    "target": "https://localhost",
+    "secure": false,
+    "changeOrigin": false,
+    "ws": true,
+    "headers": {
+      "Host": "monitor.stellar.apex",
+      "Origin": "https://monitor.stellar.apex"
+    },
+    "hostRewrite": "localhost:4200",
+    "protocolRewrite": "http"
   }
 }

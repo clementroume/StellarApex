@@ -159,11 +159,6 @@
             <artifactId>spring-boot-starter-opentelemetry</artifactId>
             <groupId>org.springframework.boot</groupId>
         </dependency>
-        <dependency>
-            <artifactId>opentelemetry-logback-appender-1.0</artifactId>
-            <groupId>io.opentelemetry.instrumentation</groupId>
-            <version>2.34.0-alpha</version>
-        </dependency>
 
         <dependency>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>

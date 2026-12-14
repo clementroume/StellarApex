@@ -15,6 +15,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProp
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -25,6 +26,7 @@ import tools.jackson.databind.json.JsonMapper;
  * writer, relay to RabbitMQ, topology and, when the service declares {@link EventHandler} beans,
  * its queue listener. The service provides the {@code outbox_events} / {@code processed_events}
  * tables in its own schema (Flyway) and {@code spring.rabbitmq.publisher-confirm-type=correlated}.
+ * With Micrometer on the classpath, {@link OutboxMetrics} reports the outbox lag (D280).
  */
 @AutoConfiguration(
     afterName = {
@@ -129,5 +131,26 @@ public class SolEventsAutoConfiguration {
     container.setPrefetchCount(10);
     container.setMissingQueuesFatal(false);
     return container;
+  }
+
+  /** Outbox lag metrics (D280), when Micrometer is present (actuator). */
+  @Configuration(proxyBeanMethods = false)
+  @ConditionalOnClass(name = "io.micrometer.core.instrument.binder.MeterBinder")
+  static class OutboxMetricsConfiguration {
+
+    /**
+     * @param transactionManager The service's transaction manager.
+     * @param clock Application clock.
+     * @param properties Event settings.
+     * @return The outbox lag gauges, bound to every meter registry by Spring Boot.
+     */
+    @Bean
+    OutboxMetrics outboxMetrics(
+        PlatformTransactionManager transactionManager,
+        Clock clock,
+        SolEventsProperties properties) {
+      return new OutboxMetrics(
+          new TransactionTemplate(transactionManager), clock, properties.producer());
+    }
   }
 }

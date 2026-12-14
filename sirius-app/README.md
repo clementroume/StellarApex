@@ -34,7 +34,9 @@ npm run e2e:clean   # delete the data left by the e2e journeys (local database)
 
 `npm start` proxies `/antares`, `/aldebaran` and `/rigel` to the local Traefik (`https://localhost` with
 `Host: stellar.apex`, `proxy.conf.json`; the Docker stack must run) and rewrites the session cookies
-for `localhost`, so the app on `http://localhost:4200` works with the dev seed accounts.
+for `localhost`, so the app on `http://localhost:4200` works with the dev seed accounts. It also proxies
+`/grafana` (`Host: monitor.stellar.apex`): signed in on `:4200` with a platform admin,
+`http://localhost:4200/grafana/` opens Grafana (Antares checks the admin session as on `monitor.stellar.apex`).
 
 ## Project Structure
 

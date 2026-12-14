@@ -1,6 +1,5 @@
 package apex.stellar.bellatrix;
 
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,10 +14,9 @@ import org.springframework.web.client.RestClient;
  * and prevents direct exposure of internal ports.
  */
 @RestController
-@RequiredArgsConstructor
 public class BellatrixController {
 
-  private final RestClient restClient = RestClient.create();
+  private final RestClient restClient;
 
   @Value("${swagger.services.antares.url}")
   private String antaresUrl;
@@ -28,6 +26,16 @@ public class BellatrixController {
 
   @Value("${swagger.services.rigel.url}")
   private String rigelUrl;
+
+  /**
+   * Builds the proxy on Spring's RestClient builder (instrumented): each call to a service is a
+   * span of the request's trace and carries its {@code traceparent}.
+   *
+   * @param builder Spring's RestClient builder.
+   */
+  public BellatrixController(RestClient.Builder builder) {
+    this.restClient = builder.build();
+  }
 
   /**
    * Proxy for the authentication service (Antares) documentation. Calls the internal endpoint

@@ -1,0 +1,195 @@
+# Grafana alerting, provisioned (lot 11 bis, D280). Read-only in the UI: change this file.
+# Mails go through the SMTP server of docker-compose.observability.yml (local: Mailpit, http://localhost:8025)
+# to GRAFANA_ALERT_EMAIL. Grafana expands ${VAR} here (environment); the templates keep a plain $labels / $values.
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: StellarApex e-mail
+    receivers:
+      - uid: stellar-email
+        type: email
+        settings:
+          addresses: ${GRAFANA_ALERT_EMAIL}
+          singleEmail: true
+
+policies:
+  - orgId: 1
+    receiver: StellarApex e-mail
+    group_by: [grafana_folder, alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 4h
+
+groups:
+  # --- Events between services: outbox, RabbitMQ (D280) ---
+  - orgId: 1
+    name: Events
+    folder: StellarApex
+    interval: 1m
+    rules:
+      - uid: stellar-outbox-lag
+        title: Outbox not relayed
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: "max by (producer) (sol_outbox_oldest_age_seconds)", instant: true, range: false }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [120] } }] }
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.producer }}: an outbox event has waited {{ humanizeDuration $values.A.Value }}"
+          description: >-
+            The relay of {{ $labels.producer }} cannot publish to RabbitMQ (broker down, refused or unconfirmed
+            publication). Events wait in the outbox, nothing is lost; see the OutboxRelay warnings in the logs.
+          dashboardUId: stellar-events
+
+      - uid: stellar-dead-letters
+        title: Events dead-lettered
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'sum by (queue) (rabbitmq_detailed_queue_messages{queue=~".+\\.dlq"})', instant: true, range: false }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.queue }}: {{ $values.A.Value }} event(s) failed 5 deliveries"
+          description: >-
+            A handler refused these events 5 times. Read them in the RabbitMQ admin UI, fix the cause, then move
+            them back to their queue (deduplication makes a replay safe).
+          dashboardUId: stellar-events
+
+      - uid: stellar-unrouted
+        title: Events nobody handles
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'sum(rabbitmq_detailed_queue_messages{queue="stellar.unrouted"})', instant: true, range: false }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $values.A.Value }} event(s) in stellar.unrouted"
+          description: >-
+            A service published a type no queue is bound to (missing EventHandler, or its consumer not deployed
+            yet). The events are kept in stellar.unrouted.
+          dashboardUId: stellar-events
+
+      - uid: stellar-no-consumer
+        title: Event queue without consumer
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: 'sum by (queue) (rabbitmq_detailed_queue_consumers{queue=~".+\\.events"})', instant: true, range: false }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [1] } }] }
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.queue }} has no consumer"
+          description: The service reading this queue is down or lost its RabbitMQ connection; events pile up in it.
+          dashboardUId: stellar-events
+
+  # --- Services and infrastructure ---
+  - orgId: 1
+    name: Services
+    folder: StellarApex
+    interval: 1m
+    rules:
+      - uid: stellar-service-silent
+        title: Backend stopped reporting
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 1200, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              # Seen in the last 20 min, no metric now (OTLP pushes every 30 s; a sample is stale after
+              # 5 min). A service stopped on purpose resolves by itself within 20 min.
+              expr: >-
+                group by (service_name) (max_over_time(process_uptime_milliseconds[20m]))
+                unless group by (service_name) (process_uptime_milliseconds)
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service_name }} sends no metrics any more"
+          description: The service is stopped, restarting in a loop, or cannot reach Alloy (OTLP_ENABLED, OTLP_ENDPOINT).
+          dashboardUId: stellar-services
+
+      - uid: stellar-target-down
+        title: Infrastructure target down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model: { refId: A, expr: "max by (service) (up)", instant: true, range: false }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [1] } }] }
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.service }} cannot be scraped"
+          description: Alloy cannot read the metrics of this container (stopped, or its exporter lost its target).
+          dashboardUId: stellar-infrastructure
+
+      - uid: stellar-http-5xx
+        title: Server errors through Traefik
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: >-
+                sum by (exported_service) (rate(traefik_service_requests_total{code=~"5.."}[5m]))
+                / sum by (exported_service) (rate(traefik_service_requests_total[5m]))
+              instant: true
+              range: false
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0.05] } }] }
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.exported_service }}: {{ humanizePercentage $values.A.Value }} of the responses are 5xx"
+          description: More than 5 % of the requests fail on the server side over 5 minutes; open the logs at level error.
+          dashboardUId: stellar-infrastructure

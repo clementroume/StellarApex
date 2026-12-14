@@ -31,18 +31,22 @@ public class AntaresClient {
   private final RestClient restClient;
 
   /**
-   * Builds the client with short timeouts, so that an Antares outage fails fast.
+   * Builds the client with short timeouts, so that an Antares outage fails fast. The builder is
+   * Spring's (instrumented): each call is a span of the request's trace and carries its {@code
+   * traceparent} to Antares.
    *
+   * @param builder Spring's RestClient builder (a new instance per injection point).
    * @param baseUrl Antares base URL on the internal network.
    * @param internalSecret The secret shared by the StellarApex services.
    * @param timeout Connect and read timeout.
    */
   @Autowired
   public AntaresClient(
+      RestClient.Builder builder,
       @Value("${application.antares.url}") String baseUrl,
       @Value("${application.security.internal-secret}") String internalSecret,
       @Value("${application.antares.timeout:3s}") Duration timeout) {
-    this(RestClient.builder().requestFactory(requestFactory(timeout)), baseUrl, internalSecret);
+    this(builder.requestFactory(requestFactory(timeout)), baseUrl, internalSecret);
   }
 
   /**
