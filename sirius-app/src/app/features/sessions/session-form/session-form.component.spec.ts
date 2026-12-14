@@ -156,6 +156,22 @@ describe('SessionFormComponent', () => {
     expect(notifications.showError).toHaveBeenCalledWith('Locked');
   });
 
+  it('should tell when "after" opens from the planning (lot F, D271)', () => {
+    const existing = {
+      id: 5, type: 'WOD', discipline: 'CROSSFIT', date: '2026-11-03', endDate: '2026-11-03', gymId: 4, authorId: 1,
+      visibilityPolicy: 'AFTER', plannedUntil: '2026-11-03T19:30:00Z', createdAt: '', updatedAt: '', blocks: [],
+      capabilities: {canModify: true, canDelete: true, contentVisible: true, canLog: false}
+    } as unknown as SessionResponse;
+    sessionService.getSession.mockReturnValue(of(existing));
+    init({id: '5'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-slot="planned-opening"]')?.textContent).toContain('SESSION.FORM.PLANNED_OPENING');
+
+    component.form.patchValue({visibilityPolicy: 'DAY_OF'});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-slot="planned-opening"]')).toBeNull();
+  });
+
   it('should freeze scored blocks, keep checked ones editable, and lock the frame once logged', () => {
     const caps = (frozen: boolean, canDelete: boolean) => ({canModify: !frozen, canDelete, frozen});
     const existing = {

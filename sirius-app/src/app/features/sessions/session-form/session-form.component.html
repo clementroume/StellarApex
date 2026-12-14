@@ -73,6 +73,9 @@
             <button type="button" id="edit-visibility" class="text-primary hover:underline" (click)="showVisibility.set(true)">{{ 'SESSION.FORM.CHANGE' | translate }}</button>
           </p>
         }
+        @if (plannedOpening(); as opening) {
+          <p class="text-xs text-muted-foreground" data-slot="planned-opening">{{ 'SESSION.FORM.PLANNED_OPENING' | translate: {time: opening} }}</p>
+        }
       }
 
       @if (showMore()) {

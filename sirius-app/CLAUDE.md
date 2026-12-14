@@ -8,8 +8,8 @@ the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.
 
 - `src/app/api/<service>/{models,services}`: one Angular service per backend resource, DTO interfaces
   mirroring the backend (`antares` = auth/users/gyms/memberships, `aldebaran` = muscles/movements/WODs/
-  scores/sessions).
-  URLs built from `environment.authUrl` (`/antares`) / `environment.trainingUrl` (`/aldebaran`).
+  scores/sessions, `rigel` = planning).
+  URLs built from `environment.authUrl` (`/antares`) / `environment.trainingUrl` (`/aldebaran`) / `environment.planningUrl` (`/rigel`).
 - `src/app/core`: guards, interceptors, layout (navbar, bottom-nav, space-nav, `spaces.service`, main-layout,
   support banner), cross-cutting
   services, shared models (`Slice<T>`, `ProblemDetail`).
@@ -289,6 +289,14 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   faite" come from `SessionResponse.capabilities`, the per-block lock (frozen / checked) from
   `SessionBlockResponse.capabilities` (a frozen block sends its WOD by `wodId`, never inline); the policy list for a program is restricted in
   the UI only for comfort (Aldebaran refuses the others).
+- Planning (`features/planning`, lot F, physical boxes only: `planningGymSelection(permission?)` in `planning-gym.ts`,
+  `planningBoxes`): `schedule` (`/box/schedule`, day choice + "My bookings"), `slot-detail` (`/box/schedule/classes/:id`:
+  booked list and attendance for staff, changes for `MANAGE_SCHEDULE`, session link for `WOD_WRITE`), `schedule-manage`
+  (`/box/schedule/manage`, `gymPermissionGuard('MANAGE_SCHEDULE')`: tracks, recurring week "from a day", one-off class,
+  booking window). Buttons follow `SlotResponse.capabilities`; names through `MemberNames` (provided per component,
+  Antares display names); coaches = `GymAthlete.role` not ATHLETE (Rigel refuses the others). Times are the box's local
+  times sent by Rigel (`date`, `startTime`), never converted; track colours are theme utilities (`trackDotClass`).
+  Specs share `planning.testing.ts`.
 
 ## Muscle model (3D)
 

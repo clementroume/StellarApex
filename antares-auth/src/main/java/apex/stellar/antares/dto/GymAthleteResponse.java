@@ -1,6 +1,7 @@
 package apex.stellar.antares.dto;
 
 import apex.stellar.antares.model.Division;
+import apex.stellar.sol.identity.GymRole;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -16,4 +17,8 @@ public record GymAthleteResponse(
     @Schema(description = "First name and last-name initial", example = "Clément R.")
         String displayName,
     @Schema(description = "Competition division, null when not chosen", example = "WOMEN")
-        Division division) {}
+        Division division,
+    @Schema(
+            description = "Role in the gym (planning: the coach of a class is staff)",
+            example = "COACH")
+        GymRole role) {}

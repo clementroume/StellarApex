@@ -574,7 +574,8 @@ class GymControllerIT extends BaseIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(1))
         .andExpect(jsonPath("$[0].id").value(testUser.getId()))
-        .andExpect(jsonPath("$[0].displayName").value("Test U."));
+        .andExpect(jsonPath("$[0].displayName").value("Test U."))
+        .andExpect(jsonPath("$[0].role").isNotEmpty());
 
     // When: the caller's membership is no longer usable (left the gym) -> Forbidden
     Membership m =

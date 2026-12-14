@@ -1,0 +1,222 @@
+import {ChangeDetectionStrategy, Component, computed, effect, inject, signal} from '@angular/core';
+import {HttpContext} from '@angular/common/http';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {RouterLink} from '@angular/router';
+import {TranslatePipe, TranslateService} from '@ngx-translate/core';
+import {NgIcon, provideIcons} from '@ng-icons/core';
+import {HlmButton} from '@spartan-ng/helm/button';
+import {HlmBadge} from '@spartan-ng/helm/badge';
+import {HlmSpinner} from '@spartan-ng/helm/spinner';
+import {SlotService} from '../../../api/rigel/services/slot.service';
+import {SlotResponse} from '../../../api/rigel/models/planning.model';
+import {AccessService} from '../../../core/services/access.service';
+import {NotificationService} from '../../../core/services/notification.service';
+import {BYPASS_LOADER} from '../../../core/interceptors/loading.interceptor';
+import {problemDetailOf} from '../../../core/models/problem-detail.model';
+import {PageComponent} from '../../../shared/component/page/page.component';
+import {StaffGymPickerComponent} from '../../box/staff-gym';
+import {addDays, localDate, mondayOf, weekRange} from '../../sessions/session.utils';
+import {planningGymSelection} from '../planning-gym';
+import {MemberNames} from '../member-names';
+import {endTime, hhmm, sortSlots, trackDotClass} from '../planning.utils';
+import {heroChevronLeft, heroChevronRight, heroCog6Tooth} from '@ng-icons/heroicons/outline';
+
+type Tab = 'planning' | 'mine';
+
+/**
+ * My box › Planning (lot F, D277): the classes of a physical box, one day at a time, and the
+ * caller's bookings. Booking and cancelling follow each class's `capabilities`; Rigel decides.
+ */
+@Component({
+  viewProviders: [provideIcons({heroChevronLeft, heroChevronRight, heroCog6Tooth})],
+  providers: [MemberNames],
+  selector: 'app-schedule',
+  standalone: true,
+  imports: [RouterLink, TranslatePipe, NgIcon, HlmButton, HlmBadge, HlmSpinner, PageComponent, StaffGymPickerComponent],
+  templateUrl: './schedule.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class ScheduleComponent {
+  // --- INJECTIONS ---
+  private readonly slotService = inject(SlotService);
+  private readonly accessService = inject(AccessService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly translate = inject(TranslateService);
+  protected readonly names = inject(MemberNames);
+
+  // --- STATE (SIGNALS & VARIABLES) ---
+  protected readonly gym = planningGymSelection();
+  protected readonly today = localDate();
+  protected readonly tab = signal<Tab>('planning');
+  protected readonly monday = signal(mondayOf(this.today));
+  protected readonly day = signal(this.today);
+  private readonly slots = signal<SlotResponse[]>([]);
+  private readonly mine = signal<SlotResponse[]>([]);
+  protected readonly isLoading = signal(false);
+  protected readonly hasError = signal(false);
+  /** Class whose booking is being sent (its buttons wait). */
+  protected readonly busyId = signal<number | null>(null);
+
+  // --- COMPUTED STATE ---
+  private readonly lang = computed(() => this.translate.currentLang() ?? this.translate.fallbackLang() ?? 'en');
+  protected readonly days = computed(() => Array.from({length: 7}, (_, i) => {
+    const day = addDays(this.monday(), i);
+    const date = new Date(`${day}T12:00:00`);
+    return {
+      day,
+      weekday: date.toLocaleDateString(this.lang(), {weekday: 'short'}),
+      number: date.getDate(),
+      isToday: day === this.today
+    };
+  }));
+  protected readonly weekLabel = computed(() => this.translate.instant('SESSION.WEEK_OF',
+    weekRange(this.monday(), addDays(this.monday(), 6), this.lang())));
+  protected readonly isCurrentWeek = computed(() => this.monday() === mondayOf(this.today));
+  protected readonly daySlots = computed(() => sortSlots(this.slots().filter(s => s.date === this.day())));
+  /** Bookings still to come, then the past ones (with attendance), newest first. */
+  protected readonly upcoming = computed(() =>
+    sortSlots(this.mine().filter(s => this.shownInMine(s) && !s.started)));
+  protected readonly past = computed(() =>
+    sortSlots(this.mine().filter(s => this.shownInMine(s) && s.started)).reverse());
+  protected readonly canManage = computed(() => {
+    const id = this.gym.gymId();
+    return id !== null && this.accessService.hasGymPermission(id, 'MANAGE_SCHEDULE');
+  });
+  /** Box name of a booking, shown when the user belongs to several boxes. */
+  protected readonly severalBoxes = computed(() => this.gym.candidates().length > 1);
+
+  // --- LIFECYCLE ---
+  constructor() {
+    effect(() => {
+      const gymId = this.gym.gymId();
+      if (this.tab() === 'planning' && gymId !== null) this.loadWeek(gymId, this.monday());
+    });
+    effect(() => {
+      if (this.tab() === 'mine') this.loadMine();
+    });
+    this.slotService.refreshNeeded$.pipe(takeUntilDestroyed()).subscribe(() => this.reload());
+  }
+
+  // --- DATA FETCHING ---
+  private loadWeek(gymId: number, monday: string): void {
+    this.isLoading.set(true);
+    this.hasError.set(false);
+    this.slotService.getSlots(gymId, monday, addDays(monday, 6), new HttpContext().set(BYPASS_LOADER, true)).subscribe({
+      next: slots => {
+        this.slots.set(slots);
+        this.names.ensure(slots.map(s => s.coachId));
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.slots.set([]);
+        this.hasError.set(true);
+        this.isLoading.set(false);
+      }
+    });
+  }
+
+  /** The caller's classes from two weeks back to two weeks ahead (Rigel lists 31 days at most). */
+  private loadMine(): void {
+    this.isLoading.set(true);
+    this.hasError.set(false);
+    this.slotService.getMyBookings(addDays(this.today, -14), addDays(this.today, 16),
+      new HttpContext().set(BYPASS_LOADER, true)).subscribe({
+      next: slots => {
+        this.mine.set(slots);
+        this.names.ensure(slots.map(s => s.coachId));
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.mine.set([]);
+        this.hasError.set(true);
+        this.isLoading.set(false);
+      }
+    });
+  }
+
+  private reload(): void {
+    const gymId = this.gym.gymId();
+    if (this.tab() === 'mine') this.loadMine();
+    else if (gymId !== null) this.loadWeek(gymId, this.monday());
+  }
+
+  // --- ACTIONS & EVENTS ---
+  protected openTab(tab: Tab): void {
+    this.tab.set(tab);
+  }
+
+  protected shiftWeek(weeks: number): void {
+    const monday = addDays(this.monday(), weeks * 7);
+    this.monday.set(monday);
+    this.day.set(monday <= this.today && this.today <= addDays(monday, 6) ? this.today : monday);
+  }
+
+  protected thisWeek(): void {
+    this.monday.set(mondayOf(this.today));
+    this.day.set(this.today);
+  }
+
+  protected book(slot: SlotResponse): void {
+    this.busyId.set(slot.id);
+    this.slotService.book(slot.id).subscribe({
+      next: () => this.done('PLANNING.MESSAGES.BOOKED'),
+      error: err => this.failed(err, 'PLANNING.MESSAGES.BOOK_ERROR')
+    });
+  }
+
+  protected cancel(slot: SlotResponse): void {
+    const userId = this.accessService.userId();
+    if (userId === null) return;
+    this.busyId.set(slot.id);
+    this.slotService.cancelBooking(slot.id, userId).subscribe({
+      next: () => this.done('PLANNING.MESSAGES.CANCELLED'),
+      error: err => this.failed(err, 'PLANNING.MESSAGES.CANCEL_ERROR')
+    });
+  }
+
+  // --- HELPERS ---
+  protected readonly hhmm = hhmm;
+  protected readonly endTime = endTime;
+  protected readonly dotClass = trackDotClass;
+
+  protected isBooked(slot: SlotResponse): boolean {
+    return slot.myBooking?.status === 'BOOKED';
+  }
+
+  protected isFull(slot: SlotResponse): boolean {
+    return slot.booked >= slot.capacity;
+  }
+
+  /** Booking not open yet: the day it opens, else null. */
+  protected opensOn(slot: SlotResponse): string | null {
+    return slot.status === 'SCHEDULED' && !slot.started && slot.bookingOpensOn > this.today
+      ? new Date(`${slot.bookingOpensOn}T12:00:00`).toLocaleDateString(this.lang(), {weekday: 'short', day: 'numeric', month: 'short'})
+      : null;
+  }
+
+  protected dateLabel(slot: SlotResponse): string {
+    return new Date(`${slot.date}T12:00:00`).toLocaleDateString(this.lang(), {weekday: 'long', day: 'numeric', month: 'long'});
+  }
+
+  protected gymName(gymId: number): string {
+    return this.accessService.memberships().find(m => m.gymId === gymId)?.gymName ?? '';
+  }
+
+  /** A booking kept, or one the box cancelled (the member should know); own cancellations are left out. */
+  private shownInMine(slot: SlotResponse): boolean {
+    const booking = slot.myBooking;
+    return !!booking && (booking.status === 'BOOKED' || booking.cancelReason !== 'ATHLETE');
+  }
+
+  private done(key: string): void {
+    this.busyId.set(null);
+    this.notificationService.showSuccess(this.translate.instant(key));
+    this.slotService.notifyRefresh();
+  }
+
+  private failed(err: unknown, key: string): void {
+    this.busyId.set(null);
+    this.notificationService.showError(problemDetailOf(err) ?? this.translate.instant(key));
+    this.slotService.notifyRefresh();
+  }
+}

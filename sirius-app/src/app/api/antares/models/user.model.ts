@@ -1,4 +1,4 @@
-import {MembershipSummary} from './membership.model';
+import {GymRole, MembershipSummary} from './membership.model';
 
 /** Display unit for loads: METRIC (kg) or IMPERIAL (lb). */
 export type UnitSystem = 'METRIC' | 'IMPERIAL';
@@ -102,7 +102,8 @@ export interface DisplayName {
   displayName: string;
 }
 
-/** A usable member of a gym as their gym mates see them: name and competition division (shared, like leaderboards). */
+/** A usable member of a gym as their gym mates see them: name, competition division and role (shared, like leaderboards). */
 export interface GymAthlete extends DisplayName {
   division?: Division | null;
+  role: GymRole;
 }

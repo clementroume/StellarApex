@@ -330,14 +330,14 @@ public class GymController {
    * their gym mates' names on the leaderboards).
    *
    * @param gymId The ID of the gym.
-   * @return The members (ID, "First L." name and division), sorted by name.
+   * @return The members (ID, "First L." name, division and role), sorted by name.
    */
   @GetMapping("/{gymId}/athletes")
   @PreAuthorize("@security.isUsableMember(#gymId)")
   @Operation(
       summary = "List gym athletes",
       description =
-          "Usable members of the gym with their display name and division. Requires being one.")
+          "Usable members of the gym with their display name, division and role. Requires being one.")
   @ApiResponses(
       value = {
         @ApiResponse(responseCode = "200", description = "Members retrieved"),

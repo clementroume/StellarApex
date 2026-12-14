@@ -342,6 +342,7 @@ class GymServiceTest {
 
     assertEquals(2, athletes.size());
     assertEquals("Anne L.", athletes.get(0).displayName());
+    assertEquals(GymRole.ATHLETE, athletes.get(0).role());
     assertEquals(3L, athletes.get(1).id());
   }
 

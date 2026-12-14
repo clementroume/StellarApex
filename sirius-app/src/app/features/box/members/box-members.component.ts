@@ -24,7 +24,7 @@ import {StaffGymPickerComponent, staffGymSelection} from '../staff-gym';
 
 import {heroArrowPath, heroCheck, heroNoSymbol, heroPencilSquare, heroUserMinus, heroUserPlus, heroXMark} from '@ng-icons/heroicons/outline';
 export const MEMBER_STATUSES: MembershipStatus[] = ['PENDING', 'ACTIVE', 'INACTIVE', 'BANNED'];
-export const ALL_PERMISSIONS: Permission[] = ['WOD_WRITE', 'SCORE_VERIFY', 'MANAGE_MEMBERSHIPS', 'MANAGE_SETTINGS'];
+export const ALL_PERMISSIONS: Permission[] = ['WOD_WRITE', 'SCORE_VERIFY', 'MANAGE_MEMBERSHIPS', 'MANAGE_SETTINGS', 'MANAGE_SCHEDULE'];
 
 /** Confirmed action on a member. */
 type MemberAction = {kind: 'refuse' | 'remove' | 'ban'; member: MembershipResponse};

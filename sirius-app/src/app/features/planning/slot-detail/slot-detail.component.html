@@ -1,0 +1,221 @@
+<app-page [title]="slot()?.track?.name ?? ('PLANNING.CLASS' | translate)" [subtitle]="dateLabel()" width="max-w-3xl">
+  <a pageBack routerLink="/box/schedule" hlmBtn variant="outline" size="icon" class="shrink-0"
+     [attr.aria-label]="'PLANNING.BACK' | translate">
+    <ng-icon name="heroArrowLeft"/>
+  </a>
+
+  @if (hasError()) {
+    <p class="text-sm text-destructive">{{ 'PLANNING.MESSAGES.CLASS_LOAD_ERROR' | translate }}</p>
+  } @else if (slot(); as s) {
+    <div class="flex flex-col gap-6">
+      <!-- The class, for every member -->
+      <section class="flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-card" data-slot="class-info">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="size-3 shrink-0 rounded-full" [class]="dotClass(s.track.color)" aria-hidden="true"></span>
+          <span class="text-xl font-bold tabular-nums" [class.line-through]="s.status === 'CANCELLED'">
+            {{ hhmm(s.startTime) }} – {{ endTime(s) }}
+          </span>
+          <span hlmBadge variant="chrono">{{ 'PLANNING.DURATION' | translate: {minutes: s.durationMinutes} }}</span>
+          @if (s.status === 'CANCELLED') {
+            <span hlmBadge variant="destructive">{{ 'PLANNING.CANCELLED' | translate }}</span>
+          }
+        </div>
+        @if (s.status === 'CANCELLED' && s.note) {
+          <p class="text-sm text-destructive">{{ s.note }}</p>
+        }
+        <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt class="text-muted-foreground">{{ 'PLANNING.COACH' | translate }}</dt>
+          <dd>{{ names.nameOf(s.coachId) ?? ('PLANNING.NO_COACH' | translate) }}</dd>
+          <dt class="text-muted-foreground">{{ 'PLANNING.PLACES_LABEL' | translate }}</dt>
+          <dd class="tabular-nums">{{ 'PLANNING.PLACES' | translate: {booked: s.booked, capacity: s.capacity} }}</dd>
+          <dt class="text-muted-foreground">{{ 'PLANNING.SESSION' | translate }}</dt>
+          <dd>
+            @if (s.sessionId) {
+              <a [routerLink]="['/box/sessions', s.sessionId]" class="text-primary hover:underline" data-slot="session-link">
+                {{ s.sessionTitle || ('SESSION.TYPES.' + s.track.sessionType | translate) }}
+              </a>
+            } @else {
+              <span class="text-muted-foreground">{{ 'PLANNING.NO_SESSION' | translate }}</span>
+            }
+            @if (s.capabilities.canLink && !linking()) {
+              <button type="button" class="ms-2 text-primary hover:underline" (click)="startLink()">{{ 'PLANNING.ACTIONS.CHANGE' | translate }}</button>
+            }
+          </dd>
+        </dl>
+
+        @if (linking()) {
+          <form class="flex flex-col gap-2 border-t border-foreground/10 pt-3 sm:flex-row sm:items-end" [formGroup]="linkForm"
+                (ngSubmit)="saveLink()" data-slot="link-form">
+            <label class="flex flex-1 flex-col gap-1.5">
+              <span hlmLabel>{{ 'PLANNING.SESSION' | translate }}</span>
+              <select appNativeSelect formControlName="sessionId">
+                <option value="">{{ 'PLANNING.LINK_AUTO' | translate }}</option>
+                @for (session of sessions(); track session.id) {
+                  <option [value]="session.id">{{ sessionLabel(session) }}</option>
+                }
+              </select>
+            </label>
+            <div class="flex gap-2">
+              <button type="button" hlmBtn variant="ghost" (click)="linking.set(false)">{{ 'GLOBAL.CANCEL' | translate }}</button>
+              <button type="submit" hlmBtn [disabled]="isBusy()">{{ 'GLOBAL.SAVE' | translate }}</button>
+            </div>
+          </form>
+        }
+
+        <!-- The caller's own booking -->
+        @if (isBooked() || s.capabilities.canBook) {
+          <div class="flex items-center justify-between gap-2 border-t border-foreground/10 pt-3">
+            @if (isBooked()) {
+              <span hlmBadge variant="highlight">{{ 'PLANNING.BOOKED' | translate }}</span>
+              @if (s.capabilities.canCancelBooking) {
+                <button type="button" hlmBtn variant="ghost" [disabled]="isBusy()" (click)="cancelMine()">
+                  {{ 'PLANNING.ACTIONS.CANCEL_BOOKING' | translate }}
+                </button>
+              }
+            } @else {
+              <span class="text-sm text-muted-foreground">{{ 'PLANNING.BOOK_HINT' | translate }}</span>
+              <button type="button" hlmBtn [disabled]="isBusy()" (click)="book()" data-slot="book">{{ 'PLANNING.ACTIONS.BOOK' | translate }}</button>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Changes of the class (MANAGE_SCHEDULE) -->
+      @if (s.capabilities.canManage) {
+        <section class="flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-card" aria-labelledby="manage-title">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="manage-title" class="font-bold">{{ 'PLANNING.MANAGE.CLASS' | translate }}</h2>
+            @if (!editing()) {
+              <button type="button" hlmBtn variant="outline" size="sm" (click)="startEdit()">
+                <ng-icon name="heroPencilSquare" aria-hidden="true"/>{{ 'GLOBAL.EDIT' | translate }}
+              </button>
+            }
+          </div>
+          @if (editing()) {
+            <form class="grid gap-3 sm:grid-cols-2" [formGroup]="editForm" (ngSubmit)="saveEdit()" data-slot="edit-form">
+              @if (!s.started) {
+                <label class="flex flex-col gap-1.5">
+                  <span hlmLabel>{{ 'PLANNING.FIELDS.START' | translate }}</span>
+                  <input hlmInput type="time" formControlName="startTime" step="300"/>
+                </label>
+                <label class="flex flex-col gap-1.5">
+                  <span hlmLabel>{{ 'PLANNING.FIELDS.DURATION' | translate }}</span>
+                  <input hlmInput type="number" formControlName="durationMinutes" min="15" max="240" step="5"/>
+                </label>
+                <label class="flex flex-col gap-1.5">
+                  <span hlmLabel>{{ 'PLANNING.FIELDS.CAPACITY' | translate }}</span>
+                  <input hlmInput type="number" formControlName="capacity" min="1" max="200"/>
+                </label>
+              }
+              <label class="flex flex-col gap-1.5">
+                <span hlmLabel>{{ 'PLANNING.COACH' | translate }}</span>
+                <select appNativeSelect formControlName="coachId">
+                  <option value="">{{ 'PLANNING.NO_COACH' | translate }}</option>
+                  @for (c of coaches(); track c.id) {
+                    <option [value]="c.id">{{ c.displayName }}</option>
+                  }
+                </select>
+              </label>
+              <div class="flex justify-end gap-2 sm:col-span-2">
+                <button type="button" hlmBtn variant="ghost" (click)="editing.set(false)">{{ 'GLOBAL.CANCEL' | translate }}</button>
+                <button type="submit" hlmBtn [disabled]="isBusy()">{{ 'GLOBAL.SAVE' | translate }}</button>
+              </div>
+            </form>
+          }
+          @if (!s.started) {
+            <div class="flex flex-wrap gap-2">
+              <button type="button" hlmBtn variant="outline" size="sm" (click)="openDialog('cancel-class')" data-slot="cancel-class">
+                <ng-icon name="heroXMark" aria-hidden="true"/>{{ 'PLANNING.ACTIONS.CANCEL_CLASS' | translate }}
+              </button>
+              @if (canDelete()) {
+                <button type="button" hlmBtn variant="destructive" size="sm" (click)="openDialog('delete-class')">
+                  {{ 'PLANNING.ACTIONS.DELETE_CLASS' | translate }}
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- Who is booked and attendance (staff of any role, D282) -->
+      @if (isStaff()) {
+        <section class="flex flex-col gap-2" aria-labelledby="booked-title">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="booked-title" class="text-lg font-bold">{{ 'PLANNING.BOOKED_LIST' | translate: {count: booked().length} }}</h2>
+            @if (!adding()) {
+              <button type="button" hlmBtn variant="outline" size="sm" (click)="adding.set(true)" data-slot="add-member">
+                <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'PLANNING.ACTIONS.ADD_MEMBER' | translate }}
+              </button>
+            }
+          </div>
+          @if (adding()) {
+            <form class="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-card sm:flex-row sm:items-end" [formGroup]="addForm"
+                  (ngSubmit)="addMember()" data-slot="add-form">
+              <label class="flex flex-1 flex-col gap-1.5">
+                <span hlmLabel>{{ 'PLANNING.MEMBER' | translate }}</span>
+                <select appNativeSelect formControlName="userId">
+                  <option value="" disabled>{{ 'PLANNING.CHOOSE_MEMBER' | translate }}</option>
+                  @for (m of addable(); track m.id) {
+                    <option [value]="m.id">{{ m.displayName }}</option>
+                  }
+                </select>
+              </label>
+              <div class="flex gap-2">
+                <button type="button" hlmBtn variant="ghost" (click)="adding.set(false)">{{ 'GLOBAL.CANCEL' | translate }}</button>
+                <button type="submit" hlmBtn [disabled]="isBusy() || addForm.invalid">{{ 'PLANNING.ACTIONS.ADD' | translate }}</button>
+              </div>
+            </form>
+          }
+          <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="booked">
+            @for (b of booked(); track b.userId) {
+              <li class="flex flex-wrap items-center gap-3 p-4" data-slot="booking">
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="truncate font-medium">{{ names.nameOf(b.userId) ?? ('PLANNING.MEMBER' | translate) }}</span>
+                  @if (b.source === 'WALK_IN') {
+                    <span class="text-xs text-muted-foreground">{{ 'PLANNING.WALK_IN' | translate }}</span>
+                  } @else if (b.presumedPresent) {
+                    <span class="text-xs text-muted-foreground">{{ 'PLANNING.PRESUMED' | translate }}</span>
+                  }
+                </span>
+                @if (s.started && s.status === 'SCHEDULED') {
+                  <div class="choice-track" role="group" [attr.aria-label]="'PLANNING.ATTENDANCE.LABEL' | translate">
+                    <button type="button" hlmBtn variant="choice" size="sm" [disabled]="isBusy()"
+                            [attr.aria-pressed]="b.attendance === 'PRESENT'" (click)="setAttendance(b, 'PRESENT')">
+                      {{ 'PLANNING.ATTENDANCE.PRESENT' | translate }}
+                    </button>
+                    <button type="button" hlmBtn variant="choice" size="sm" [disabled]="isBusy()"
+                            [attr.aria-pressed]="b.attendance === 'ABSENT'" (click)="setAttendance(b, 'ABSENT')">
+                      {{ 'PLANNING.ATTENDANCE.ABSENT' | translate }}
+                    </button>
+                  </div>
+                } @else if (s.status === 'SCHEDULED') {
+                  <button type="button" hlmBtn variant="ghost" size="sm" [disabled]="isBusy()" (click)="removeMember(b)"
+                          [attr.aria-label]="'PLANNING.ACTIONS.REMOVE_MEMBER' | translate">
+                    <ng-icon name="heroXMark" aria-hidden="true"/>
+                  </button>
+                }
+              </li>
+            } @empty {
+              <li class="p-4 text-sm text-muted-foreground italic">{{ 'PLANNING.NO_BOOKING' | translate }}</li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <app-confirm-dialog [open]="dialog() === 'cancel-class'" [title]="'PLANNING.CANCEL_CLASS_TITLE' | translate"
+                        [description]="'PLANNING.CANCEL_CLASS_DESC' | translate" [destructive]="true"
+                        [confirmLabel]="'PLANNING.ACTIONS.CANCEL_CLASS' | translate" [confirmDisabled]="cancelForm.invalid"
+                        (confirmed)="cancelClass()" (closed)="closeDialog()">
+      <form [formGroup]="cancelForm" class="flex flex-col gap-1.5">
+        <label hlmLabel for="cancel-note">{{ 'PLANNING.FIELDS.NOTE' | translate }}</label>
+        <textarea hlmTextarea id="cancel-note" formControlName="note" rows="2" maxlength="200"></textarea>
+      </form>
+    </app-confirm-dialog>
+    <app-confirm-dialog [open]="dialog() === 'delete-class'" [title]="'PLANNING.DELETE_CLASS_TITLE' | translate"
+                        [description]="'PLANNING.DELETE_CLASS_DESC' | translate" [destructive]="true"
+                        [confirmLabel]="'GLOBAL.DELETE' | translate" (confirmed)="deleteClass()" (closed)="closeDialog()"/>
+  } @else {
+    <div class="flex justify-center py-10"><hlm-spinner class="text-2xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
+  }
+</app-page>
