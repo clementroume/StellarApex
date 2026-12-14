@@ -30,6 +30,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,6 +55,7 @@ public class ScheduleService {
   private final SessionLinkService sessionLinkService;
   private final SlotService slotService;
   private final ParticipationService participationService;
+  private final ApplicationEventPublisher events;
   private final PlanningSecurity security;
   private final Clock clock;
 
@@ -226,6 +228,9 @@ public class ScheduleService {
         slot.setStartTime(target.getStartTime());
         slot.setStartsAt(startsAt);
         slot.setEndsAt(startsAt.plusSeconds(60L * target.getDurationMinutes()));
+        if (target.getCapacity() > slot.getCapacity()) {
+          events.publishEvent(new PlaceFreed(slot.getId()));
+        }
         slot.setCapacity(target.getCapacity());
         slot.setCoachId(target.getCoachId());
         affected.add(slot.getSessionId());

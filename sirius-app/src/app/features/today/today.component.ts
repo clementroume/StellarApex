@@ -7,6 +7,7 @@ import {HlmBadge} from '@spartan-ng/helm/badge';
 import {HlmButton} from '@spartan-ng/helm/button';
 import {HlmCardImports} from '@spartan-ng/helm/card';
 import {HlmSkeleton} from '@spartan-ng/helm/skeleton';
+import {NextClassCardComponent} from '../planning/next-class/next-class-card.component';
 import {AuthService} from '../../api/antares/services/auth.service';
 import {ScoreService} from '../../api/aldebaran/services/score.service';
 import {ScoreResponse} from '../../api/aldebaran/models/score.model';
@@ -30,7 +31,7 @@ import {heroCalendarDays, heroCheckCircle, heroClipboardDocumentList, heroPlus, 
   viewProviders: [provideIcons({heroCalendarDays, heroCheckCircle, heroClipboardDocumentList, heroPlus, heroTrophy})],
   selector: 'app-today',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, NgIcon, HlmBadge, HlmButton, HlmCardImports, HlmSkeleton, PageComponent,
+  imports: [RouterLink, TranslatePipe, NgIcon, HlmBadge, HlmButton, HlmCardImports, HlmSkeleton, PageComponent, NextClassCardComponent,
     ScoreRowComponent, SessionCardComponent],
   templateUrl: './today.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

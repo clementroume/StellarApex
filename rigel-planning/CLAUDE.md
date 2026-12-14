@@ -1,8 +1,11 @@
 # Rigel (planning API)
 
 Spring Boot 4.1 / Java 25 service, base path `/rigel` (in each controller's `@RequestMapping`), port 8082, schema
-`rigel` (Flyway, `V1__Baseline.sql`). Lot F (design `docs-private/planning/lot-f-conception.md`, D260-D285): tracks,
-recurring week, dated classes, bookings, attendance of physical boxes. Model, rules, rights and endpoints in `README.md`.
+`rigel` (Flyway). Lot F (design `docs-private/planning/lot-f-conception.md`, D260-D285) and lot G
+(`lot-g-conception.md`, D290-D307): tracks, recurring week, dated classes, bookings, waitlist, missed classes,
+attendance of physical boxes. Model, rules, rights and endpoints in `README.md`.
+Waitlist promotion runs after the commit (`PlaceFreed` → `WaitlistService`, one transaction per
+candidate, same lock order as a booking); publish `PlaceFreed` wherever a place frees.
 `./mvnw -pl rigel-planning -am verify` (from the root): unit tests and `*IT` (Testcontainers PostgreSQL + Redis +
 RabbitMQ, Docker required; `BaseIntegrationTest.as(request, userId, memberships)` sets the identity headers).
 
@@ -14,7 +17,7 @@ RabbitMQ, Docker required; `BaseIntegrationTest.as(request, userId, memberships)
 - Facts Rigel cannot know come from Antares (`client/AntaresClient`: gym type and zone, member role; 503 on failure,
   never allowed by default). Zone and type through `GymFactsService` (Redis cache, evicted on `antares.gym.zone-changed`).
   Every "today" goes through the `Clock` and the box's zone (`GymFactsService.today`).
-- Pure rules: `Recurrence` (days, instants, horizon), `BookingRules` (self booking). Linking: `SessionLinkService`
+- Pure rules: `Recurrence` (days, instants, horizon), `BookingRules` (self booking, deadline), `WaitlistRules`, `PenaltyRules` (missed classes, lot G). Linking: `SessionLinkService`
   (`autoTarget`, `relink` moves the participants of a started class). Events out only through `ParticipationService`
   (`confirm` / `revoke` / `slotsChanged`), in the caller's transaction (`MANDATORY`). Every change of a linked class's
   times, status or link calls `slotsChanged` for the sessions involved.

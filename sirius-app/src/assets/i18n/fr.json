@@ -1605,6 +1605,13 @@
     "RECORDS": {
       "TITLE": "Derniers PR",
       "EMPTY": "Pas encore de PR : ça viendra !"
+    },
+    "NEXT_CLASS": {
+      "TITLE": "Prochain cours",
+      "EMPTY": "Aucun cours réservé.",
+      "BOOK": "Réserver un cours",
+      "FREE_UNTIL": "Annulation libre jusqu'à {{time}}",
+      "FREE_UNTIL_DAY_BEFORE": "Annulation libre jusqu'à la veille, {{time}}"
     }
   },
   "TRAINING": {
@@ -1892,7 +1899,10 @@
       "DELETE_CLASS": "Supprimer le cours",
       "ADD_MEMBER": "Ajouter un membre",
       "ADD": "Ajouter",
-      "REMOVE_MEMBER": "Retirer du cours"
+      "REMOVE_MEMBER": "Retirer du cours",
+      "JOIN_WAITLIST": "Liste d'attente",
+      "LEAVE_WAITLIST": "Quitter la liste",
+      "REMOVE_FROM_WAITLIST": "Retirer de la liste d'attente"
     },
     "FIELDS": {
       "NAME": "Nom",
@@ -1908,7 +1918,11 @@
       "CAPACITY": "Places",
       "FROM": "Appliquer à partir du",
       "NOTE": "Note pour les inscrits (facultatif)",
-      "BOOKING_WINDOW": "Réservation ouverte (jours avant le cours)"
+      "BOOKING_WINDOW": "Réservation ouverte (jours avant le cours)",
+      "CANCELLATION_DEADLINE": "Délai d'annulation (minutes avant le cours, 0 = aucun)",
+      "PROMOTION_MARGIN": "Marge de la liste d'attente (minutes avant le délai)",
+      "NO_SHOW_LIMIT": "Cours manqués avant blocage (0 = désactivé)",
+      "NO_SHOW_PERIOD": "Période comptée (jours)"
     },
     "COLORS": {
       "BLUE": "Bleu",
@@ -1947,7 +1961,8 @@
       "ENDS_ON": "Jusqu'au {{date}}",
       "ONE_OFF": "Cours ponctuel",
       "SETTINGS": "Réservations",
-      "ZONE": "Heures du fuseau de la box : {{zone}} (réglages de la box)."
+      "ZONE": "Heures du fuseau de la box : {{zone}} (réglages de la box).",
+      "SETTINGS_HINT": "Après le délai, l'athlète peut encore annuler mais cela compte comme un cours manqué (comme une absence). La liste d'attente donne les places libérées jusqu'à la marge avant le délai, puis la place est ouverte à tous."
     },
     "MESSAGES": {
       "LOAD_ERROR": "Impossible de charger le planning.",
@@ -1969,7 +1984,42 @@
       "TRACK_SAVED": "Track enregistrée.",
       "TRACK_ARCHIVED": "Track archivée.",
       "RECURRING_SAVED": "Semaine type enregistrée.",
-      "RECURRING_DELETED": "Cours retiré de la semaine type."
+      "RECURRING_DELETED": "Cours retiré de la semaine type.",
+      "WAITLIST_JOINED": "Tu es sur la liste d'attente.",
+      "WAITLIST_LEFT": "Liste d'attente mise à jour.",
+      "WAITLIST_ERROR": "La liste d'attente n'a pas été mise à jour.",
+      "EXCUSED": "Cours manqué excusé.",
+      "UNEXCUSED": "Cours manqué compté à nouveau."
+    },
+    "WAITING": "{{count}} en attente",
+    "CANCELLATION": "Annulation",
+    "FREE_UNTIL": "Libre jusqu'à {{time}}",
+    "FREE_UNTIL_DAY_BEFORE": "Libre jusqu'à la veille, {{time}}",
+    "LATE_CANCEL": "Annulation tardive",
+    "LATE_CANCEL_TITLE": "Annuler après le délai ?",
+    "LATE_CANCEL_DESC": "Le délai d'annulation de la box est passé : ta place est libérée, mais cette annulation compte comme un cours manqué.",
+    "LATE_CANCELS": "Annulations tardives",
+    "BLOCKED": "Trop de cours manqués : tu ne peux pas réserver toi-même pour l'instant.",
+    "BLOCKED_SHORT": "Réservation bloquée",
+    "WAITLIST": {
+      "TITLE": "Liste d'attente ({{count}})",
+      "POSITION": "En attente · n° {{position}}",
+      "POSITION_OF": "Liste d'attente : n° {{position}} sur {{count}}",
+      "HINT": "Complet : rejoins la liste d'attente, une place libérée est donnée au premier de la liste.",
+      "PROMOTED": "Place obtenue grâce à la liste d'attente",
+      "PROMOTED_STAFF": "Depuis la liste d'attente",
+      "NO_PLACE": "Pas de place obtenue"
+    },
+    "MISSED": {
+      "TITLE": "Cours manqués",
+      "BLOCKED": "Réservation bloquée jusqu'au {{date}} : trop de cours manqués.",
+      "RULE": "{{counted}} cours manqué(s) sur les {{days}} derniers jours, blocage à {{limit}}.",
+      "EXCUSED": "Excusé",
+      "ABSENT": "Absent",
+      "LATE_CANCEL": "Annulation tardive",
+      "EXCUSE": "Excuser",
+      "UNEXCUSE": "Ne plus excuser",
+      "SEE": "Mes cours manqués"
     }
   },
   "MY_GYMS": {

@@ -9,6 +9,9 @@ import apex.stellar.rigel.dto.SlotRequest;
 import apex.stellar.rigel.dto.SlotResponse;
 import apex.stellar.rigel.dto.SlotUpdateRequest;
 import apex.stellar.rigel.service.BookingService;
+import apex.stellar.rigel.service.WaitlistService;
+import apex.stellar.rigel.dto.ExcuseRequest;
+import apex.stellar.rigel.dto.MissedClassesResponse;
 import apex.stellar.rigel.service.SlotService;
 import apex.stellar.sol.identity.StellarPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,7 +36,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Dated classes, bookings and attendance (D265, D266, D276). */
+/**
+ * Dated classes, bookings, waitlist and attendance (D265, D266, D276, D291-D293, D300).
+ */
 @RestController
 @RequestMapping("/rigel")
 @RequiredArgsConstructor
@@ -42,6 +47,7 @@ public class SlotController {
 
   private final SlotService slotService;
   private final BookingService bookingService;
+  private final WaitlistService waitlistService;
 
   /**
    * Lists a box's classes over local days, 31 at most (members of the box).
@@ -240,5 +246,85 @@ public class SlotController {
       @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
       @AuthenticationPrincipal StellarPrincipal principal) {
     return ResponseEntity.ok(bookingService.mine(from, to, principal));
+  }
+
+  /**
+   * The caller's next class, every box: the first one booked and not over, else the first one
+   * they wait for (D300).
+   *
+   * @param principal The caller.
+   * @return The class, or 204.
+   */
+  @Operation(summary = "Get my next class")
+  @GetMapping("/bookings/me/next")
+  public ResponseEntity<SlotResponse> next(@AuthenticationPrincipal StellarPrincipal principal) {
+    SlotResponse next = bookingService.next(principal);
+    return next == null ? ResponseEntity.noContent().build() : ResponseEntity.ok(next);
+  }
+
+  /**
+   * The caller's missed classes of the last 90 days per box, with whether they are blocked (D293).
+   *
+   * @param principal The caller.
+   * @return One entry per box with missed classes.
+   */
+  @Operation(summary = "List my missed classes")
+  @GetMapping("/bookings/me/missed")
+  public ResponseEntity<List<MissedClassesResponse>> missed(
+      @AuthenticationPrincipal StellarPrincipal principal) {
+    return ResponseEntity.ok(bookingService.missed(principal));
+  }
+
+  /**
+   * Joins the waitlist of a full class, for oneself (D292).
+   *
+   * @param id The class.
+   * @param principal The caller.
+   * @return The class.
+   */
+  @Operation(summary = "Join the waitlist of a full class")
+  @PostMapping("/slots/{id}/waitlist")
+  @PreAuthorize("@resourceSecurity.canReadSlot(#id, principal)")
+  public ResponseEntity<SlotDetailResponse> joinWaitlist(
+      @PathVariable Long id, @AuthenticationPrincipal StellarPrincipal principal) {
+    return ResponseEntity.ok(waitlistService.join(id, principal));
+  }
+
+  /**
+   * Leaves the waitlist of a class: oneself, or a member for staff.
+   *
+   * @param id The class.
+   * @param userId The member.
+   * @param principal The caller.
+   * @return The class.
+   */
+  @Operation(summary = "Leave the waitlist of a class")
+  @DeleteMapping("/slots/{id}/waitlist/{userId}")
+  @PreAuthorize("@resourceSecurity.canReadSlot(#id, principal)")
+  public ResponseEntity<SlotDetailResponse> leaveWaitlist(
+      @PathVariable Long id,
+      @PathVariable Long userId,
+      @AuthenticationPrincipal StellarPrincipal principal) {
+    return ResponseEntity.ok(waitlistService.leave(id, userId, principal));
+  }
+
+  /**
+   * Excuses a missed class (absence or late cancellation), or counts it again (staff, D293).
+   *
+   * @param id The class.
+   * @param userId The member.
+   * @param request Whether it is excused.
+   * @param principal The caller.
+   * @return The class.
+   */
+  @Operation(summary = "Excuse a missed class")
+  @PutMapping("/slots/{id}/bookings/{userId}/excuse")
+  @PreAuthorize("@resourceSecurity.canReadSlot(#id, principal)")
+  public ResponseEntity<SlotDetailResponse> excuse(
+      @PathVariable Long id,
+      @PathVariable Long userId,
+      @Valid @RequestBody ExcuseRequest request,
+      @AuthenticationPrincipal StellarPrincipal principal) {
+    return ResponseEntity.ok(bookingService.excuse(id, userId, request.excused(), principal));
   }
 }

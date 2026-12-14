@@ -185,7 +185,12 @@ and a virtual programming); there is no "active gym" in requests.
   linking a class to a session by hand needs `WOD_WRITE` (automatic link: the single session of the track's type and
   discipline covering the day). A booked member is presumed present when the class starts (D266): their journal is
   pushed to Aldebaran, withdrawn on absence. "After" visibility opens at the end of the last linked class (D271).
-  `SlotResponse.capabilities {canBook, canCancelBooking, canManage, canTakeAttendance, canLink}`.
+  Lot G (D290-D307): a cancellation deadline set by the box (past it, a late cancellation counting as a missed
+  class), a waitlist (the first eligible member waiting gets a freed place after the commit, until
+  `promotion_margin_minutes` before the deadline), missed classes (absences + late cancellations, excused by staff)
+  blocking self-booking over a sliding period when the box sets a limit (`BOOKING_BLOCKED`).
+  `SlotResponse.capabilities {canBook, canCancelBooking, canJoinWaitlist, canLeaveWaitlist, cancelIsLate, canManage,
+  canTakeAttendance, canLink}`.
 - Gym settings: `MANAGE_SETTINGS`; deletion and ownership transfer: holder or admin (`@security.isGymHolder`);
   memberships: `MANAGE_MEMBERSHIPS` (Antares `@security`).
 - Aldebaran returns `WodResponse.capabilities {canModify, locked, canJudge, followedScored, followingWodId}` (computed per request, outside the

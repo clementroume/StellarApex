@@ -296,7 +296,8 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   booking window). Buttons follow `SlotResponse.capabilities`; names through `MemberNames` (provided per component,
   Antares display names); coaches = `GymAthlete.role` not ATHLETE (Rigel refuses the others). Times are the box's local
   times sent by Rigel (`date`, `startTime`), never converted; track colours are theme utilities (`trackDotClass`).
-  Specs share `planning.testing.ts`.
+  Lot G: waitlist, cancellation deadline and missed classes follow `SlotResponse.capabilities` / `bookingRefusal`,
+  `next-class` (Today card, `GET /bookings/me/next`). Specs share `planning.testing.ts`.
 
 ## Muscle model (3D)
 
@@ -333,11 +334,11 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   i18n files); `data-slot` / ids only where no accessible name exists. Use `asRole(browser, role)` for extra contexts.
 - Traefik rate-limits the API per IP (100 req/min on Aldebaran) and one registration per run (desktop only, the account is deleted from its settings at the end; the
   local `docker-compose.yml` raises Antares' per-IP registration limit to 100 per hour): `support/fixtures.ts` retries
-  the 429s of Aldebaran calls.
+  the 429s of Aldebaran and Rigel calls.
 - Data: titles start with "E2E "; `global-setup` and `global-teardown` purge the E2E WODs, sessions, scores and registered accounts through
   `e2e/cleanup/purge-e2e-data.sh` (psql in `castor-db`, local only, double-keyed on title "E2E " + demo-account author;
   dry run unless `--apply`; `E2E_KEEP_DATA=1` skips; `npm run e2e:clean`).
-  Only Aldebaran responses are re-served for the 429 retry: re-serving Antares ones garbled its cookies.
+  Only Aldebaran and Rigel responses are re-served for the 429 retry: re-serving Antares ones garbled its cookies.
 - Type-check with `npx tsc -p e2e`.
 
 ## Known state

@@ -3,7 +3,7 @@ import {HttpClient, HttpContext, HttpParams} from '@angular/common/http';
 import {Observable, Subject} from 'rxjs';
 import {environment} from '../../../../environments/environment';
 import {
-  Attendance, SessionLinkRequest, SlotDetailResponse, SlotRequest, SlotResponse, SlotUpdateRequest
+  Attendance, MissedClassesResponse, SessionLinkRequest, SlotDetailResponse, SlotRequest, SlotResponse, SlotUpdateRequest
 } from '../models/planning.model';
 
 /** Dated classes and bookings of the boxes (Rigel, lot F). Rigel decides every right. */
@@ -71,5 +71,30 @@ export class SlotService {
   getMyBookings(from: string, to: string, context?: HttpContext): Observable<SlotResponse[]> {
     return this.http.get<SlotResponse[]>(`${this.baseUrl}/bookings/me`,
       {params: new HttpParams().set('from', from).set('to', to), context});
+  }
+
+  /** Joins the waitlist of a full class, for oneself (D292). */
+  joinWaitlist(id: number): Observable<SlotDetailResponse> {
+    return this.http.post<SlotDetailResponse>(`${this.baseUrl}/slots/${id}/waitlist`, {});
+  }
+
+  /** Leaves the waitlist: oneself, or a member for staff. */
+  leaveWaitlist(id: number, userId: number): Observable<SlotDetailResponse> {
+    return this.http.delete<SlotDetailResponse>(`${this.baseUrl}/slots/${id}/waitlist/${userId}`);
+  }
+
+  /** Excuses a missed class, or counts it again (staff, D293). */
+  excuse(id: number, userId: number, excused: boolean): Observable<SlotDetailResponse> {
+    return this.http.put<SlotDetailResponse>(`${this.baseUrl}/slots/${id}/bookings/${userId}/excuse`, {excused});
+  }
+
+  /** The caller's next class (booked, else waited for), every box; null when none (204). */
+  getNext(context?: HttpContext): Observable<SlotResponse | null> {
+    return this.http.get<SlotResponse | null>(`${this.baseUrl}/bookings/me/next`, {context});
+  }
+
+  /** The caller's missed classes of the last 90 days per box (D293). */
+  getMissed(context?: HttpContext): Observable<MissedClassesResponse[]> {
+    return this.http.get<MissedClassesResponse[]>(`${this.baseUrl}/bookings/me/missed`, {context});
   }
 }

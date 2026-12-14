@@ -4,5 +4,7 @@ package apex.stellar.rigel.model.enums;
 public enum BookingSource {
   ATHLETE,
   STAFF,
-  WALK_IN
+  WALK_IN,
+  /** Place given from the waitlist (D292). */
+  WAITLIST
 }

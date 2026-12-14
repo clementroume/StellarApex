@@ -1,0 +1,336 @@
+package apex.stellar.rigel.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import apex.stellar.rigel.config.BaseIntegrationTest;
+import apex.stellar.rigel.model.entities.Booking;
+import apex.stellar.rigel.model.entities.Slot;
+import apex.stellar.rigel.model.entities.Track;
+import apex.stellar.rigel.model.enums.Attendance;
+import apex.stellar.rigel.model.enums.BookingSource;
+import apex.stellar.rigel.model.enums.BookingStatus;
+import apex.stellar.rigel.model.enums.CancelReason;
+import apex.stellar.rigel.model.enums.Discipline;
+import apex.stellar.rigel.model.enums.SessionType;
+import apex.stellar.rigel.model.enums.TrackColor;
+import apex.stellar.rigel.repository.BookingRepository;
+import apex.stellar.rigel.repository.SlotRepository;
+import apex.stellar.rigel.repository.TrackRepository;
+import apex.stellar.rigel.service.SlotOpeningService;
+import apex.stellar.rigel.service.WaitlistService;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+/** Lot G, PR 1: cancellation deadline, waitlist, missed classes, next class (D291-D293, D300). */
+class WaitlistIT extends BaseIntegrationTest {
+
+  private static final long GYM = 10L;
+  private static final long OWNER = 1L;
+  private static final long COACH = 2L;
+  private static final long ALICE = 3L;
+  private static final long BOB = 4L;
+  private static final long CAROL = 5L;
+  private static final String OWNER_RIGHTS = "10:OWNER:WOD_WRITE+MANAGE_SCHEDULE";
+  private static final String COACH_RIGHTS = "10:COACH:";
+  private static final String ATHLETE_RIGHTS = "10:ATHLETE:";
+  private static final ZoneId PARIS = ZoneId.of("Europe/Paris");
+
+  @Autowired private TrackRepository trackRepository;
+  @Autowired private SlotRepository slotRepository;
+  @Autowired private BookingRepository bookingRepository;
+  @Autowired private SlotOpeningService slotOpeningService;
+  @Autowired private WaitlistService waitlistService;
+
+  private Track track;
+
+  @BeforeEach
+  void track() {
+    track =
+        trackRepository.save(
+            Track.builder()
+                .gymId(GYM)
+                .name("WOD")
+                .sessionType(SessionType.WOD)
+                .discipline(Discipline.CROSSFIT)
+                .color(TrackColor.BLUE)
+                .build());
+  }
+
+  private Slot slotAt(Instant start, int capacity) {
+    return slotRepository.save(
+        Slot.builder()
+            .gymId(GYM)
+            .track(track)
+            .localDate(LocalDate.ofInstant(start, PARIS))
+            .startTime(LocalTime.ofInstant(start, PARIS))
+            .startsAt(start)
+            .endsAt(start.plus(Duration.ofHours(1)))
+            .capacity(capacity)
+            .build());
+  }
+
+  private static Instant inMinutes(long minutes) {
+    return Instant.now().plus(minutes, ChronoUnit.MINUTES).truncatedTo(ChronoUnit.MINUTES);
+  }
+
+  private void settings(String json) throws Exception {
+    mockMvc
+        .perform(as(put("/rigel/gyms/{gymId}/settings", GYM), OWNER, OWNER_RIGHTS).content(json))
+        .andExpect(status().isOk());
+  }
+
+  private void book(long slotId, long userId) throws Exception {
+    mockMvc
+        .perform(as(post("/rigel/slots/{id}/bookings", slotId), userId, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+  }
+
+  private void join(long slotId, long userId) throws Exception {
+    mockMvc
+        .perform(as(post("/rigel/slots/{id}/waitlist", slotId), userId, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+  }
+
+  private Booking row(long slotId, long userId) {
+    return bookingRepository.findBySlotIdAndUserId(slotId, userId).orElseThrow();
+  }
+
+  @Test
+  void aFreedPlaceGoesToTheFirstMemberWaiting() throws Exception {
+    Slot slot = slotAt(inMinutes(24 * 60), 1);
+    Slot overlapping = slotAt(inMinutes(24 * 60 + 30), 1);
+    book(slot.getId(), ALICE);
+    book(overlapping.getId(), CAROL);
+
+    // A class with a place is booked, not waited for
+    Slot open = slotAt(inMinutes(3 * 24 * 60), 5);
+    mockMvc
+        .perform(as(post("/rigel/slots/{id}/waitlist", open.getId()), BOB, ATHLETE_RIGHTS))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("CLASS_NOT_FULL"));
+    // A coach trains too: any role waits
+    mockMvc
+        .perform(as(post("/rigel/slots/{id}/waitlist", overlapping.getId()), COACH, COACH_RIGHTS))
+        .andExpect(status().isOk());
+    assertThat(row(overlapping.getId(), COACH).getStatus()).isEqualTo(BookingStatus.WAITLISTED);
+
+    join(slot.getId(), BOB);
+    join(overlapping.getId(), BOB);
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", slot.getId()), BOB, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.slot.waitlisted").value(1))
+        .andExpect(jsonPath("$.slot.myBooking.waitlistPosition").value(1))
+        .andExpect(jsonPath("$.slot.capabilities.canLeaveWaitlist").value(true))
+        .andExpect(jsonPath("$.slot.capabilities.canBook").value(false));
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", slot.getId()), CAROL, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.slot.bookingRefusal").value("CLASS_FULL"))
+        .andExpect(jsonPath("$.slot.capabilities.canJoinWaitlist").value(true));
+
+    // Alice cancels: Bob gets her place and leaves the waitlist of the overlapping class
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", slot.getId(), ALICE),
+                ALICE, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    Booking promoted = row(slot.getId(), BOB);
+    assertThat(promoted.getStatus()).isEqualTo(BookingStatus.BOOKED);
+    assertThat(promoted.getSource()).isEqualTo(BookingSource.WAITLIST);
+    assertThat(promoted.getPromotedAt()).isNotNull();
+    assertThat(row(overlapping.getId(), BOB).getCancelReason())
+        .isEqualTo(CancelReason.PROMOTED_ELSEWHERE);
+    assertThat(row(overlapping.getId(), COACH).getStatus()).isEqualTo(BookingStatus.WAITLISTED);
+    assertThat(row(slot.getId(), ALICE).isLateCancel()).isFalse();
+  }
+
+  @Test
+  void aMemberNotEligibleKeepsTheirRank() throws Exception {
+    Slot slot = slotAt(inMinutes(24 * 60), 1);
+    Slot other = slotAt(inMinutes(24 * 60 + 30), 5);
+    book(slot.getId(), ALICE);
+    join(slot.getId(), BOB);
+    join(slot.getId(), CAROL);
+    // Bob books an overlapping class with a place: he cannot take Alice's
+    book(other.getId(), BOB);
+
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", slot.getId(), ALICE),
+                ALICE, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    assertThat(row(slot.getId(), CAROL).getStatus()).isEqualTo(BookingStatus.BOOKED);
+    assertThat(row(slot.getId(), BOB).getStatus()).isEqualTo(BookingStatus.WAITLISTED);
+
+    // More places: Bob cancels the other class, then the catch-up gives him one
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", other.getId(), BOB),
+                BOB, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(
+            as(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch(
+                    "/rigel/slots/{id}", slot.getId()), OWNER, OWNER_RIGHTS)
+                .content("{\"capacity\": 2, \"removeCoach\": false}"))
+        .andExpect(status().isOk());
+    assertThat(row(slot.getId(), BOB).getStatus()).isEqualTo(BookingStatus.BOOKED);
+    assertThat(waitlistService.promoteAll()).isZero();
+  }
+
+  @Test
+  void promotionStopsBeforeTheDeadlineAndTheWaitlistExpiresAtTheStart() throws Exception {
+    settings("{\"bookingWindowDays\": 14, \"cancellationDeadlineMinutes\": 120}");
+    // Starts in 2 h 20: the promotion ended at 2 h 30 before; cancelling now is late
+    Slot slot = slotAt(inMinutes(140), 1);
+    book(slot.getId(), ALICE);
+    join(slot.getId(), BOB);
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", slot.getId()), ALICE, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.slot.cancellationDeadline").isNotEmpty())
+        .andExpect(jsonPath("$.slot.capabilities.cancelIsLate").value(false));
+
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", slot.getId(), ALICE),
+                ALICE, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    assertThat(row(slot.getId(), BOB).getStatus()).isEqualTo(BookingStatus.WAITLISTED);
+    assertThat(row(slot.getId(), ALICE).isLateCancel()).isFalse();
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", slot.getId()), CAROL, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.slot.capabilities.canBook").value(true));
+
+    // A class that began: the members still waiting got no place
+    Slot started = slotAt(inMinutes(-5), 1);
+    bookingRepository.save(
+        Booking.builder()
+            .slot(started)
+            .userId(CAROL)
+            .status(BookingStatus.WAITLISTED)
+            .source(BookingSource.ATHLETE)
+            .waitlistedAt(Instant.now())
+            .createdBy(CAROL)
+            .createdAt(Instant.now())
+            .updatedBy(CAROL)
+            .updatedAt(Instant.now())
+            .build());
+    slotOpeningService.openStarted();
+    assertThat(row(started.getId(), CAROL).getStatus()).isEqualTo(BookingStatus.EXPIRED);
+  }
+
+  @Test
+  void lateCancellationsAndAbsencesBlockUntilExcused() throws Exception {
+    settings(
+        "{\"bookingWindowDays\": 14, \"cancellationDeadlineMinutes\": 180, \"noShowLimit\": 2,"
+            + " \"noShowPeriodDays\": 30}");
+    Slot soon = slotAt(inMinutes(60), 5);
+    book(soon.getId(), ALICE);
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", soon.getId()), ALICE, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.slot.capabilities.cancelIsLate").value(true));
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", soon.getId(), ALICE),
+                ALICE, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    assertThat(row(soon.getId(), ALICE).isLateCancel()).isTrue();
+
+    Slot past = slotAt(inMinutes(-120), 5);
+    Instant now = Instant.now();
+    bookingRepository.save(
+        Booking.builder()
+            .slot(past)
+            .userId(ALICE)
+            .status(BookingStatus.BOOKED)
+            .source(BookingSource.ATHLETE)
+            .attendance(Attendance.ABSENT)
+            .createdBy(ALICE)
+            .createdAt(now)
+            .updatedBy(COACH)
+            .updatedAt(now)
+            .build());
+
+    Slot later = slotAt(inMinutes(3 * 24 * 60), 5);
+    mockMvc
+        .perform(as(post("/rigel/slots/{id}/bookings", later.getId()), ALICE, ATHLETE_RIGHTS))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("BOOKING_BLOCKED"))
+        .andExpect(jsonPath("$.blockedUntil").isNotEmpty());
+    mockMvc
+        .perform(as(get("/rigel/bookings/me/missed"), ALICE, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$[0].counted").value(2))
+        .andExpect(jsonPath("$[0].blockedUntil").isNotEmpty())
+        .andExpect(jsonPath("$[0].missed.length()").value(2));
+
+    // Staff excuse the absence: Alice books again
+    mockMvc
+        .perform(
+            as(put("/rigel/slots/{id}/bookings/{userId}/excuse", past.getId(), ALICE),
+                    COACH, COACH_RIGHTS)
+                .content("{\"excused\": true}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.bookings[0].excused").value(true));
+    mockMvc
+        .perform(
+            as(put("/rigel/slots/{id}/bookings/{userId}/excuse", past.getId(), ALICE),
+                    ALICE, ATHLETE_RIGHTS)
+                .content("{\"excused\": true}"))
+        .andExpect(status().isForbidden());
+    book(later.getId(), ALICE);
+  }
+
+  @Test
+  void waitingAfterALateCancellationKeepsTheMissedClass() throws Exception {
+    settings("{\"bookingWindowDays\": 14, \"cancellationDeadlineMinutes\": 180}");
+    Slot soon = slotAt(inMinutes(60), 1);
+    book(soon.getId(), ALICE);
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", soon.getId(), ALICE),
+                ALICE, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    book(soon.getId(), BOB);
+    join(soon.getId(), ALICE);
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/waitlist/{userId}", soon.getId(), ALICE),
+                ALICE, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    Booking row = row(soon.getId(), ALICE);
+    assertThat(row.getStatus()).isEqualTo(BookingStatus.CANCELLED);
+    assertThat(row.isStrike()).isTrue();
+  }
+
+  @Test
+  void nextClassIsTheFirstBookedThenTheFirstWaited() throws Exception {
+    mockMvc
+        .perform(as(get("/rigel/bookings/me/next"), BOB, ATHLETE_RIGHTS))
+        .andExpect(status().isNoContent());
+    Slot full = slotAt(inMinutes(24 * 60), 1);
+    Slot later = slotAt(inMinutes(48 * 60), 5);
+    book(full.getId(), ALICE);
+    join(full.getId(), BOB);
+    mockMvc
+        .perform(as(get("/rigel/bookings/me/next"), BOB, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.id").value(full.getId()))
+        .andExpect(jsonPath("$.myBooking.status").value("WAITLISTED"));
+    book(later.getId(), BOB);
+    mockMvc
+        .perform(as(get("/rigel/bookings/me/next"), BOB, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.id").value(later.getId()))
+        .andExpect(jsonPath("$.bookingOpensAt").isNotEmpty());
+  }
+}

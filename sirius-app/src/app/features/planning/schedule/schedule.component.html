@@ -70,6 +70,7 @@
               } @else {
                 <span class="text-xs text-muted-foreground tabular-nums">
                   {{ 'PLANNING.PLACES' | translate: {booked: slot.booked, capacity: slot.capacity} }}
+                  @if (slot.waitlisted > 0) { · {{ 'PLANNING.WAITING' | translate: {count: slot.waitlisted} }} }
                 </span>
               }
             </a>
@@ -78,11 +79,23 @@
                 <span hlmBadge variant="highlight" data-slot="booked">{{ 'PLANNING.BOOKED' | translate }}</span>
                 @if (slot.capabilities.canCancelBooking) {
                   <button type="button" hlmBtn variant="ghost" size="sm" [disabled]="busyId() === slot.id"
-                          (click)="cancel(slot)">{{ 'PLANNING.ACTIONS.CANCEL_BOOKING' | translate }}</button>
+                          (click)="requestCancel(slot)">{{ 'PLANNING.ACTIONS.CANCEL_BOOKING' | translate }}</button>
+                }
+              } @else if (isWaiting(slot)) {
+                <span hlmBadge data-slot="waiting">{{ 'PLANNING.WAITLIST.POSITION' | translate: {position: slot.myBooking?.waitlistPosition} }}</span>
+                @if (slot.capabilities.canLeaveWaitlist) {
+                  <button type="button" hlmBtn variant="ghost" size="sm" [disabled]="busyId() === slot.id"
+                          (click)="leaveWaitlist(slot)">{{ 'PLANNING.ACTIONS.LEAVE_WAITLIST' | translate }}</button>
                 }
               } @else if (slot.capabilities.canBook) {
                 <button type="button" hlmBtn size="sm" [disabled]="busyId() === slot.id"
                         (click)="book(slot)">{{ 'PLANNING.ACTIONS.BOOK' | translate }}</button>
+              } @else if (slot.capabilities.canJoinWaitlist) {
+                <span hlmBadge>{{ 'PLANNING.FULL' | translate }}</span>
+                <button type="button" hlmBtn variant="outline" size="sm" [disabled]="busyId() === slot.id" data-slot="join-waitlist"
+                        (click)="joinWaitlist(slot)">{{ 'PLANNING.ACTIONS.JOIN_WAITLIST' | translate }}</button>
+              } @else if (slot.bookingRefusal === 'BOOKING_BLOCKED') {
+                <span class="text-xs text-destructive">{{ 'PLANNING.BLOCKED_SHORT' | translate }}</span>
               } @else if (slot.status === 'SCHEDULED' && !slot.started && isFull(slot)) {
                 <span hlmBadge>{{ 'PLANNING.FULL' | translate }}</span>
               } @else if (opensOn(slot); as opens) {
@@ -116,13 +129,22 @@
                     <span class="truncate text-muted-foreground">· {{ gymName(slot.gymId) }}</span>
                   }
                 </span>
-                @if (slot.myBooking?.status === 'CANCELLED' || slot.status === 'CANCELLED') {
+                @if (cancelledByBox(slot)) {
                   <span class="text-sm text-destructive">{{ 'PLANNING.CANCELLED_BY_BOX' | translate }}@if (slot.note) { · {{ slot.note }} }</span>
+                } @else if (slot.myBooking?.lateCancel) {
+                  <span class="text-sm text-destructive">{{ 'PLANNING.LATE_CANCEL' | translate }}</span>
+                } @else if (isWaiting(slot)) {
+                  <span class="text-sm text-muted-foreground">{{ 'PLANNING.WAITLIST.POSITION' | translate: {position: slot.myBooking?.waitlistPosition} }}</span>
+                } @else if (slot.myBooking?.source === 'WAITLIST') {
+                  <span class="text-sm text-muted-foreground">{{ 'PLANNING.WAITLIST.PROMOTED' | translate }}</span>
                 }
               </a>
               @if (slot.capabilities.canCancelBooking) {
                 <button type="button" hlmBtn variant="ghost" size="sm" [disabled]="busyId() === slot.id"
-                        (click)="cancel(slot)">{{ 'PLANNING.ACTIONS.CANCEL_BOOKING' | translate }}</button>
+                        (click)="requestCancel(slot)">{{ 'PLANNING.ACTIONS.CANCEL_BOOKING' | translate }}</button>
+              } @else if (slot.capabilities.canLeaveWaitlist) {
+                <button type="button" hlmBtn variant="ghost" size="sm" [disabled]="busyId() === slot.id"
+                        (click)="leaveWaitlist(slot)">{{ 'PLANNING.ACTIONS.LEAVE_WAITLIST' | translate }}</button>
               }
             </li>
           } @empty {
@@ -145,8 +167,12 @@
                     <span class="truncate">{{ slot.track.name }}</span>
                   </span>
                 </a>
-                @if (slot.myBooking?.status === 'CANCELLED' || slot.status === 'CANCELLED') {
+                @if (slot.myBooking?.lateCancel) {
+                  <span hlmBadge variant="warning">{{ 'PLANNING.LATE_CANCEL' | translate }}</span>
+                } @else if (slot.myBooking?.status === 'CANCELLED' || slot.status === 'CANCELLED') {
                   <span hlmBadge variant="destructive">{{ 'PLANNING.CANCELLED' | translate }}</span>
+                } @else if (slot.myBooking?.status === 'EXPIRED' || slot.myBooking?.status === 'WAITLISTED') {
+                  <span hlmBadge>{{ 'PLANNING.WAITLIST.NO_PLACE' | translate }}</span>
                 } @else if (slot.myBooking?.attendance === 'ABSENT') {
                   <span hlmBadge variant="warning">{{ 'PLANNING.ATTENDANCE.ABSENT' | translate }}</span>
                 } @else {
@@ -157,6 +183,42 @@
           </ul>
         </section>
       }
+
+      @for (box of missed(); track box.gymId) {
+        <section class="mt-6 flex flex-col gap-2" [attr.aria-labelledby]="'missed-title-' + box.gymId" data-slot="missed">
+          <h2 [id]="'missed-title-' + box.gymId" class="text-lg font-bold">
+            {{ 'PLANNING.MISSED.TITLE' | translate }}@if (severalBoxes()) { · {{ gymName(box.gymId) }} }
+          </h2>
+          @if (box.blockedUntil) {
+            <p class="text-sm text-destructive" role="status">{{ 'PLANNING.MISSED.BLOCKED' | translate: {date: shortDate(box.blockedUntil)} }}</p>
+          }
+          @if (box.noShowLimit) {
+            <p class="text-sm text-muted-foreground">
+              {{ 'PLANNING.MISSED.RULE' | translate: {counted: box.counted, limit: box.noShowLimit, days: box.noShowPeriodDays} }}
+            </p>
+          }
+          <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card">
+            @for (m of box.missed; track m.slotId) {
+              <li class="flex items-center gap-3 p-4">
+                <a [routerLink]="['/box/schedule/classes', m.slotId]" class="flex min-w-0 flex-1 flex-col gap-0.5 hover:text-primary">
+                  <span class="font-bold first-letter:uppercase">{{ shortDate(m.date) }} · {{ hhmm(m.startTime) }}</span>
+                  <span class="truncate text-sm">{{ m.trackName }}</span>
+                </a>
+                @if (m.excused) {
+                  <span hlmBadge>{{ 'PLANNING.MISSED.EXCUSED' | translate }}</span>
+                } @else {
+                  <span hlmBadge variant="warning">{{ 'PLANNING.MISSED.' + m.kind | translate }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
     }
   }
+
+  <app-confirm-dialog [open]="lateCancelSlot() !== null" [title]="'PLANNING.LATE_CANCEL_TITLE' | translate"
+                      [description]="'PLANNING.LATE_CANCEL_DESC' | translate" [destructive]="true"
+                      [confirmLabel]="'PLANNING.ACTIONS.CANCEL_BOOKING' | translate"
+                      (confirmed)="confirmLateCancel()" (closed)="lateCancelSlot.set(null)"/>
 </app-page>

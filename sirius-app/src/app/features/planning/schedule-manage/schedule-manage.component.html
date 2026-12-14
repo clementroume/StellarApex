@@ -224,10 +224,29 @@
               (ngSubmit)="saveSettings()" aria-labelledby="settings-title">
           <div class="flex flex-1 flex-col gap-1.5">
             <h2 id="settings-title" class="font-bold">{{ 'PLANNING.MANAGE.SETTINGS' | translate }}</h2>
-            <label class="flex flex-col gap-1.5">
-              <span hlmLabel>{{ 'PLANNING.FIELDS.BOOKING_WINDOW' | translate }}</span>
-              <input hlmInput type="number" formControlName="bookingWindowDays" min="1" max="60" class="sm:w-40"/>
-            </label>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1.5">
+                <span hlmLabel>{{ 'PLANNING.FIELDS.BOOKING_WINDOW' | translate }}</span>
+                <input hlmInput type="number" formControlName="bookingWindowDays" min="1" max="60"/>
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span hlmLabel>{{ 'PLANNING.FIELDS.CANCELLATION_DEADLINE' | translate }}</span>
+                <input hlmInput type="number" formControlName="cancellationDeadlineMinutes" min="0" max="1440" step="15"/>
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span hlmLabel>{{ 'PLANNING.FIELDS.PROMOTION_MARGIN' | translate }}</span>
+                <input hlmInput type="number" formControlName="promotionMarginMinutes" min="0" max="240" step="5"/>
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span hlmLabel>{{ 'PLANNING.FIELDS.NO_SHOW_LIMIT' | translate }}</span>
+                <input hlmInput type="number" formControlName="noShowLimit" min="0" max="10"/>
+              </label>
+              <label class="flex flex-col gap-1.5">
+                <span hlmLabel>{{ 'PLANNING.FIELDS.NO_SHOW_PERIOD' | translate }}</span>
+                <input hlmInput type="number" formControlName="noShowPeriodDays" min="7" max="90"/>
+              </label>
+            </div>
+            <p class="text-xs text-muted-foreground">{{ 'PLANNING.MANAGE.SETTINGS_HINT' | translate }}</p>
             <p class="text-xs text-muted-foreground">{{ 'PLANNING.MANAGE.ZONE' | translate: {zone: st.timeZone} }}</p>
           </div>
           <button type="submit" hlmBtn [disabled]="isBusy() || settingsForm.pristine || settingsForm.invalid">{{ 'GLOBAL.SAVE' | translate }}</button>

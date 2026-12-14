@@ -42,9 +42,9 @@ describe('ScheduleService', () => {
   });
 
   it('saves the booking window', () => {
-    service.updateSettings(7, 10).subscribe();
+    service.updateSettings(7, {bookingWindowDays: 10, cancellationDeadlineMinutes: 120}).subscribe();
     const req = http.expectOne(`${base}/gyms/7/settings`);
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({bookingWindowDays: 10});
+    expect(req.request.body).toEqual({bookingWindowDays: 10, cancellationDeadlineMinutes: 120});
   });
 });

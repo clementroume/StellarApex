@@ -1,5 +1,8 @@
 package apex.stellar.rigel.mapper;
 
+import apex.stellar.rigel.dto.MissedClassResponse;
+import apex.stellar.rigel.model.enums.MissedKind;
+
 import apex.stellar.rigel.dto.BookingResponse;
 import apex.stellar.rigel.dto.RecurringSlotResponse;
 import apex.stellar.rigel.dto.TrackResponse;
@@ -58,12 +61,42 @@ public final class PlanningMapper {
    * @return Its response.
    */
   public static BookingResponse toResponse(Booking booking, Slot slot, Instant now) {
+    return toResponse(booking, slot, now, null);
+  }
+
+  /**
+   * @param booking The booking.
+   * @param slot Its class.
+   * @param now The current instant.
+   * @param waitlistPosition Its rank in the waitlist, or null.
+   * @return Its response.
+   */
+  public static BookingResponse toResponse(
+      Booking booking, Slot slot, Instant now, Integer waitlistPosition) {
     return new BookingResponse(
         booking.getUserId(),
         booking.getStatus(),
         booking.getCancelReason(),
         booking.getSource(),
         booking.getAttendance(),
-        booking.isBooked() && booking.getAttendance() == null && slot.hasStarted(now));
+        booking.isBooked() && booking.getAttendance() == null && slot.hasStarted(now),
+        booking.isWaitlisted() ? waitlistPosition : null,
+        booking.isLateCancel(),
+        booking.isExcused());
+  }
+
+  /**
+   * @param booking A missed class (absent or cancelled late), with its class and track.
+   * @return Its response.
+   */
+  public static MissedClassResponse toMissed(Booking booking) {
+    Slot slot = booking.getSlot();
+    return new MissedClassResponse(
+        slot.getId(),
+        slot.getLocalDate(),
+        slot.getStartTime(),
+        slot.getTrack().getName(),
+        booking.isLateCancel() && !booking.isBooked() ? MissedKind.LATE_CANCEL : MissedKind.ABSENT,
+        booking.isExcused());
   }
 }

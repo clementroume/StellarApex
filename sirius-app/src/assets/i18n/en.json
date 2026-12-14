@@ -1605,6 +1605,13 @@
     "RECORDS": {
       "TITLE": "Latest PRs",
       "EMPTY": "No PR yet: it will come!"
+    },
+    "NEXT_CLASS": {
+      "TITLE": "Next class",
+      "EMPTY": "No class booked.",
+      "BOOK": "Book a class",
+      "FREE_UNTIL": "Free cancellation until {{time}}",
+      "FREE_UNTIL_DAY_BEFORE": "Free cancellation until the day before, {{time}}"
     }
   },
   "TRAINING": {
@@ -1892,7 +1899,10 @@
       "DELETE_CLASS": "Delete the class",
       "ADD_MEMBER": "Add a member",
       "ADD": "Add",
-      "REMOVE_MEMBER": "Remove from the class"
+      "REMOVE_MEMBER": "Remove from the class",
+      "JOIN_WAITLIST": "Join waitlist",
+      "LEAVE_WAITLIST": "Leave waitlist",
+      "REMOVE_FROM_WAITLIST": "Remove from the waitlist"
     },
     "FIELDS": {
       "NAME": "Name",
@@ -1908,7 +1918,11 @@
       "CAPACITY": "Spots",
       "FROM": "Apply from",
       "NOTE": "Note for the booked members (optional)",
-      "BOOKING_WINDOW": "Booking open (days before the class)"
+      "BOOKING_WINDOW": "Booking open (days before the class)",
+      "CANCELLATION_DEADLINE": "Cancellation deadline (minutes before the class, 0 = none)",
+      "PROMOTION_MARGIN": "Waitlist margin (minutes before the deadline)",
+      "NO_SHOW_LIMIT": "Missed classes before blocking (0 = off)",
+      "NO_SHOW_PERIOD": "Window counted (days)"
     },
     "COLORS": {
       "BLUE": "Blue",
@@ -1947,7 +1961,8 @@
       "ENDS_ON": "Until {{date}}",
       "ONE_OFF": "One-off class",
       "SETTINGS": "Bookings",
-      "ZONE": "Times in the box's time zone: {{zone}} (box settings)."
+      "ZONE": "Times in the box's time zone: {{zone}} (box settings).",
+      "SETTINGS_HINT": "After the deadline a member can still cancel, but it counts as a missed class (like an absence). The waitlist gives freed places until the margin before the deadline; after that the place is open to all."
     },
     "MESSAGES": {
       "LOAD_ERROR": "Could not load the schedule.",
@@ -1969,7 +1984,42 @@
       "TRACK_SAVED": "Track saved.",
       "TRACK_ARCHIVED": "Track archived.",
       "RECURRING_SAVED": "Recurring week saved.",
-      "RECURRING_DELETED": "Class removed from the recurring week."
+      "RECURRING_DELETED": "Class removed from the recurring week.",
+      "WAITLIST_JOINED": "You are on the waitlist.",
+      "WAITLIST_LEFT": "Waitlist updated.",
+      "WAITLIST_ERROR": "The waitlist was not updated.",
+      "EXCUSED": "Missed class excused.",
+      "UNEXCUSED": "Missed class counted again."
+    },
+    "WAITING": "{{count}} waiting",
+    "CANCELLATION": "Cancellation",
+    "FREE_UNTIL": "Free until {{time}}",
+    "FREE_UNTIL_DAY_BEFORE": "Free until the day before, {{time}}",
+    "LATE_CANCEL": "Late cancellation",
+    "LATE_CANCEL_TITLE": "Cancel after the deadline?",
+    "LATE_CANCEL_DESC": "The box's cancellation deadline has passed: your place is freed, but this cancellation counts as a missed class.",
+    "LATE_CANCELS": "Late cancellations",
+    "BLOCKED": "Too many missed classes: you cannot book yourself for now.",
+    "BLOCKED_SHORT": "Booking blocked",
+    "WAITLIST": {
+      "TITLE": "Waitlist ({{count}})",
+      "POSITION": "Waiting · #{{position}}",
+      "POSITION_OF": "Waitlist: #{{position}} of {{count}}",
+      "HINT": "Full: join the waitlist, a freed place goes to the first in line.",
+      "PROMOTED": "Place obtained from the waitlist",
+      "PROMOTED_STAFF": "From the waitlist",
+      "NO_PLACE": "No place obtained"
+    },
+    "MISSED": {
+      "TITLE": "Missed classes",
+      "BLOCKED": "Booking blocked until {{date}}: too many missed classes.",
+      "RULE": "{{counted}} missed class(es) in the last {{days}} days, blocked at {{limit}}.",
+      "EXCUSED": "Excused",
+      "ABSENT": "Absent",
+      "LATE_CANCEL": "Late cancellation",
+      "EXCUSE": "Excuse",
+      "UNEXCUSE": "Count again",
+      "SEE": "My missed classes"
     }
   },
   "MY_GYMS": {

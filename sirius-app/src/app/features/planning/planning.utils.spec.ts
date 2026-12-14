@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {endTime, hhmm, isoDayOfWeek, planningBoxes, sortSlots, trackDotClass} from './planning.utils';
+import {deadlineTime, endTime, hhmm, isoDayOfWeek, planningBoxes, sortSlots, trackDotClass} from './planning.utils';
 import {box, slot, track} from './planning.testing';
 
 describe('planning utils', () => {
@@ -24,5 +24,13 @@ describe('planning utils', () => {
     expect(isoDayOfWeek('2026-12-14')).toBe(1);
     expect(isoDayOfWeek('2026-12-20')).toBe(7);
     expect(trackDotClass('GREEN')).toBe('bg-accent');
+  });
+
+  it('gives the free cancellation time in the local time of the box (D291)', () => {
+    const base = {startTime: '18:00:00', startsAt: '2026-12-14T17:00:00Z'};
+    expect(deadlineTime({...base, cancellationDeadline: null})).toBeNull();
+    expect(deadlineTime({...base, cancellationDeadline: '2026-12-14T15:00:00Z'})).toEqual({time: '16:00', dayBefore: false});
+    expect(deadlineTime({startTime: '07:00:00', startsAt: '2026-12-14T06:00:00Z', cancellationDeadline: '2026-12-13T18:00:00Z'}))
+      .toEqual({time: '19:00', dayBefore: true});
   });
 });

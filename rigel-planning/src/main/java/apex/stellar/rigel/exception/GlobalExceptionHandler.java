@@ -57,10 +57,11 @@ public class GlobalExceptionHandler extends BaseExceptionHandler {
   @ExceptionHandler(BookingRefusedException.class)
   public ResponseEntity<@NonNull ProblemDetail> handleBookingRefused(
       BookingRefusedException ex, HttpServletRequest request, Locale locale) {
-    String message = getLocalizedMessage(ex.getMessageKey(), null, locale);
+    String message = getLocalizedMessage(ex.getMessageKey(), ex.getArgs(), locale);
     ResponseEntity<@NonNull ProblemDetail> response =
         createProblemResponse(HttpStatus.CONFLICT, "Conflict", message, request);
     response.getBody().setProperty("code", ex.getCode());
+    ex.getProperties().forEach(response.getBody()::setProperty);
     return response;
   }
 

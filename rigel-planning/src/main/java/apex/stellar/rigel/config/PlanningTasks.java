@@ -3,6 +3,7 @@ package apex.stellar.rigel.config;
 import apex.stellar.rigel.repository.RecurringSlotRepository;
 import apex.stellar.rigel.service.ScheduleService;
 import apex.stellar.rigel.service.SlotOpeningService;
+import apex.stellar.rigel.service.WaitlistService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 /**
  * Scheduled tasks of Rigel, safe on several instances (D280): classes written over the horizon
  * (D262, every hour, idempotent and locked per box) and classes opened at their start (D266, every
- * minute, one instance at a time).
+ * minute, one instance at a time), with the catch-up of the waitlist promotions (D292).
  */
 @Slf4j
 @Component
@@ -26,6 +27,7 @@ public class PlanningTasks {
   private final RecurringSlotRepository recurringSlotRepository;
   private final ScheduleService scheduleService;
   private final SlotOpeningService slotOpeningService;
+  private final WaitlistService waitlistService;
   private final Clock clock;
 
   /** Writes the classes of every box's recurring week up to its horizon. */
@@ -47,5 +49,6 @@ public class PlanningTasks {
       initialDelayString = "${application.planning.open-initial-delay-ms:15000}")
   public void open() {
     slotOpeningService.openStarted();
+    waitlistService.promoteAll();
   }
 }

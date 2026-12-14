@@ -19,7 +19,14 @@ import apex.stellar.sol.problem.ResourceNotFoundException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import apex.stellar.rigel.dto.MissedClassesResponse;
+import apex.stellar.rigel.mapper.PlanningMapper;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Limit;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -38,6 +45,9 @@ import apex.stellar.rigel.exception.InvalidPlanningException;
 @Transactional
 public class BookingService {
 
+  /** Days of missed classes shown to a member. */
+  static final int MISSED_DAYS = 90;
+
   private final BookingRepository bookingRepository;
   private final SlotRepository slotRepository;
   private final GymFactsService gymFactsService;
@@ -46,6 +56,8 @@ public class BookingService {
   private final ParticipationService participationService;
   private final SlotService slotService;
   private final SlotViewService slotViewService;
+  private final StrikeService strikeService;
+  private final ApplicationEventPublisher events;
   private final PlanningSecurity security;
   private final Clock clock;
 
@@ -79,6 +91,7 @@ public class BookingService {
       return;
     }
     GymFacts facts = gymFactsService.factsOf(gymId);
+    BookingSettings settings = settingsService.settingsOf(gymId);
     Instant now = clock.instant();
     LocalDate today = GymFactsService.today(facts, clock);
     Refusal refusal =
@@ -88,12 +101,13 @@ public class BookingService {
             slot.getLocalDate(),
             now,
             today,
-            settingsService.bookingWindowDays(gymId),
+            settings.bookingWindowDays(),
             bookingRepository.countBooked(slotId),
             slot.getCapacity());
     if (refusal != null) {
       throw refused(refusal);
     }
+    strikeService.requireNotBlocked(gymId, userId, settings, today);
     if (bookingRepository.existsOverlapping(
         userId, slot.getStartsAt(), slot.getEndsAt(), slotId)) {
       throw new BookingRefusedException("CLASS_OVERLAP", "error.booking.overlap");
@@ -157,11 +171,21 @@ public class BookingService {
     boolean wasParticipant = slot.getStartedAt() != null && booking.isParticipant();
     booking.setStatus(BookingStatus.CANCELLED);
     booking.setCancelReason(self ? CancelReason.ATHLETE : CancelReason.STAFF);
+    // A member's own cancellation after the deadline is a missed class; staff's never (D291).
+    booking.setLateCancel(
+        self
+            && BookingRules.isLateCancel(
+                now,
+                slot.getStartsAt(),
+                settingsService.settingsOf(gymId).cancellationDeadlineMinutes()));
     booking.setUpdatedBy(principal.getId());
     booking.setUpdatedAt(now);
     bookingRepository.flush();
     if (wasParticipant) {
       participationService.revoke(slot, slot.getSessionId(), userId);
+    }
+    if (!slot.hasStarted(now)) {
+      events.publishEvent(new PlaceFreed(slotId));
     }
     return slotService.detail(slotId, principal);
   }
@@ -207,6 +231,96 @@ public class BookingService {
       }
     }
     return slotService.detail(slotId, principal);
+  }
+
+  /**
+   * Excuses a missed class, or counts it again (staff, D293): an absence or a late cancellation.
+   *
+   * @param slotId The class.
+   * @param userId The member.
+   * @param excused Whether it no longer counts.
+   * @param principal The caller.
+   * @return The class.
+   */
+  public SlotDetailResponse excuse(
+      Long slotId, Long userId, boolean excused, StellarPrincipal principal) {
+    Long gymId = gymOf(slotId);
+    if (!security.isStaff(gymId, principal)) {
+      throw new AccessDeniedException("Only staff excuse a missed class");
+    }
+    Booking booking =
+        bookingRepository
+            .findBySlotIdAndUserId(slotId, userId)
+            .orElseThrow(() -> new ResourceNotFoundException("error.booking.not.found", slotId));
+    boolean missed =
+        (booking.isBooked() && booking.getAttendance() == Attendance.ABSENT)
+            || (booking.getStatus() == BookingStatus.CANCELLED && booking.isLateCancel());
+    if (!missed) {
+      throw new InvalidPlanningException("error.booking.not.missed");
+    }
+    booking.setExcused(excused);
+    booking.setUpdatedBy(principal.getId());
+    booking.setUpdatedAt(clock.instant());
+    return slotService.detail(slotId, principal);
+  }
+
+  /**
+   * The caller's next class, every box (D300): the first one booked and not over, else the first
+   * one they wait for.
+   *
+   * @param principal The caller.
+   * @return The class, or null.
+   */
+  @Transactional(readOnly = true)
+  public SlotResponse next(StellarPrincipal principal) {
+    Instant now = clock.instant();
+    List<Booking> next =
+        bookingRepository.findNext(principal.getId(), BookingStatus.BOOKED, now, Limit.of(1));
+    if (next.isEmpty()) {
+      next =
+          bookingRepository.findNext(
+              principal.getId(), BookingStatus.WAITLISTED, now, Limit.of(1));
+    }
+    return next.isEmpty() ? null : slotViewService.toResponse(next.getFirst().getSlot(), principal);
+  }
+
+  /**
+   * The caller's missed classes of the last {@value #MISSED_DAYS} days per box, with whether they
+   * are blocked (D293).
+   *
+   * @param principal The caller.
+   * @return One entry per box with missed classes.
+   */
+  @Transactional(readOnly = true)
+  public List<MissedClassesResponse> missed(StellarPrincipal principal) {
+    LocalDate from = LocalDate.now(clock.withZone(ZoneOffset.UTC)).minusDays(MISSED_DAYS);
+    Map<Long, List<Booking>> byGym =
+        bookingRepository.findMissed(principal.getId(), from).stream()
+            .collect(
+                Collectors.groupingBy(
+                    b -> b.getSlot().getGymId(), LinkedHashMap::new, Collectors.toList()));
+    return byGym.entrySet().stream()
+        .map(
+            e -> {
+              Long gymId = e.getKey();
+              BookingSettings settings = settingsService.settingsOf(gymId);
+              LocalDate today = GymFactsService.today(gymFactsService.factsOf(gymId), clock);
+              LocalDate windowStart = PenaltyRules.windowStart(today, settings.noShowPeriodDays());
+              List<LocalDate> counted =
+                  e.getValue().stream()
+                      .filter(b -> !b.isExcused())
+                      .map(b -> b.getSlot().getLocalDate())
+                      .toList();
+              return new MissedClassesResponse(
+                  gymId,
+                  settings.noShowLimit(),
+                  settings.noShowPeriodDays(),
+                  counted.stream().filter(d -> !d.isBefore(windowStart)).count(),
+                  PenaltyRules.blockedUntil(
+                      counted, settings.noShowLimit(), settings.noShowPeriodDays(), today),
+                  e.getValue().stream().map(PlanningMapper::toMissed).toList());
+            })
+        .toList();
   }
 
   /**
@@ -262,12 +376,15 @@ public class BookingService {
     booking.setCancelReason(null);
     booking.setSource(source);
     booking.setAttendance(attendance);
+    booking.setLateCancel(false);
+    booking.setExcused(false);
+    booking.setPromotedAt(null);
     booking.setUpdatedBy(by);
     booking.setUpdatedAt(now);
     bookingRepository.save(booking);
   }
 
-  private static BookingRefusedException refused(Refusal refusal) {
+  static BookingRefusedException refused(Refusal refusal) {
     return switch (refusal) {
       case CANCELLED -> new BookingRefusedException("CLASS_CANCELLED", "error.booking.cancelled");
       case STARTED -> new BookingRefusedException("CLASS_STARTED", "error.booking.started");

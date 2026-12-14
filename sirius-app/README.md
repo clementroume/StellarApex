@@ -122,6 +122,11 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   on a desktop) changed "from a day" (booked classes keep their members), one-off classes and the booking window.
   Every button follows `SlotResponse.capabilities`; Rigel answers refusals (full, overlap, not open...) as localized
   ProblemDetails. The session form says when "after" opens from the planning (`plannedUntil`).
+  Lot G: a full class offers "Join the waitlist" (position shown, leave at any time; a freed place is given by Rigel
+  and shows as "Place obtained from the waitlist"), the free-cancellation deadline shows on the class and a late
+  cancellation asks for confirmation; "My bookings" lists missed classes and a blocking per box; staff see the
+  waitlist, remove from it and excuse a missed class; the settings add the cancellation deadline, the promotion margin
+  and the missed-class rule. Today shows a "Next class" card (`features/planning/next-class`).
 * **WOD editor** (`features/wods/wod-editor`, every WOD: WOD pages, session blocks and My training › My WODs):
   six tabs (WOD, Movements, Team, Scaled, Advanced, Preview), saved from any tab. WOD: two rows of chips, the
   category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its sub-category (For Time: Rounds, Once,
@@ -294,6 +299,7 @@ and Traefik rate-limits the API per IP: runs retry 429s on their own.
 | `session-journal-lock` | Owner session (written + borrowed WOD), Athlete journal and score, per-block lock |
 | `competition-verification` | competition block, score submitted, judge queue, verified score locked |
 | `planning-booking` | Owner track and one-off class, athlete booking and "My bookings", Coach removes / adds the athlete, cancellation |
+| `planning-waitlist` | Class of one place held by the Coach, athlete joins the waitlist, Coach cancels, athlete gets the place |
 
 ## Docker
 

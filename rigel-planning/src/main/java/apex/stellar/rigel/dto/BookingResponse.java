@@ -9,11 +9,14 @@ import apex.stellar.rigel.model.enums.CancelReason;
  * A booking of a class (names come from Antares {@code POST /users/display-names}).
  *
  * @param userId Member.
- * @param status BOOKED or CANCELLED.
+ * @param status BOOKED, WAITLISTED, CANCELLED or EXPIRED (still waiting when the class began).
  * @param cancelReason Why cancelled, or null.
- * @param source Who booked.
+ * @param source Who booked (WAITLIST: place given from the waitlist).
  * @param attendance Attendance taken, or null.
  * @param presumedPresent Booked, class started, attendance not taken (D266).
+ * @param waitlistPosition Rank in the waitlist (1 = next), or null when not waiting.
+ * @param lateCancel Cancelled by the member after the deadline (D291).
+ * @param excused A missed class excused by staff (D293).
  */
 public record BookingResponse(
     Long userId,
@@ -21,4 +24,7 @@ public record BookingResponse(
     CancelReason cancelReason,
     BookingSource source,
     Attendance attendance,
-    boolean presumedPresent) {}
+    boolean presumedPresent,
+    Integer waitlistPosition,
+    boolean lateCancel,
+    boolean excused) {}

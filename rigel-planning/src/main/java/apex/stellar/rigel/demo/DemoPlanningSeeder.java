@@ -2,16 +2,19 @@ package apex.stellar.rigel.demo;
 
 import apex.stellar.rigel.client.AntaresClient.GymFacts;
 import apex.stellar.rigel.model.entities.Booking;
+import apex.stellar.rigel.model.entities.GymPlanningSettings;
 import apex.stellar.rigel.model.entities.RecurringSlot;
 import apex.stellar.rigel.model.entities.Slot;
 import apex.stellar.rigel.model.entities.Track;
 import apex.stellar.rigel.model.enums.Attendance;
 import apex.stellar.rigel.model.enums.BookingSource;
 import apex.stellar.rigel.model.enums.BookingStatus;
+import apex.stellar.rigel.model.enums.CancelReason;
 import apex.stellar.rigel.model.enums.Discipline;
 import apex.stellar.rigel.model.enums.SessionType;
 import apex.stellar.rigel.model.enums.TrackColor;
 import apex.stellar.rigel.repository.BookingRepository;
+import apex.stellar.rigel.repository.GymPlanningSettingsRepository;
 import apex.stellar.rigel.repository.RecurringSlotRepository;
 import apex.stellar.rigel.repository.SessionRefRepository;
 import apex.stellar.rigel.repository.SlotRepository;
@@ -73,6 +76,7 @@ public class DemoPlanningSeeder implements ApplicationRunner {
   private final RecurringSlotRepository recurringSlotRepository;
   private final SlotRepository slotRepository;
   private final BookingRepository bookingRepository;
+  private final GymPlanningSettingsRepository settingsRepository;
   private final GymFactsService gymFactsService;
   private final ScheduleService scheduleService;
   private final SessionRefRepository sessionRefRepository;
@@ -91,6 +95,7 @@ public class DemoPlanningSeeder implements ApplicationRunner {
    * @param recurringSlotRepository Recurring week.
    * @param slotRepository Classes.
    * @param bookingRepository Bookings.
+   * @param settingsRepository Booking settings of the boxes.
    * @param gymFactsService The box's zone.
    * @param scheduleService Writes the coming classes.
    * @param sessionRefRepository Sessions known from Aldebaran.
@@ -108,6 +113,7 @@ public class DemoPlanningSeeder implements ApplicationRunner {
       RecurringSlotRepository recurringSlotRepository,
       SlotRepository slotRepository,
       BookingRepository bookingRepository,
+      GymPlanningSettingsRepository settingsRepository,
       GymFactsService gymFactsService,
       ScheduleService scheduleService,
       SessionRefRepository sessionRefRepository,
@@ -122,6 +128,7 @@ public class DemoPlanningSeeder implements ApplicationRunner {
     this.recurringSlotRepository = recurringSlotRepository;
     this.slotRepository = slotRepository;
     this.bookingRepository = bookingRepository;
+    this.settingsRepository = settingsRepository;
     this.gymFactsService = gymFactsService;
     this.scheduleService = scheduleService;
     this.sessionRefRepository = sessionRefRepository;
@@ -145,7 +152,11 @@ public class DemoPlanningSeeder implements ApplicationRunner {
         Ids ids = lookupIds();
         if (ids != null) {
           GymFacts facts = gymFactsService.factsOf(ids.gym());
-          transactionTemplate.executeWithoutResult(tx -> seed(ids, facts));
+          transactionTemplate.executeWithoutResult(
+              tx -> {
+                seed(ids, facts);
+                seedBookingRules(ids, facts);
+              });
           return;
         }
       } catch (RuntimeException e) {
@@ -241,6 +252,65 @@ public class DemoPlanningSeeder implements ApplicationRunner {
         booked,
         upcoming,
         SPARTA_GYM);
+  }
+
+  /**
+   * Lot G (D291-D293), once per box (the settings row marks it, so a base seeded before the lot
+   * gets it too): a cancellation deadline, the missed-class rule, a full class with two members
+   * waiting, and a late cancellation in the past.
+   */
+  private void seedBookingRules(Ids ids, GymFacts facts) {
+    if (settingsRepository.existsById(ids.gym())) {
+      return;
+    }
+    settingsRepository.save(
+        GymPlanningSettings.builder()
+            .gymId(ids.gym())
+            .bookingWindowDays(GymPlanningSettings.DEFAULT_BOOKING_WINDOW_DAYS)
+            .cancellationDeadlineMinutes(120)
+            .noShowLimit(4)
+            .noShowPeriodDays(30)
+            .build());
+    LocalDate today = GymFactsService.today(facts, clock);
+    Instant now = clock.instant();
+    List<Slot> week =
+        slotRepository.findByGymBetween(ids.gym(), today.minusDays(7), today.plusDays(7));
+    LocalTime noon = LocalTime.of(12, 15);
+    // A full class in two days: the last athlete holds its only place, the others wait (D292)
+    week.stream()
+        .filter(s -> s.getStartTime().equals(noon) && s.getLocalDate().isAfter(today.plusDays(1)))
+        .filter(s -> bookingRepository.countBooked(s.getId()) == 0)
+        .findFirst()
+        .ifPresent(
+            slot -> {
+              slot.setCapacity(1);
+              List<Long> athletes = ids.athletes();
+              bookingRepository.save(booking(slot, athletes.getLast(), null, now));
+              for (int i = 0; i < athletes.size() - 1; i++) {
+                Booking waiting = booking(slot, athletes.get(i), null, now);
+                waiting.setStatus(BookingStatus.WAITLISTED);
+                waiting.setWaitlistedAt(now.plusSeconds(i));
+                bookingRepository.save(waiting);
+              }
+            });
+    // A late cancellation last week (a missed class, D291)
+    week.stream()
+        .filter(s -> s.getStartTime().equals(noon) && s.getStartsAt().isBefore(now))
+        .filter(
+            s ->
+                bookingRepository
+                    .findBySlotIdAndUserId(s.getId(), ids.athletes().get(1))
+                    .isEmpty())
+        .findFirst()
+        .ifPresent(
+            slot -> {
+              Booking late = booking(slot, ids.athletes().get(1), null, now);
+              late.setStatus(BookingStatus.CANCELLED);
+              late.setCancelReason(CancelReason.ATHLETE);
+              late.setLateCancel(true);
+              bookingRepository.save(late);
+            });
+    log.info("Demo planning: booking rules, waitlist and a late cancellation for '{}'", SPARTA_GYM);
   }
 
   /** Books the demo athletes in some past classes, one of them absent now and then. */

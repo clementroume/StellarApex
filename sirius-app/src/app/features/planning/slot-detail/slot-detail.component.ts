@@ -25,10 +25,10 @@ import {PageComponent} from '../../../shared/component/page/page.component';
 import {ConfirmDialogComponent} from '../../../shared/component/confirm-dialog/confirm-dialog.component';
 import {NativeSelectDirective} from '../../../shared/component/native-select/native-select.directive';
 import {MemberNames} from '../member-names';
-import {endTime, hhmm, trackDotClass} from '../planning.utils';
+import {deadlineTime, endTime, hhmm, trackDotClass} from '../planning.utils';
 import {heroArrowLeft, heroPencilSquare, heroPlus, heroXMark} from '@ng-icons/heroicons/outline';
 
-type Dialog = 'cancel-class' | 'delete-class' | null;
+type Dialog = 'cancel-class' | 'delete-class' | 'late-cancel' | null;
 
 /**
  * A class of the planning (lot F, D277): time, coach, places and the linked session for members;
@@ -93,6 +93,19 @@ export class SlotDetailComponent {
   });
   protected readonly isStaff = computed(() => this.slot()?.capabilities.canTakeAttendance ?? false);
   protected readonly isBooked = computed(() => this.slot()?.myBooking?.status === 'BOOKED');
+  protected readonly isWaiting = computed(() => this.slot()?.myBooking?.status === 'WAITLISTED');
+  /** Members waiting, in the order places go to them (staff, D292). */
+  protected readonly waitlist = computed(() => (this.detail()?.bookings ?? [])
+    .filter(b => b.status === 'WAITLISTED')
+    .sort((a, b) => (a.waitlistPosition ?? 0) - (b.waitlistPosition ?? 0)));
+  /** Late cancellations of the class: missed classes staff may excuse (D293). */
+  protected readonly lateCancels = computed(() => (this.detail()?.bookings ?? [])
+    .filter(b => b.status === 'CANCELLED' && b.lateCancel));
+  /** Until when cancelling is free, in the box's local time (D291). */
+  protected readonly deadline = computed(() => {
+    const slot = this.slot();
+    return slot && slot.status === 'SCHEDULED' && !slot.started ? deadlineTime(slot) : null;
+  });
   /** Members not booked yet, for "add a member". */
   protected readonly addable = computed(() => {
     const taken = new Set(this.booked().map(b => b.userId));
@@ -132,7 +145,7 @@ export class SlotDetailComponent {
   private show(detail: SlotDetailResponse): void {
     const first = this.detail() === null;
     this.detail.set(detail);
-    this.names.ensure([detail.slot.coachId, ...detail.bookings.map(b => b.userId)]);
+    this.names.ensure([detail.slot.coachId, ...(detail.bookings ?? []).map(b => b.userId)]);
     if (first) this.loadStaffData(detail.slot);
   }
 
@@ -163,11 +176,41 @@ export class SlotDetailComponent {
     if (slot) this.run(this.slotService.book(slot.id), 'PLANNING.MESSAGES.BOOKED', 'PLANNING.MESSAGES.BOOK_ERROR');
   }
 
+  /** Cancels one's own booking, after a confirmation when it is late (a missed class, D291). */
   protected cancelMine(): void {
+    if (this.slot()?.capabilities.cancelIsLate) this.dialog.set('late-cancel');
+    else this.confirmCancelMine();
+  }
+
+  protected confirmCancelMine(): void {
+    this.dialog.set(null);
     const slot = this.slot();
     const userId = this.accessService.userId();
     if (slot && userId !== null) {
       this.run(this.slotService.cancelBooking(slot.id, userId), 'PLANNING.MESSAGES.CANCELLED', 'PLANNING.MESSAGES.CANCEL_ERROR');
+    }
+  }
+
+  protected joinWaitlist(): void {
+    const slot = this.slot();
+    if (slot) this.run(this.slotService.joinWaitlist(slot.id), 'PLANNING.MESSAGES.WAITLIST_JOINED', 'PLANNING.MESSAGES.WAITLIST_ERROR');
+  }
+
+  /** Leaves the waitlist: oneself without `booking`, a member for staff. */
+  protected leaveWaitlist(booking?: BookingResponse): void {
+    const slot = this.slot();
+    const userId = booking?.userId ?? this.accessService.userId();
+    if (slot && userId !== null) {
+      this.run(this.slotService.leaveWaitlist(slot.id, userId), 'PLANNING.MESSAGES.WAITLIST_LEFT', 'PLANNING.MESSAGES.WAITLIST_ERROR');
+    }
+  }
+
+  /** Excuses a missed class, or counts it again (staff, D293). */
+  protected excuse(booking: BookingResponse, excused: boolean): void {
+    const slot = this.slot();
+    if (slot) {
+      this.run(this.slotService.excuse(slot.id, booking.userId, excused),
+        excused ? 'PLANNING.MESSAGES.EXCUSED' : 'PLANNING.MESSAGES.UNEXCUSED', 'PLANNING.MESSAGES.SAVE_ERROR');
     }
   }
 
@@ -292,7 +335,7 @@ export class SlotDetailComponent {
         if (successKey) this.notificationService.showSuccess(this.translate.instant(successKey));
         after?.();
         const detail = answer as Partial<SlotDetailResponse> | null;
-        if (detail?.slot && detail.bookings) this.show(detail as SlotDetailResponse);
+        if (detail?.slot) this.show(detail as SlotDetailResponse);
         else this.load(Number(this.id()));
         this.slotService.notifyRefresh();
       },

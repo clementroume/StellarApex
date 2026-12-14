@@ -15,6 +15,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import apex.stellar.rigel.service.BookingRules.Refusal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +40,7 @@ public class SlotViewService {
   private final SessionRefRepository sessionRefRepository;
   private final PlanningSettingsService settingsService;
   private final GymFactsService gymFactsService;
+  private final StrikeService strikeService;
   private final PlanningSecurity security;
   private final Clock clock;
 
@@ -64,6 +67,10 @@ public class SlotViewService {
     for (Object[] row : bookingRepository.countBookedBySlot(ids)) {
       booked.put((Long) row[0], (Long) row[1]);
     }
+    Map<Long, Long> waitlisted = new HashMap<>();
+    for (Object[] row : bookingRepository.countWaitlistedBySlot(ids)) {
+      waitlisted.put((Long) row[0], (Long) row[1]);
+    }
     Map<Long, Booking> mine =
         bookingRepository.findByUserAndSlots(principal.getId(), ids).stream()
             .collect(Collectors.toMap(b -> b.getSlot().getId(), Function.identity()));
@@ -84,6 +91,7 @@ public class SlotViewService {
               return toResponse(
                   slot,
                   booked.getOrDefault(slot.getId(), 0L),
+                  waitlisted.getOrDefault(slot.getId(), 0L),
                   mine.get(slot.getId()),
                   titles.get(slot.getSessionId()),
                   ctx,
@@ -95,10 +103,15 @@ public class SlotViewService {
 
   private GymContext context(Long gymId, StellarPrincipal principal) {
     GymFacts facts = gymFactsService.factsOf(gymId);
+    LocalDate today = GymFactsService.today(facts, clock);
+    BookingSettings settings = settingsService.settingsOf(gymId);
+    boolean member = principal.isMemberOf(gymId);
     return new GymContext(
-        GymFactsService.today(facts, clock),
-        settingsService.bookingWindowDays(gymId),
-        principal.isMemberOf(gymId),
+        today,
+        ZoneId.of(facts.timeZone()),
+        settings,
+        member && strikeService.blockedUntil(gymId, principal.getId(), settings, today) != null,
+        member,
         security.isStaff(gymId, principal),
         security.canManage(gymId, principal),
         security.canLink(gymId, principal));
@@ -107,6 +120,7 @@ public class SlotViewService {
   private SlotResponse toResponse(
       Slot slot,
       long booked,
+      long waitlisted,
       Booking mine,
       String sessionTitle,
       GymContext ctx,
@@ -114,21 +128,40 @@ public class SlotViewService {
       StellarPrincipal principal) {
     boolean started = slot.hasStarted(now);
     boolean myBooked = mine != null && mine.isBooked();
-    boolean canBook =
-        ctx.member()
-            && !myBooked
-            && BookingRules.checkSelf(
-                    slot.getStatus(),
-                    slot.getStartsAt(),
-                    slot.getLocalDate(),
-                    now,
-                    ctx.today(),
-                    ctx.bookingWindowDays(),
-                    booked,
-                    slot.getCapacity())
-                == null;
+    boolean myWaiting = mine != null && mine.isWaitlisted();
+    Refusal refusal =
+        BookingRules.checkSelf(
+            slot.getStatus(),
+            slot.getStartsAt(),
+            slot.getLocalDate(),
+            now,
+            ctx.today(),
+            ctx.settings().bookingWindowDays(),
+            booked,
+            slot.getCapacity());
+    String bookingRefusal = null;
+    if (ctx.member() && !myBooked && !myWaiting) {
+      if (refusal != null && refusal != Refusal.FULL) {
+        bookingRefusal = BookingService.refused(refusal).getCode();
+      } else if (ctx.blocked()) {
+        bookingRefusal = "BOOKING_BLOCKED";
+      } else if (refusal == Refusal.FULL) {
+        bookingRefusal = "CLASS_FULL";
+      }
+    }
+    boolean free = ctx.member() && !myBooked && !myWaiting && !ctx.blocked();
+    boolean canBook = free && refusal == null;
+    boolean canJoinWaitlist = free && refusal == Refusal.FULL;
     boolean canCancelBooking = myBooked && (!started || ctx.staff());
-    BookingResponse myBooking = mine == null ? null : PlanningMapper.toResponse(mine, slot, now);
+    int deadline = ctx.settings().cancellationDeadlineMinutes();
+    Integer position =
+        myWaiting
+            ? (int) bookingRepository.countAhead(slot.getId(), mine.getWaitlistedAt(), mine.getId())
+                + 1
+            : null;
+    BookingResponse myBooking =
+        mine == null ? null : PlanningMapper.toResponse(mine, slot, now, position);
+    LocalDate opensOn = BookingRules.opensOn(slot.getLocalDate(), ctx.settings().bookingWindowDays());
     return new SlotResponse(
         slot.getId(),
         slot.getGymId(),
@@ -148,19 +181,28 @@ public class SlotViewService {
         slot.getSessionLink(),
         sessionTitle,
         started,
-        BookingRules.opensOn(slot.getLocalDate(), ctx.bookingWindowDays()),
+        opensOn,
+        BookingRules.opensAt(opensOn, ctx.zone()),
+        BookingRules.cancellationDeadline(slot.getStartsAt(), deadline),
+        waitlisted,
+        bookingRefusal,
         myBooking,
         new SlotResponse.Capabilities(
             canBook,
             canCancelBooking,
             ctx.manage() && slot.isScheduled(),
             ctx.staff() && slot.isScheduled(),
-            ctx.link() && slot.isScheduled()));
+            ctx.link() && slot.isScheduled(),
+            canJoinWaitlist,
+            myWaiting && !started,
+            myBooked && !started && BookingRules.isLateCancel(now, slot.getStartsAt(), deadline)));
   }
 
   private record GymContext(
       LocalDate today,
-      int bookingWindowDays,
+      ZoneId zone,
+      BookingSettings settings,
+      boolean blocked,
       boolean member,
       boolean staff,
       boolean manage,

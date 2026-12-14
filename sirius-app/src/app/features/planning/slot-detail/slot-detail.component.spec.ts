@@ -27,22 +27,25 @@ describe('SlotDetailComponent', () => {
     cancelSlot: vi.fn().mockName('SlotService.cancelSlot'),
     linkSession: vi.fn().mockName('SlotService.linkSession'),
     deleteSlot: vi.fn().mockName('SlotService.deleteSlot'),
+    joinWaitlist: vi.fn().mockName('SlotService.joinWaitlist'),
+    leaveWaitlist: vi.fn().mockName('SlotService.leaveWaitlist'),
+    excuse: vi.fn().mockName('SlotService.excuse'),
     notifyRefresh: vi.fn(),
     refreshNeeded$: EMPTY
   };
   const gymService = {getAthletes: vi.fn().mockName('GymService.getAthletes')};
   const sessionService = {getSessions: vi.fn().mockName('SessionService.getSessions')};
 
+  // Rigel leaves `bookings` out for a member who is not staff
   const member: SlotDetailResponse = {
-    slot: slot({caps: {canBook: true}}),
-    bookings: []
+    slot: slot({caps: {canBook: true}})
   };
   const staff: SlotDetailResponse = {
     slot: slot({started: true, booked: 2, sessionId: 30, sessionTitle: 'Fran day', caps: {canTakeAttendance: true, canManage: true, canLink: true}}),
     bookings: [
-      {userId: 11, status: 'BOOKED', source: 'ATHLETE', presumedPresent: true},
-      {userId: 12, status: 'BOOKED', source: 'WALK_IN', attendance: 'ABSENT', presumedPresent: false},
-      {userId: 13, status: 'CANCELLED', cancelReason: 'ATHLETE', source: 'ATHLETE', presumedPresent: false}
+      {userId: 11, status: 'BOOKED', source: 'ATHLETE', presumedPresent: true, lateCancel: false, excused: false},
+      {userId: 12, status: 'BOOKED', source: 'WALK_IN', attendance: 'ABSENT', presumedPresent: false, lateCancel: false, excused: false},
+      {userId: 13, status: 'CANCELLED', cancelReason: 'ATHLETE', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}
     ]
   };
 
@@ -76,7 +79,7 @@ describe('SlotDetailComponent', () => {
   });
 
   it('shows a member the class and lets them book, without the booked list', () => {
-    slotService.book.mockReturnValue(of({...member, slot: slot({myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false}})}));
+    slotService.book.mockReturnValue(of({...member, slot: slot({myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}})}));
     init(member);
     expect(slotService.getSlot).toHaveBeenCalledWith(10, expect.anything());
     expect(text()).toContain('Léa C.');
@@ -144,5 +147,27 @@ describe('SlotDetailComponent', () => {
     select.dispatchEvent(new Event('change'));
     (fixture.nativeElement.querySelector('[data-slot="link-form"] button[type="submit"]') as HTMLButtonElement).click();
     expect(slotService.linkSession).toHaveBeenCalledWith(10, {sessionId: null, automatic: true});
+  });
+
+  it('lets a member join the waitlist of a full class and shows the free cancellation time', () => {
+    slotService.joinWaitlist.mockReturnValue(of(member));
+    init({slot: slot({booked: 14, waitlisted: 1, startsAt: '2026-12-14T06:00:00Z', cancellationDeadline: '2026-12-14T04:00:00Z',
+      caps: {canJoinWaitlist: true}}), bookings: []});
+    expect(fixture.nativeElement.querySelector('[data-slot="deadline"]').textContent).toContain('PLANNING.FREE_UNTIL');
+    (fixture.nativeElement.querySelector('[data-slot="join-waitlist"]') as HTMLButtonElement).click();
+    expect(slotService.joinWaitlist).toHaveBeenCalledWith(10);
+  });
+
+  it('shows staff the waitlist in order and lets them excuse an absence (D292, D293)', () => {
+    slotService.excuse.mockReturnValue(of(staff));
+    slotService.leaveWaitlist.mockReturnValue(of(staff));
+    init({...staff, bookings: [...(staff.bookings ?? []),
+      {userId: 14, status: 'WAITLISTED', source: 'ATHLETE', presumedPresent: false, waitlistPosition: 2, lateCancel: false, excused: false},
+      {userId: 8, status: 'WAITLISTED', source: 'ATHLETE', presumedPresent: false, waitlistPosition: 1, lateCancel: false, excused: false}]});
+    const waiting = fixture.nativeElement.querySelectorAll('[data-slot="waitlist"] li');
+    expect(waiting.length).toBe(2);
+    expect(waiting[0].textContent).toContain('Léa C.');
+    (fixture.nativeElement.querySelector('[data-slot="excuse"]') as HTMLButtonElement).click();
+    expect(slotService.excuse).toHaveBeenCalledWith(10, 12, true);
   });
 });

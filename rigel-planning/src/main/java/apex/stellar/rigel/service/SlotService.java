@@ -28,6 +28,9 @@ import apex.stellar.sol.problem.ResourceNotFoundException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.context.ApplicationEventPublisher;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
@@ -59,6 +62,7 @@ public class SlotService {
   private final SessionLinkService sessionLinkService;
   private final ParticipationService participationService;
   private final SlotViewService slotViewService;
+  private final ApplicationEventPublisher events;
   private final PlanningSecurity security;
   private final Clock clock;
 
@@ -96,9 +100,14 @@ public class SlotService {
       return new SlotDetailResponse(response, null);
     }
     Instant now = clock.instant();
+    Map<Long, Integer> positions = new HashMap<>();
+    List<Booking> waitlist = bookingRepository.findWaitlist(id);
+    for (int i = 0; i < waitlist.size(); i++) {
+      positions.put(waitlist.get(i).getId(), i + 1);
+    }
     List<BookingResponse> bookings =
         bookingRepository.findBySlotIdOrderByCreatedAtAsc(id).stream()
-            .map(b -> PlanningMapper.toResponse(b, slot, now))
+            .map(b -> PlanningMapper.toResponse(b, slot, now, positions.get(b.getId())))
             .toList();
     return new SlotDetailResponse(response, bookings);
   }
@@ -178,6 +187,9 @@ public class SlotService {
       slot.setEndsAt(slot.getStartsAt().plusSeconds(60L * minutes));
     }
     if (request.capacity() != null) {
+      if (request.capacity() > slot.getCapacity()) {
+        events.publishEvent(new PlaceFreed(slot.getId()));
+      }
       slot.setCapacity(request.capacity());
     }
     if (request.removeCoach()) {
@@ -217,7 +229,8 @@ public class SlotService {
   }
 
   /**
-   * Marks a class and its bookings cancelled (the caller publishes the session change).
+   * Marks a class, its bookings and its waitlist cancelled (the caller publishes the session
+   * change).
    *
    * @param slot The class (not begun).
    * @param note Why, or null.
@@ -227,7 +240,7 @@ public class SlotService {
     slot.setCancelNote(note == null || note.isBlank() ? null : note.strip());
     Instant now = clock.instant();
     for (Booking booking : bookingRepository.findBySlotIdOrderByCreatedAtAsc(slot.getId())) {
-      if (booking.isBooked()) {
+      if (booking.isBooked() || booking.isWaitlisted()) {
         booking.setStatus(BookingStatus.CANCELLED);
         booking.setCancelReason(CancelReason.SLOT_CANCELLED);
         booking.setUpdatedAt(now);

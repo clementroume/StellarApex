@@ -3,7 +3,7 @@ import {HttpClient, HttpContext, HttpParams} from '@angular/common/http';
 import {Observable} from 'rxjs';
 import {environment} from '../../../../environments/environment';
 import {
-  PlanningSettingsResponse, RecurringSlotRequest, RecurringSlotResponse, TrackRequest, TrackResponse
+  PlanningSettingsRequest, PlanningSettingsResponse, RecurringSlotRequest, RecurringSlotResponse, TrackRequest, TrackResponse
 } from '../models/planning.model';
 
 /**
@@ -61,7 +61,7 @@ export class ScheduleService {
     return this.http.get<PlanningSettingsResponse>(`${this.baseUrl}/gyms/${gymId}/settings`);
   }
 
-  updateSettings(gymId: number, bookingWindowDays: number): Observable<PlanningSettingsResponse> {
-    return this.http.put<PlanningSettingsResponse>(`${this.baseUrl}/gyms/${gymId}/settings`, {bookingWindowDays});
+  updateSettings(gymId: number, request: PlanningSettingsRequest): Observable<PlanningSettingsResponse> {
+    return this.http.put<PlanningSettingsResponse>(`${this.baseUrl}/gyms/${gymId}/settings`, request);
   }
 }

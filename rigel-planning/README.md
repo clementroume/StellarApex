@@ -37,8 +37,8 @@ Docker image (root context): `docker compose build rigel-planning`. Port 8082, b
 | `tracks` | A line of classes of a box: name, session type and discipline (copied from Aldebaran, D263), color, order |
 | `recurring_slots` | The recurring week in the box's local time: day, start, duration, capacity, coach, `valid_from` / `valid_until` |
 | `slots` | Dated classes: local day and time, instants, capacity, coach, status, note, linked session, `started_at` |
-| `bookings` | One row per member and class (booking again reactivates it): status, cancel reason, source, attendance |
-| `gym_planning_settings` | Booking window (default 14 days, 1-60) |
+| `bookings` | One row per member and class (booking again reactivates it): status (`BOOKED`, `WAITLISTED`, `CANCELLED`, `EXPIRED`), cancel reason, source, attendance, `waitlisted_at`, `promoted_at`, `late_cancel`, `excused` |
+| `gym_planning_settings` | Booking window (default 14 days, 1-60), cancellation deadline (minutes, 0 = none), promotion margin (default 30 min), missed-class limit (null = off) and period (default 30 days) |
 | `session_refs` | Projection of the boxes' Aldebaran sessions, from their events |
 | `outbox_events`, `processed_events` | sol-commons events |
 
@@ -63,6 +63,22 @@ Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a fore
   class row is locked (`SELECT … FOR UPDATE`) and the member serialized (advisory lock). Staff of any
   role add any usable member of the box (checked by Antares), full or started class included (walk-in,
   present), and remove one at any time.
+- **Cancellation deadline (D291)**: `cancellation_deadline_minutes` before the start (0-1440, 0 = none).
+  Past it the member still cancels, but the cancellation is late (`late_cancel`) and counts as a missed
+  class; staff removals are never late. `SlotResponse.cancellationDeadline`, `capabilities.cancelIsLate`.
+- **Waitlist (D292)**: a member joins only a full class, with every other check of a booking
+  (`CLASS_NOT_FULL` otherwise); order of arrival (`waitlisted_at`, id), no limit, the position is
+  computed. A freed place (cancellation, removal, capacity raised, membership ended) goes after the
+  commit to the first member still eligible (blocked or overlapping: skipped, keeps their rank), booked
+  with source `WAITLIST`; their other overlapping waits are withdrawn (`PROMOTED_ELSEWHERE`). Promotion
+  stops `promotion_margin_minutes` before the cancellation deadline (the promoted member can always
+  cancel freely); then the place is open to all. Waits left at the start become `EXPIRED`. A task
+  catches up every minute (`WaitlistService.promoteAll`).
+- **Missed classes (D293)**: an absence marked by staff on a booking, or a late cancellation, not excused
+  by staff (`PUT …/excuse`). With `no_show_limit` set, a member with that many missed classes over the
+  last `no_show_period_days` cannot book nor wait for themselves (`BOOKING_BLOCKED`, `blockedUntil` in
+  the ProblemDetail) until the oldest counted one leaves the period; computed, never stored
+  (`PenaltyRules`). Staff can still add them.
 - **Attendance (D266)**: when a class starts, a task (every minute, one instance at a time) opens it:
   the booked members are presumed present and, if the class is linked, their journal is pushed to
   Aldebaran (`rigel.participation.confirmed`). Staff mark absent (journal withdrawn when the member
@@ -87,12 +103,13 @@ Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a fore
 |---|---|
 | Read tracks, recurring week, classes (places taken, own booking) | Usable members of the box, admin |
 | See who is booked (`GET /slots/{id}` → `bookings`) | Staff of any role (D282), admin |
-| Book / cancel for oneself | Member of the box, any role (cancel: before the start) |
-| Add / remove a member, attendance | Staff of any role |
+| Book / cancel / join or leave the waitlist for oneself | Member of the box, any role (cancel: before the start) |
+| Add / remove a member, remove from the waitlist, attendance, excuse a missed class | Staff of any role |
 | Tracks, recurring week, one-off classes, exceptions, cancellation, settings | `MANAGE_SCHEDULE` |
 | Link a class to a session by hand | `WOD_WRITE` |
 
-`SlotResponse.capabilities {canBook, canCancelBooking, canManage, canTakeAttendance, canLink}`,
+`SlotResponse.capabilities {canBook, canCancelBooking, canJoinWaitlist, canLeaveWaitlist, cancelIsLate,
+canManage, canTakeAttendance, canLink}` (and `bookingRefusal`, the code a booking would get),
 `TrackResponse.capabilities {canModify}`. A resource that does not exist answers 404, never 403.
 
 ## API Endpoints (`/rigel`)
@@ -112,8 +129,13 @@ PUT    /slots/{id}/session                         {sessionId | null, automatic}
 POST   /slots/{id}/bookings                        {} for oneself, {userId} for staff
 DELETE /slots/{id}/bookings/{userId}
 PUT    /slots/{id}/bookings/{userId}/attendance    {attendance: PRESENT | ABSENT}
-GET    /bookings/me?from&to                        the caller's classes, every box
-GET|PUT /gyms/{gymId}/settings                     booking window (MANAGE_SCHEDULE); zone read-only
+PUT    /slots/{id}/bookings/{userId}/excuse        {excused} (staff)
+POST   /slots/{id}/waitlist                        join (oneself)
+DELETE /slots/{id}/waitlist/{userId}               leave (oneself or staff)
+GET    /bookings/me?from&to                        the caller's classes, every box (waits included)
+GET    /bookings/me/next                           next booked class, else next wait (204 when none)
+GET    /bookings/me/missed                         missed classes and blocking, per box
+GET|PUT /gyms/{gymId}/settings                     booking rules (MANAGE_SCHEDULE); zone read-only
 ```
 
 Users are ids: names come from Antares `POST /antares/users/display-names`.
@@ -128,8 +150,8 @@ links recomputed), `antares.membership.ended`, `antares.gym.zone-changed`. Publi
 ## Scheduled tasks (safe on several instances, D280)
 
 - Classes written over the horizon: every hour (`application.planning.generate-cron`), locked per box.
-- Classes opened at their start: every minute (`application.planning.open-interval-ms`), one instance
-  at a time (`pg_try_advisory_xact_lock`).
+- Classes opened at their start (waits expired), then waitlist promotions caught up: every minute
+  (`application.planning.open-interval-ms`), one instance at a time (`pg_try_advisory_xact_lock`).
 - `application.planning.tasks.enabled=false` turns both off (tests).
 
 ## Demo data
@@ -139,4 +161,6 @@ CrossFit" (tracks WOD and Haltéro; Monday to Friday 7:00, 12:15, 18:00, 19:00, 
 Saturday 10:00, 20 places; Haltéro Tuesday and Thursday 19:00, 8 places), three past weeks with bookings
 and attendance of the demo athletes, and bookings in the coming days. Box and accounts are read from the
 Antares schema; links to the Sparta program and journals come through the events. Seeds once (a box
-with tracks is left as is). Deleting the package retires it.
+with tracks is left as is). Lot G complement, once (no settings row yet, so an older base gets it too):
+cancellation deadline 2 h, missed-class limit 4 over 30 days, a 12:15 class in two days of one place
+with two athletes waiting, a late cancellation last week. Deleting the package retires it.

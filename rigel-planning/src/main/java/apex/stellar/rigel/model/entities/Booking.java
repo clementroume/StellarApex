@@ -63,6 +63,22 @@ public class Booking {
   @Column(length = 10)
   private Attendance attendance;
 
+  /** When the member joined the waitlist (its order), or null. */
+  @Column(name = "waitlisted_at")
+  private Instant waitlistedAt;
+
+  /** When the member got a place from the waitlist, or null. */
+  @Column(name = "promoted_at")
+  private Instant promotedAt;
+
+  /** Cancelled by the member after the cancellation deadline: a missed class (D291). */
+  @Column(name = "late_cancel", nullable = false)
+  private boolean lateCancel;
+
+  /** A missed class excused by staff, never counted (D293). */
+  @Column(nullable = false)
+  private boolean excused;
+
   @Column(name = "created_by", nullable = false)
   private Long createdBy;
 
@@ -84,6 +100,24 @@ public class Booking {
    */
   public boolean isBooked() {
     return status == BookingStatus.BOOKED;
+  }
+
+  /**
+   * @return Whether the member waits for a place.
+   */
+  public boolean isWaitlisted() {
+    return status == BookingStatus.WAITLISTED;
+  }
+
+  /**
+   * @return Whether the row is a missed class not excused: absent, or cancelled late (D293).
+   */
+  public boolean isStrike() {
+    if (excused) {
+      return false;
+    }
+    return (isBooked() && attendance == Attendance.ABSENT)
+        || (status == BookingStatus.CANCELLED && lateCancel);
   }
 
   /**

@@ -24,6 +24,9 @@ describe('ScheduleComponent', () => {
     getMyBookings: vi.fn().mockName('SlotService.getMyBookings'),
     book: vi.fn().mockName('SlotService.book'),
     cancelBooking: vi.fn().mockName('SlotService.cancelBooking'),
+    joinWaitlist: vi.fn().mockName('SlotService.joinWaitlist'),
+    leaveWaitlist: vi.fn().mockName('SlotService.leaveWaitlist'),
+    getMissed: vi.fn().mockName('SlotService.getMissed'),
     notifyRefresh: vi.fn().mockName('SlotService.notifyRefresh'),
     refreshNeeded$: EMPTY
   };
@@ -42,7 +45,7 @@ describe('ScheduleComponent', () => {
     slotService.getSlots.mockReturnValue(of([
       slot({id: 1, date: today, caps: {canBook: true}}),
       slot({id: 2, date: today, startTime: '18:00:00', startsAt: `${today}T17:00:00Z`,
-        myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false}, caps: {canCancelBooking: true}}),
+        myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}, caps: {canCancelBooking: true}}),
       slot({id: 3, date: today, startTime: '19:00:00', startsAt: `${today}T18:00:00Z`, booked: 14, capacity: 14}),
       slot({id: 4, date: today, startTime: '20:00:00', startsAt: `${today}T19:00:00Z`, status: 'CANCELLED', note: 'Coach malade'}),
       slot({id: 5, date: addDays(today, 1)})
@@ -50,6 +53,9 @@ describe('ScheduleComponent', () => {
     slotService.getMyBookings.mockReturnValue(of([]));
     slotService.book.mockReturnValue(of({}));
     slotService.cancelBooking.mockReturnValue(of({}));
+    slotService.joinWaitlist.mockReturnValue(of({}));
+    slotService.leaveWaitlist.mockReturnValue(of({}));
+    slotService.getMissed.mockReturnValue(of([]));
     await TestBed.configureTestingModule({
       imports: [ScheduleComponent],
       providers: [provideRouter([]), provideTranslateService(), provideIcons(APP_ICONS),
@@ -101,9 +107,9 @@ describe('ScheduleComponent', () => {
 
   it('lists upcoming bookings and past attendance, leaving out own cancellations', () => {
     slotService.getMyBookings.mockReturnValue(of([
-      slot({id: 6, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false}, caps: {canCancelBooking: true}}),
-      slot({id: 7, started: true, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', attendance: 'ABSENT', presumedPresent: false}}),
-      slot({id: 8, myBooking: {userId: 3, status: 'CANCELLED', cancelReason: 'ATHLETE', source: 'ATHLETE', presumedPresent: false}})
+      slot({id: 6, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}, caps: {canCancelBooking: true}}),
+      slot({id: 7, started: true, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', attendance: 'ABSENT', presumedPresent: false, lateCancel: false, excused: false}}),
+      slot({id: 8, myBooking: {userId: 3, status: 'CANCELLED', cancelReason: 'ATHLETE', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}})
     ]));
     init();
     (fixture.nativeElement.querySelector('[data-slot="tab-mine"]') as HTMLButtonElement).click();
@@ -119,5 +125,65 @@ describe('ScheduleComponent', () => {
     }});
     init();
     expect(text()).toContain('PLANNING.MANAGE.TITLE');
+  });
+
+  it('joins the waitlist of a full class and leaves it (D292)', () => {
+    slotService.getSlots.mockReturnValue(of([
+      slot({id: 1, date: today, booked: 14, waitlisted: 2, bookingRefusal: 'CLASS_FULL', caps: {canJoinWaitlist: true}}),
+      slot({id: 2, date: today, startTime: '18:00:00', startsAt: `${today}T17:00:00Z`, booked: 14, waitlisted: 1,
+        myBooking: {userId: 3, status: 'WAITLISTED', source: 'ATHLETE', presumedPresent: false, waitlistPosition: 1,
+          lateCancel: false, excused: false}, caps: {canLeaveWaitlist: true}})
+    ]));
+    init();
+    expect(text()).toContain('PLANNING.WAITING');
+    expect(text()).toContain('PLANNING.WAITLIST.POSITION');
+    (fixture.nativeElement.querySelector('[data-slot="join-waitlist"]') as HTMLButtonElement).click();
+    expect(slotService.joinWaitlist).toHaveBeenCalledWith(1);
+    expect(notifications.showSuccess).toHaveBeenCalledWith('PLANNING.MESSAGES.WAITLIST_JOINED');
+    const leave = (Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[])
+      .find(b => b.textContent?.includes('PLANNING.ACTIONS.LEAVE_WAITLIST'))!;
+    leave.click();
+    expect(slotService.leaveWaitlist).toHaveBeenCalledWith(2, 3);
+  });
+
+  it('asks before a late cancellation (D291)', () => {
+    slotService.getSlots.mockReturnValue(of([
+      slot({id: 2, date: today, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false,
+        lateCancel: false, excused: false}, caps: {canCancelBooking: true, cancelIsLate: true}})
+    ]));
+    init();
+    const cancel = (Array.from(fixture.nativeElement.querySelectorAll('[data-slot="class"] button')) as HTMLButtonElement[])
+      .find(b => b.textContent?.includes('PLANNING.ACTIONS.CANCEL_BOOKING'))!;
+    cancel.click();
+    fixture.detectChanges();
+    expect(slotService.cancelBooking).not.toHaveBeenCalled();
+    (fixture.componentInstance as unknown as {confirmLateCancel(): void}).confirmLateCancel();
+    expect(slotService.cancelBooking).toHaveBeenCalledWith(2, 3);
+  });
+
+  it("compares the opening of bookings with the instant Rigel computed, not the device's day (D301)", () => {
+    const tomorrow = addDays(today, 1);
+    slotService.getSlots.mockReturnValue(of([
+      slot({id: 1, date: today, bookingOpensOn: tomorrow, bookingOpensAt: new Date(Date.now() - 60_000).toISOString()}),
+      slot({id: 2, date: today, startTime: '18:00:00', startsAt: `${today}T17:00:00Z`, bookingOpensOn: tomorrow,
+        bookingOpensAt: new Date(Date.now() + 3_600_000).toISOString()})
+    ]));
+    init();
+    expect(fixture.nativeElement.querySelectorAll('[data-slot="class"]')[0].textContent).not.toContain('PLANNING.OPENS_ON');
+    expect(fixture.nativeElement.querySelectorAll('[data-slot="class"]')[1].textContent).toContain('PLANNING.OPENS_ON');
+  });
+
+  it('shows the missed classes and a blocking under the bookings (D293)', () => {
+    slotService.getMissed.mockReturnValue(of([{gymId: 4, noShowLimit: 2, noShowPeriodDays: 30, counted: 2,
+      blockedUntil: addDays(today, 5), missed: [
+        {slotId: 7, date: today, startTime: '07:00:00', trackName: 'WOD', kind: 'ABSENT', excused: false},
+        {slotId: 8, date: today, startTime: '12:00:00', trackName: 'WOD', kind: 'LATE_CANCEL', excused: true}]}]));
+    init();
+    (fixture.nativeElement.querySelector('[data-slot="tab-mine"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const missed = fixture.nativeElement.querySelector('[data-slot="missed"]').textContent;
+    expect(missed).toContain('PLANNING.MISSED.BLOCKED');
+    expect(missed).toContain('PLANNING.MISSED.ABSENT');
+    expect(missed).toContain('PLANNING.MISSED.EXCUSED');
   });
 });
