@@ -1,7 +1,8 @@
 # Sirius (Frontend)
 
 Angular frontend of the StellarApex platform: navigation by spaces (Today, My training, My box,
-Catalogue, Admin), daily sessions (week planning, staff session form, "Séance faite", journal),
+Catalogue, Admin), daily sessions (week planning, staff session form, "Séance faite", journal), the class planning
+of the boxes (bookings, attendance, recurring week),
 movement and muscle catalog, WODs (list, detail, form), scores, account pages,
 box/prog memberships and management, and the admin pages (boxes & programs, support). Mobile first, installable (PWA), available in French and English.
 
@@ -41,7 +42,8 @@ for `localhost`, so the app on `http://localhost:4200` works with the dev seed a
 src/app/
 ├── api/
 │   ├── antares/      # models + services for auth, users, gyms, memberships
-│   └── aldebaran/    # models + services for muscles, movements, WODs, scores
+│   ├── aldebaran/    # models + services for muscles, movements, WODs, scores, sessions
+│   └── rigel/        # models + services for the planning: tracks, recurring week, classes, bookings
 ├── core/             # guards, interceptors, layout, cross-cutting services
 ├── features/         # one folder per feature (list / detail / form + routes), lazy-loaded
 ├── shared/component/ # app components: page template, form field, list group/item/state, detail, movement
@@ -55,7 +57,7 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
 
 * **Spaces** (`core/layout/spaces.service.ts`): Today (`/today`, home) · My training (`/training`:
   journal of the sessions done and of the scores, personal sessions, records, review to come) ·
-  My box (`/box`, members only: sessions, records board; programming balance for staff of any role; members and
+  My box (`/box`, members only: sessions, planning of a physical box, records board; programming balance for staff of any role; members and
   settings for staff holding `MANAGE_MEMBERSHIPS` / `MANAGE_SETTINGS`) · Catalogue (`/wods`, `/movements`, `/muscles`) · Admin (`/admin`, admins).
   Desktop: spaces in the top bar, the space's pages as tabs below it. Mobile: bottom tab bar.
 * **Weekly balance** (`features/review`, lot D): My training › Balance shows the selected week and the 3 before
@@ -107,6 +109,19 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   Each block's WOD is written with the WOD editor or borrowed (a standalone WOD; "Program in a
   session" on a WOD page prefills it, as a competition block for an official one). The default
   policy sits in My box › Settings, next to the box's time zone (Antares, used by sessions and the planning).
+* **Planning** (`features/planning`, lot F, Rigel; physical boxes only): My box › Planning (`/box/schedule`) shows
+  the classes of a box day by day (week navigation, a choice of the 7 days) with "Book" / "Cancel", full classes,
+  the day booking opens and cancelled classes (struck, with the box's note), and "My bookings" (upcoming ones, then
+  past ones with attendance; classes of every box, two weeks back and ahead). A class page (`/box/schedule/classes/:id`)
+  shows time, duration, coach, places and the linked session; staff of any role see who is booked, add a member
+  (also a full or started class), remove one and take attendance once the class started (Present / Absent, no choice
+  = presumed present); `MANAGE_SCHEDULE` changes time, duration, capacity and coach, cancels the class with a note or
+  deletes a one-off class without booking; `WOD_WRITE` links another session of the day or gives the class back to
+  the automatic link. My box › Planning › Recurring week (`/box/schedule/manage`, `MANAGE_SCHEDULE`): tracks (name,
+  session type and discipline of the automatic link, colour), the week (one day at a time on a phone, seven columns
+  on a desktop) changed "from a day" (booked classes keep their members), one-off classes and the booking window.
+  Every button follows `SlotResponse.capabilities`; Rigel answers refusals (full, overlap, not open...) as localized
+  ProblemDetails. The session form says when "after" opens from the planning (`plannedUntil`).
 * **WOD editor** (`features/wods/wod-editor`, every WOD: WOD pages, session blocks and My training › My WODs):
   six tabs (WOD, Movements, Team, Scaled, Advanced, Preview), saved from any tab. WOD: two rows of chips, the
   category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its sub-category (For Time: Rounds, Once,
@@ -241,7 +256,7 @@ They are **not run in CI yet**.
 
 Prerequisites:
 
-* The Docker stack running (`docker compose up -d`: Traefik, Antares, Aldebaran, PostgreSQL, Redis and Mailpit
+* The Docker stack running (`docker compose up -d`: Traefik, Antares, Aldebaran, Rigel, RabbitMQ, PostgreSQL, Redis and Mailpit
   `deneb-mail` on http://localhost:8025, used to read the verification e-mail).
 * The Playwright **fixtures** of Antares' `e2e` profile (`E2eFixtureSeeder`, active in the local `docker-compose.yml`):
   the box "E2E Box" (code `E2EBOX`, no auto-subscription) with its Owner, a judge (COACH with `WOD_WRITE` +
@@ -263,7 +278,8 @@ timestamp in the names and the whole suite takes about a minute. Scored WODs and
 deleted from the UI (409), so every run purges the E2E data at its start (leftovers of a failed run) and at its end
 (`e2e/cleanup/purge-e2e-data.sh` + `.sql`, through `docker exec` on the local `castor-db` container only: it refuses
 to run otherwise). Filter: title starting with "E2E " **and** author among the demo accounts of the journeys, with their
-scores, journals and blocks, plus the accounts `e2e+<timestamp>@test.local`; one transaction, row counts printed.
+scores, journals and blocks, the planning tracks named "E2E " of "E2E Box" with their classes and bookings, plus the
+accounts `e2e+<timestamp>@test.local`; one transaction, row counts printed.
 `E2E_KEEP_DATA=1` skips it; `bash e2e/cleanup/purge-e2e-data.sh` is a dry run (rollback), `npm run e2e:clean` applies it. Without it the week list (20 sessions at most) would hide the new sessions.
 The registration journey runs on the desktop project only and deletes its account at the end (Account → Security).
 Antares throttles registrations per IP (10 per hour by default; the local `docker-compose.yml` sets
@@ -277,6 +293,7 @@ and Traefik rate-limits the API per IP: runs retry 429s on their own.
 | `wod-score-leaderboard` | box WOD, two scores, leaderboard order, locked WOD |
 | `session-journal-lock` | Owner session (written + borrowed WOD), Athlete journal and score, per-block lock |
 | `competition-verification` | competition block, score submitted, judge queue, verified score locked |
+| `planning-booking` | Owner track and one-off class, athlete booking and "My bookings", Coach removes / adds the athlete, cancellation |
 
 ## Docker
 

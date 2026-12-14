@@ -167,6 +167,16 @@ export class SessionFormComponent {
     const policy = this.effectivePolicy();
     return policy ? this.translate.instant('SESSION.POLICIES.' + policy + '.LABEL') : '';
   });
+  /**
+   * "After" opening computed from the planning (D271): the end of the last class linked to the
+   * session, as Aldebaran stores it; null without a linked class or for another policy.
+   */
+  protected readonly plannedOpening = computed(() => {
+    const until = this.original()?.plannedUntil;
+    const policy = this.effectivePolicy();
+    if (!until || (policy !== 'AFTER' && policy !== 'AFTER_PARTICIPANTS')) return null;
+    return new Date(until).toLocaleString(this.lang(), {weekday: 'long', hour: '2-digit', minute: '2-digit'});
+  });
   /** Warm-up and cool down exist once (first and last). */
   protected readonly addableKinds = computed(() => {
     const kinds = this.value().blocks?.map(b => b.kind) ?? [];

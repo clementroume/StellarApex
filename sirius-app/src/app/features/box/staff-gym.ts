@@ -52,7 +52,7 @@ let nextId = 0;
   template: `
     @if (candidates().length > 1) {
       <label class="flex flex-col gap-1.5 md:w-72">
-        <span class="text-sm font-bold">{{ 'BOX.STAFF_GYM' | translate }}</span>
+        <span class="text-sm font-bold">{{ (label() || 'BOX.STAFF_GYM') | translate }}</span>
         <select appNativeSelect [id]="selectId" (change)="onChange($event)">
           @for (m of candidates(); track m.gymId) {
             <option [value]="m.gymId" [selected]="m.gymId === value()">
@@ -68,6 +68,8 @@ export class StaffGymPickerComponent {
   // --- STATE (SIGNALS & VARIABLES) ---
   readonly candidates = input.required<MembershipSummary[]>();
   readonly value = input<number | null>(null);
+  /** Label key of the select (a staff page by default). */
+  readonly label = input<string>();
   readonly valueChange = output<number>();
   protected readonly selectId = `staff-gym-${nextId++}`;
 

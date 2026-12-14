@@ -1,7 +1,8 @@
 -- Removes the data left by the Playwright journeys, on the LOCAL dev database only.
 -- Psql variables: :'accounts' = comma-separated e-mails of the e2e test accounts, :commit = 1 to commit
 -- (anything else rolls back: dry run that only prints the counts).
--- Double key: WOD/session title starts with "E2E " AND its author is one of the test accounts.
+-- Double key: WOD/session title starts with "E2E " AND its author is one of the test accounts (planning tracks: "E2E "
+-- name AND the fixture box "E2E Box").
 -- Scored WODs and sessions with a journal are refused by the app (409: ON DELETE RESTRICT), hence this script.
 BEGIN;
 
@@ -60,6 +61,19 @@ WITH d AS (DELETE FROM aldebaran.wod_modalities WHERE wod_id IN (SELECT id FROM 
 WITH d AS (DELETE FROM aldebaran.wods w WHERE w.id IN (SELECT id FROM e2e_wods)
              AND NOT EXISTS (SELECT 1 FROM aldebaran.session_blocks b WHERE b.wod_id = w.id) RETURNING 1)
   INSERT INTO e2e_counts SELECT 'wods', count(*) FROM d;
+
+-- Rigel (lot F): tracks of the planning journey ("E2E " name) in the fixture box, their classes and bookings
+CREATE TEMP TABLE e2e_tracks ON COMMIT DROP AS
+  SELECT id FROM rigel.tracks
+   WHERE name LIKE 'E2E %' AND gym_id IN (SELECT id FROM antares.gyms WHERE name = 'E2E Box');
+WITH d AS (DELETE FROM rigel.bookings WHERE slot_id IN (SELECT id FROM rigel.slots WHERE track_id IN (SELECT id FROM e2e_tracks)) RETURNING 1)
+  INSERT INTO e2e_counts SELECT 'bookings', count(*) FROM d;
+WITH d AS (DELETE FROM rigel.slots WHERE track_id IN (SELECT id FROM e2e_tracks) RETURNING 1)
+  INSERT INTO e2e_counts SELECT 'slots', count(*) FROM d;
+WITH d AS (DELETE FROM rigel.recurring_slots WHERE track_id IN (SELECT id FROM e2e_tracks) RETURNING 1)
+  INSERT INTO e2e_counts SELECT 'recurring_slots', count(*) FROM d;
+WITH d AS (DELETE FROM rigel.tracks WHERE id IN (SELECT id FROM e2e_tracks) RETURNING 1)
+  INSERT INTO e2e_counts SELECT 'tracks', count(*) FROM d;
 
 -- Antares: memberships first, then the accounts of the registration journey
 WITH d AS (DELETE FROM antares.membership_permissions WHERE membership_id IN (SELECT id FROM antares.memberships WHERE user_id IN (SELECT id FROM e2e_users)) RETURNING 1)

@@ -20,6 +20,16 @@ export const BOX_ROUTES: Routes = [
     path: 'sessions/:id/edit', canActivate: [gymPermissionGuard('WOD_WRITE')],
     loadComponent: () => import('../sessions/session-form/session-form.component').then(c => c.SessionFormComponent)
   },
+  // Planning of the classes (lot F, D277): members of a physical box; the recurring week with MANAGE_SCHEDULE
+  {path: 'schedule', loadComponent: () => import('../planning/schedule/schedule.component').then(c => c.ScheduleComponent)},
+  {
+    path: 'schedule/manage', canActivate: [gymPermissionGuard('MANAGE_SCHEDULE')],
+    loadComponent: () => import('../planning/schedule-manage/schedule-manage.component').then(c => c.ScheduleManageComponent)
+  },
+  {
+    path: 'schedule/classes/:id',
+    loadComponent: () => import('../planning/slot-detail/slot-detail.component').then(c => c.SlotDetailComponent)
+  },
   // Records board of the box (lot C, D56)
   {path: 'leaderboards', loadComponent: () => import('../records/box-records.component').then(c => c.BoxRecordsComponent)},
   // Balance of the programming, staff of any role (lot D', D167)

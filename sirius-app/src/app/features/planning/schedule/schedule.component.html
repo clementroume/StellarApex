@@ -1,0 +1,162 @@
+<app-page [title]="'PLANNING.TITLE' | translate" [subtitle]="'PLANNING.SUBTITLE' | translate">
+  @if (canManage()) {
+    <a pageActions hlmBtn variant="outline" routerLink="/box/schedule/manage">
+      <ng-icon name="heroCog6Tooth" aria-hidden="true"/>
+      {{ 'PLANNING.MANAGE.TITLE' | translate }}
+    </a>
+  }
+
+  <div class="mb-4 flex flex-col gap-3">
+    <app-staff-gym-picker [candidates]="gym.candidates()" [value]="gym.gymId()" label="PLANNING.BOX" (valueChange)="gym.select($event)"/>
+    <div class="choice-track" role="group" [attr.aria-label]="'PLANNING.TABS_LABEL' | translate">
+      <button type="button" hlmBtn variant="choice" size="sm" class="flex-1" data-slot="tab-planning"
+              [attr.aria-pressed]="tab() === 'planning'" (click)="openTab('planning')">{{ 'PLANNING.TABS.PLANNING' | translate }}</button>
+      <button type="button" hlmBtn variant="choice" size="sm" class="flex-1" data-slot="tab-mine"
+              [attr.aria-pressed]="tab() === 'mine'" (click)="openTab('mine')">{{ 'PLANNING.TABS.MINE' | translate }}</button>
+    </div>
+  </div>
+
+  @if (gym.gymId() === null) {
+    <p class="text-sm text-muted-foreground">{{ 'PLANNING.NO_BOX' | translate }}</p>
+  } @else if (tab() === 'planning') {
+    <nav class="mb-3 flex items-center justify-between gap-2" [attr.aria-label]="'SESSION.WEEK.NAV' | translate">
+      <button type="button" hlmBtn variant="outline" size="icon-lg" (click)="shiftWeek(-1)"
+              [attr.aria-label]="'SESSION.WEEK.PREVIOUS' | translate">
+        <ng-icon name="heroChevronLeft"/>
+      </button>
+      <div class="flex flex-col items-center">
+        <span class="font-bold">{{ weekLabel() }}</span>
+        @if (!isCurrentWeek()) {
+          <button type="button" class="text-sm text-primary hover:underline" (click)="thisWeek()">{{ 'SESSION.WEEK.THIS_WEEK' | translate }}</button>
+        }
+      </div>
+      <button type="button" hlmBtn variant="outline" size="icon-lg" (click)="shiftWeek(1)"
+              [attr.aria-label]="'SESSION.WEEK.NEXT' | translate">
+        <ng-icon name="heroChevronRight"/>
+      </button>
+    </nav>
+
+    <div class="choice-track mb-4 grid grid-cols-7" role="group" [attr.aria-label]="'PLANNING.DAYS_LABEL' | translate" data-slot="days">
+      @for (d of days(); track d.day) {
+        <button type="button" hlmBtn variant="choice" size="sm" class="h-auto min-w-0 flex-col gap-0 px-0 py-1.5"
+                [attr.aria-pressed]="day() === d.day" [attr.aria-current]="d.isToday ? 'date' : null" (click)="day.set(d.day)">
+          <span class="text-xs capitalize" [class.text-primary]="d.isToday">{{ d.weekday }}</span>
+          <span class="font-bold">{{ d.number }}</span>
+        </button>
+      }
+    </div>
+
+    @if (isLoading()) {
+      <div class="flex justify-center py-10"><hlm-spinner class="text-2xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
+    } @else if (hasError()) {
+      <p class="text-sm text-destructive">{{ 'PLANNING.MESSAGES.LOAD_ERROR' | translate }}</p>
+    } @else {
+      <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="classes">
+        @for (slot of daySlots(); track slot.id) {
+          <li class="flex items-center gap-3 p-4" [class.opacity-60]="slot.status === 'CANCELLED'" data-slot="class">
+            <a [routerLink]="['/box/schedule/classes', slot.id]" class="flex min-w-0 flex-1 flex-col gap-0.5 hover:text-primary">
+              <span class="font-bold tabular-nums" [class.line-through]="slot.status === 'CANCELLED'">
+                {{ hhmm(slot.startTime) }} – {{ endTime(slot) }}
+              </span>
+              <span class="flex items-center gap-2 text-sm">
+                <span class="size-2.5 shrink-0 rounded-full" [class]="dotClass(slot.track.color)" aria-hidden="true"></span>
+                <span class="truncate">{{ slot.track.name }}</span>
+                @if (names.nameOf(slot.coachId); as coach) {
+                  <span class="truncate text-muted-foreground">· {{ coach }}</span>
+                }
+              </span>
+              @if (slot.status === 'CANCELLED') {
+                <span class="text-sm text-destructive">{{ 'PLANNING.CANCELLED' | translate }}@if (slot.note) { · {{ slot.note }} }</span>
+              } @else {
+                <span class="text-xs text-muted-foreground tabular-nums">
+                  {{ 'PLANNING.PLACES' | translate: {booked: slot.booked, capacity: slot.capacity} }}
+                </span>
+              }
+            </a>
+            <div class="flex shrink-0 flex-col items-end gap-1.5">
+              @if (isBooked(slot)) {
+                <span hlmBadge variant="highlight" data-slot="booked">{{ 'PLANNING.BOOKED' | translate }}</span>
+                @if (slot.capabilities.canCancelBooking) {
+                  <button type="button" hlmBtn variant="ghost" size="sm" [disabled]="busyId() === slot.id"
+                          (click)="cancel(slot)">{{ 'PLANNING.ACTIONS.CANCEL_BOOKING' | translate }}</button>
+                }
+              } @else if (slot.capabilities.canBook) {
+                <button type="button" hlmBtn size="sm" [disabled]="busyId() === slot.id"
+                        (click)="book(slot)">{{ 'PLANNING.ACTIONS.BOOK' | translate }}</button>
+              } @else if (slot.status === 'SCHEDULED' && !slot.started && isFull(slot)) {
+                <span hlmBadge>{{ 'PLANNING.FULL' | translate }}</span>
+              } @else if (opensOn(slot); as opens) {
+                <span class="text-xs text-muted-foreground">{{ 'PLANNING.OPENS_ON' | translate: {date: opens} }}</span>
+              }
+            </div>
+          </li>
+        } @empty {
+          <li class="p-4 text-sm text-muted-foreground italic">{{ 'PLANNING.EMPTY_DAY' | translate }}</li>
+        }
+      </ul>
+    }
+  } @else {
+    @if (isLoading()) {
+      <div class="flex justify-center py-10"><hlm-spinner class="text-2xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
+    } @else if (hasError()) {
+      <p class="text-sm text-destructive">{{ 'PLANNING.MESSAGES.LOAD_ERROR' | translate }}</p>
+    } @else {
+      <section class="mb-6 flex flex-col gap-2" aria-labelledby="upcoming-title">
+        <h2 id="upcoming-title" class="text-lg font-bold">{{ 'PLANNING.MINE.UPCOMING' | translate }}</h2>
+        <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="upcoming">
+          @for (slot of upcoming(); track slot.id) {
+            <li class="flex items-center gap-3 p-4">
+              <a [routerLink]="['/box/schedule/classes', slot.id]" class="flex min-w-0 flex-1 flex-col gap-0.5 hover:text-primary">
+                <span class="font-bold first-letter:uppercase">{{ dateLabel(slot) }}</span>
+                <span class="flex items-center gap-2 text-sm">
+                  <span class="tabular-nums">{{ hhmm(slot.startTime) }}</span>
+                  <span class="size-2.5 shrink-0 rounded-full" [class]="dotClass(slot.track.color)" aria-hidden="true"></span>
+                  <span class="truncate">{{ slot.track.name }}</span>
+                  @if (severalBoxes()) {
+                    <span class="truncate text-muted-foreground">· {{ gymName(slot.gymId) }}</span>
+                  }
+                </span>
+                @if (slot.myBooking?.status === 'CANCELLED' || slot.status === 'CANCELLED') {
+                  <span class="text-sm text-destructive">{{ 'PLANNING.CANCELLED_BY_BOX' | translate }}@if (slot.note) { · {{ slot.note }} }</span>
+                }
+              </a>
+              @if (slot.capabilities.canCancelBooking) {
+                <button type="button" hlmBtn variant="ghost" size="sm" [disabled]="busyId() === slot.id"
+                        (click)="cancel(slot)">{{ 'PLANNING.ACTIONS.CANCEL_BOOKING' | translate }}</button>
+              }
+            </li>
+          } @empty {
+            <li class="p-4 text-sm text-muted-foreground italic">{{ 'PLANNING.MINE.NONE_UPCOMING' | translate }}</li>
+          }
+        </ul>
+      </section>
+
+      @if (past().length > 0) {
+        <section class="flex flex-col gap-2" aria-labelledby="past-title">
+          <h2 id="past-title" class="text-lg font-bold">{{ 'PLANNING.MINE.PAST' | translate }}</h2>
+          <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="past">
+            @for (slot of past(); track slot.id) {
+              <li class="flex items-center gap-3 p-4">
+                <a [routerLink]="['/box/schedule/classes', slot.id]" class="flex min-w-0 flex-1 flex-col gap-0.5 hover:text-primary">
+                  <span class="font-bold first-letter:uppercase">{{ dateLabel(slot) }}</span>
+                  <span class="flex items-center gap-2 text-sm">
+                    <span class="tabular-nums">{{ hhmm(slot.startTime) }}</span>
+                    <span class="size-2.5 shrink-0 rounded-full" [class]="dotClass(slot.track.color)" aria-hidden="true"></span>
+                    <span class="truncate">{{ slot.track.name }}</span>
+                  </span>
+                </a>
+                @if (slot.myBooking?.status === 'CANCELLED' || slot.status === 'CANCELLED') {
+                  <span hlmBadge variant="destructive">{{ 'PLANNING.CANCELLED' | translate }}</span>
+                } @else if (slot.myBooking?.attendance === 'ABSENT') {
+                  <span hlmBadge variant="warning">{{ 'PLANNING.ATTENDANCE.ABSENT' | translate }}</span>
+                } @else {
+                  <span hlmBadge>{{ 'PLANNING.ATTENDANCE.PRESENT' | translate }}</span>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  }
+</app-page>

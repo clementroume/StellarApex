@@ -219,7 +219,10 @@ public class GymService {
         .map(
             m ->
                 new GymAthleteResponse(
-                    m.getUserId(), UserService.displayName(m.getUser()), m.getUser().getDivision()))
+                    m.getUserId(),
+                    UserService.displayName(m.getUser()),
+                    m.getUser().getDivision(),
+                    m.getGymRole()))
         .sorted(
             Comparator.comparing(GymAthleteResponse::displayName, String.CASE_INSENSITIVE_ORDER))
         .toList();

@@ -3,7 +3,7 @@ import {GymStatus} from './gym.model';
 
 export type GymRole = 'OWNER' | 'PROGRAMMER' | 'COACH' | 'ATHLETE';
 export type MembershipStatus = 'PENDING' | 'ACTIVE' | 'INACTIVE' | 'BANNED';
-export type Permission = 'WOD_WRITE' | 'SCORE_VERIFY' | 'MANAGE_MEMBERSHIPS' | 'MANAGE_SETTINGS';
+export type Permission = 'WOD_WRITE' | 'SCORE_VERIFY' | 'MANAGE_MEMBERSHIPS' | 'MANAGE_SETTINGS' | 'MANAGE_SCHEDULE';
 
 export interface MembershipSummary {
   gymId: number;

@@ -53,6 +53,9 @@ export class SpacesService {
         key: 'box', link: '/box', label: 'NAVBAR.SPACES.BOX', icon: 'heroBuildingOffice', paths: ['/box'],
         children: [
           {link: '/box/sessions', label: 'BOX.SESSIONS.TITLE', icon: 'heroCalendarDays'},
+          // Planning of the classes, physical boxes only (lot F, D261)
+          ...(this.accessService.memberships().some(m => !m.gymProgramming)
+            ? [{link: '/box/schedule', label: 'PLANNING.TITLE', icon: 'heroClock'}] : []),
           {link: '/box/leaderboards', label: 'BOX.LEADERBOARDS.TITLE', icon: 'heroChartBar'},
           ...(this.accessService.staffGyms().length > 0
             ? [{link: '/box/programming', label: 'BOX.PROGRAMMING.TITLE', icon: 'heroPresentationChartLine'}] : []),

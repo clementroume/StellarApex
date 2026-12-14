@@ -1559,6 +1559,10 @@
       "MANAGE_SETTINGS": {
         "LABEL": "Réglages",
         "DESCRIPTION": "Peut modifier les réglages de la box ou prog (code d'inscription, inscriptions automatiques)."
+      },
+      "MANAGE_SCHEDULE": {
+        "LABEL": "Planning",
+        "DESCRIPTION": "Peut gérer les tracks, la semaine type, les cours ponctuels et les annulations de cours."
       }
     },
     "TYPE": {
@@ -1836,6 +1840,138 @@
     },
     "STAFF_GYM": "Box ou prog gérée"
   },
+  "PLANNING": {
+    "TITLE": "Planning",
+    "BOX": "Box",
+    "SUBTITLE": "Les cours de ta box : réserve ta place, retrouve tes réservations.",
+    "TABS_LABEL": "Vue du planning",
+    "TABS": {
+      "PLANNING": "Planning",
+      "MINE": "Mes réservations"
+    },
+    "DAYS_LABEL": "Jour",
+    "NO_BOX": "Le planning existe pour les box physiques : rejoins une box pour réserver des cours.",
+    "EMPTY_DAY": "Aucun cours ce jour-là.",
+    "CLASS": "Cours",
+    "BACK": "Retour au planning",
+    "PLACES": "{{booked}} / {{capacity}} places",
+    "PLACES_LABEL": "Places",
+    "CAPACITY": "{{capacity}} places",
+    "DURATION": "{{minutes}} min",
+    "BOOKED": "Réservé",
+    "FULL": "Complet",
+    "OPENS_ON": "Réservation dès le {{date}}",
+    "CANCELLED": "Annulé",
+    "CANCELLED_BY_BOX": "Annulé par la box",
+    "COACH": "Coach",
+    "NO_COACH": "Pas de coach",
+    "SESSION": "Séance",
+    "NO_SESSION": "Pas encore de séance rattachée",
+    "LINK_AUTO": "Automatique (séance du jour de la track)",
+    "BOOK_HINT": "Réserve ta place pour ce cours.",
+    "BOOKED_LIST": "Inscrits ({{count}})",
+    "MEMBER": "Membre",
+    "CHOOSE_MEMBER": "Choisis un membre",
+    "WALK_IN": "Ajouté sur place",
+    "PRESUMED": "Présent par défaut",
+    "NO_BOOKING": "Personne n'est inscrit à ce cours.",
+    "CANCEL_CLASS_TITLE": "Annuler ce cours ?",
+    "CANCEL_CLASS_DESC": "Les réservations du cours sont annulées. Le cours reste affiché barré avec ta note.",
+    "DELETE_CLASS_TITLE": "Supprimer ce cours ponctuel ?",
+    "DELETE_CLASS_DESC": "Personne n'y est inscrit : il disparaît du planning.",
+    "ATTENDANCE": {
+      "LABEL": "Présence",
+      "PRESENT": "Présent",
+      "ABSENT": "Absent"
+    },
+    "ACTIONS": {
+      "BOOK": "Réserver",
+      "CANCEL_BOOKING": "Annuler",
+      "CHANGE": "Changer",
+      "CANCEL_CLASS": "Annuler le cours",
+      "DELETE_CLASS": "Supprimer le cours",
+      "ADD_MEMBER": "Ajouter un membre",
+      "ADD": "Ajouter",
+      "REMOVE_MEMBER": "Retirer du cours"
+    },
+    "FIELDS": {
+      "NAME": "Nom",
+      "ORDER": "Ordre",
+      "SESSION_TYPE": "Type de séance",
+      "DISCIPLINE": "Discipline",
+      "COLOR": "Couleur",
+      "TRACK": "Track",
+      "DATE": "Date",
+      "DAY": "Jour",
+      "START": "Début",
+      "DURATION": "Durée (min)",
+      "CAPACITY": "Places",
+      "FROM": "Appliquer à partir du",
+      "NOTE": "Note pour les inscrits (facultatif)",
+      "BOOKING_WINDOW": "Réservation ouverte (jours avant le cours)"
+    },
+    "COLORS": {
+      "BLUE": "Bleu",
+      "GREEN": "Vert",
+      "AMBER": "Orange",
+      "RED": "Rouge",
+      "VIOLET": "Violet",
+      "TEAL": "Turquoise"
+    },
+    "MINE": {
+      "UPCOMING": "À venir",
+      "PAST": "Passés",
+      "NONE_UPCOMING": "Aucune réservation à venir."
+    },
+    "MANAGE": {
+      "TITLE": "Semaine type",
+      "SUBTITLE": "Tracks, cours de la semaine type et cours ponctuels de ta box.",
+      "CLASS": "Gérer le cours",
+      "TRACKS": "Tracks",
+      "NO_TRACK": "Aucune track : crée-en une pour ajouter des cours.",
+      "NEW_TRACK": "Nouvelle track",
+      "EDIT_TRACK": "Modifier la track",
+      "TRACK_HINT": "Un cours est rattaché tout seul à la séance de la box de même type et discipline ce jour-là.",
+      "ARCHIVE_TRACK": "Archiver la track",
+      "ARCHIVE_TITLE": "Archiver cette track ?",
+      "ARCHIVE_DESC": "Retire d'abord ses cours de la semaine type. Les cours passés restent dans l'historique.",
+      "WEEK": "Semaine type",
+      "ADD_CLASS": "Ajouter un cours",
+      "NEW_RECURRING": "Nouveau cours de la semaine type",
+      "EDIT_RECURRING": "Modifier le cours de la semaine type",
+      "FROM_HINT": "Les cours déjà réservés gardent leurs inscrits.",
+      "REMOVE_FROM": "Retirer à partir du",
+      "REMOVE_TITLE": "Retirer ce cours de la semaine type ?",
+      "REMOVE_DESC": "À partir du {{date}}, les cours avec des inscrits sont annulés, les autres supprimés.",
+      "STARTS_ON": "À partir du {{date}}",
+      "ENDS_ON": "Jusqu'au {{date}}",
+      "ONE_OFF": "Cours ponctuel",
+      "SETTINGS": "Réservations",
+      "ZONE": "Heures du fuseau de la box : {{zone}} (réglages de la box)."
+    },
+    "MESSAGES": {
+      "LOAD_ERROR": "Impossible de charger le planning.",
+      "CLASS_LOAD_ERROR": "Impossible de charger ce cours.",
+      "BOOKED": "Place réservée.",
+      "BOOK_ERROR": "La réservation a échoué.",
+      "CANCELLED": "Réservation annulée.",
+      "CANCEL_ERROR": "L'annulation a échoué.",
+      "ATTENDANCE_ERROR": "La présence n'a pas été enregistrée.",
+      "MEMBER_ADDED": "Membre ajouté au cours.",
+      "MEMBER_REMOVED": "Membre retiré du cours.",
+      "CLASS_SAVED": "Cours enregistré.",
+      "CLASS_CREATED": "Cours ajouté au planning.",
+      "CLASS_CANCELLED": "Cours annulé.",
+      "CLASS_DELETED": "Cours supprimé.",
+      "LINK_SAVED": "Séance rattachée.",
+      "SAVE_ERROR": "L'enregistrement a échoué.",
+      "SETTINGS_SAVED": "Réglages enregistrés.",
+      "TRACK_SAVED": "Track enregistrée.",
+      "TRACK_ARCHIVED": "Track archivée.",
+      "RECURRING_SAVED": "Semaine type enregistrée.",
+      "RECURRING_DELETED": "Cours retiré de la semaine type."
+    }
+  },
   "MY_GYMS": {
     "TITLE": "Mes box & progs",
     "SUBTITLE": "Tes adhésions, tes demandes et tes permissions.",
@@ -2034,7 +2170,8 @@
       "WOD_DONE": "Valider le WOD",
       "CHANGE": "modifier",
       "MORE": "Titre ou mot du coach",
-      "COMPETITION": "Compétition (Open)"
+      "COMPETITION": "Compétition (Open)",
+      "PLANNED_OPENING": "Avec le planning, le contenu s'ouvre à la fin du dernier cours rattaché : {{time}}."
     },
     "MESSAGES": {
       "LOAD_ERROR": "Impossible de charger les séances.",

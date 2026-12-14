@@ -48,7 +48,7 @@ describe('SpacesService', () => {
   it('should show My box to members and its staff entries by permission', () => {
     memberships.set([membership([])]);
     const athleteBox = service.spaces().find(s => s.key === 'box')!;
-    expect(athleteBox.children.map(c => c.link)).toEqual(['/box/sessions', '/box/leaderboards']);
+    expect(athleteBox.children.map(c => c.link)).toEqual(['/box/sessions', '/box/schedule', '/box/leaderboards']);
 
     memberships.set([membership(['MANAGE_MEMBERSHIPS'])]);
     const coachBox = service.spaces().find(s => s.key === 'box')!;
@@ -56,6 +56,12 @@ describe('SpacesService', () => {
     expect(coachBox.children.map(c => c.link)).not.toContain('/box/settings');
     // Staff of any role reads the balance of the programming (lot D')
     expect(coachBox.children.map(c => c.link)).toContain('/box/programming');
+  });
+
+  it('should show the planning to members of a physical box only (lot F, D261)', () => {
+    memberships.set([{...membership([]), gymProgramming: true}]);
+    const programBox = service.spaces().find(s => s.key === 'box')!;
+    expect(programBox.children.map(c => c.link)).not.toContain('/box/schedule');
   });
 
   it('should show Admin to a platform admin', () => {

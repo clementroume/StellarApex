@@ -1,0 +1,245 @@
+<app-page [title]="'PLANNING.MANAGE.TITLE' | translate" [subtitle]="'PLANNING.MANAGE.SUBTITLE' | translate" width="max-w-6xl">
+  <a pageBack routerLink="/box/schedule" hlmBtn variant="outline" size="icon" class="shrink-0"
+     [attr.aria-label]="'PLANNING.BACK' | translate">
+    <ng-icon name="heroArrowLeft"/>
+  </a>
+  <button pageActions type="button" hlmBtn variant="outline" [disabled]="tracks().length === 0" (click)="editOneOff()"
+          data-slot="one-off">
+    <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'PLANNING.MANAGE.ONE_OFF' | translate }}
+  </button>
+
+  <div class="mb-6">
+    <app-staff-gym-picker [candidates]="gym.candidates()" [value]="gym.gymId()" (valueChange)="gym.select($event)"/>
+  </div>
+
+  <!-- Form of a track or a class, above the lists -->
+  @if (editor(); as e) {
+    @if (e.kind === 'track') {
+      <form class="mb-6 grid gap-3 rounded-3xl bg-card p-4 shadow-card sm:grid-cols-2" [formGroup]="trackForm" (ngSubmit)="saveTrack()"
+            data-slot="track-form">
+        <h2 class="font-bold sm:col-span-2">{{ (e.track ? 'PLANNING.MANAGE.EDIT_TRACK' : 'PLANNING.MANAGE.NEW_TRACK') | translate }}</h2>
+        <label class="flex flex-col gap-1.5">
+          <span hlmLabel>{{ 'PLANNING.FIELDS.NAME' | translate }}</span>
+          <input hlmInput formControlName="name" maxlength="40" autocomplete="off" data-slot="track-name"/>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span hlmLabel>{{ 'PLANNING.FIELDS.ORDER' | translate }}</span>
+          <input hlmInput type="number" formControlName="sortOrder" min="0" max="99"/>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span hlmLabel>{{ 'PLANNING.FIELDS.SESSION_TYPE' | translate }}</span>
+          <select appNativeSelect formControlName="sessionType">
+            @for (t of sessionTypes; track t) {
+              <option [value]="t">{{ 'SESSION.TYPES.' + t | translate }}</option>
+            }
+          </select>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span hlmLabel>{{ 'PLANNING.FIELDS.DISCIPLINE' | translate }}</span>
+          <select appNativeSelect formControlName="discipline">
+            @for (d of disciplines; track d) {
+              <option [value]="d">{{ 'SESSION.DISCIPLINES.' + d | translate }}</option>
+            }
+          </select>
+        </label>
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <span hlmLabel id="track-color-label">{{ 'PLANNING.FIELDS.COLOR' | translate }}</span>
+          <div class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="track-color-label">
+            @for (c of colors; track c) {
+              <button type="button" role="radio" class="flex size-9 items-center justify-center rounded-full border-2"
+                      [class.border-foreground]="trackForm.controls.color.value === c"
+                      [class.border-transparent]="trackForm.controls.color.value !== c"
+                      [attr.aria-checked]="trackForm.controls.color.value === c"
+                      [attr.aria-label]="'PLANNING.COLORS.' + c | translate"
+                      (click)="trackForm.controls.color.setValue(c)">
+                <span class="size-6 rounded-full" [class]="dotClass(c)" aria-hidden="true"></span>
+              </button>
+            }
+          </div>
+        </div>
+        <p class="text-xs text-muted-foreground sm:col-span-2">{{ 'PLANNING.MANAGE.TRACK_HINT' | translate }}</p>
+        <div class="flex justify-end gap-2 sm:col-span-2">
+          <button type="button" hlmBtn variant="ghost" (click)="closeEditor()">{{ 'GLOBAL.CANCEL' | translate }}</button>
+          <button type="submit" hlmBtn [disabled]="isBusy()">{{ 'GLOBAL.SAVE' | translate }}</button>
+        </div>
+      </form>
+    } @else {
+      <form class="mb-6 grid gap-3 rounded-3xl bg-card p-4 shadow-card sm:grid-cols-2 lg:grid-cols-4" [formGroup]="slotForm"
+            (ngSubmit)="saveSlot()" data-slot="slot-form">
+        <h2 class="font-bold sm:col-span-2 lg:col-span-4">
+          @if (e.kind === 'one-off') {
+            {{ 'PLANNING.MANAGE.ONE_OFF' | translate }}
+          } @else {
+            {{ (e.slot ? 'PLANNING.MANAGE.EDIT_RECURRING' : 'PLANNING.MANAGE.NEW_RECURRING') | translate }}
+          }
+        </h2>
+        <label class="flex flex-col gap-1.5">
+          <span hlmLabel>{{ 'PLANNING.FIELDS.TRACK' | translate }}</span>
+          <select appNativeSelect formControlName="trackId">
+            @for (t of tracks(); track t.id) {
+              <option [value]="t.id">{{ t.name }}</option>
+            }
+          </select>
+        </label>
+        @if (e.kind === 'one-off') {
+          <label class="flex flex-col gap-1.5">
+            <span hlmLabel>{{ 'PLANNING.FIELDS.DATE' | translate }}</span>
+            <input hlmInput type="date" formControlName="date" [min]="today"/>
+          </label>
+        } @else {
+          <label class="flex flex-col gap-1.5">
+            <span hlmLabel>{{ 'PLANNING.FIELDS.DAY' | translate }}</span>
+            <select appNativeSelect formControlName="dayOfWeek">
+              @for (d of weekDays; track d) {
+                <option [ngValue]="d">{{ dayNames()[d - 1] }}</option>
+              }
+            </select>
+          </label>
+        }
+        <label class="flex flex-col gap-1.5">
+          <span hlmLabel>{{ 'PLANNING.FIELDS.START' | translate }}</span>
+          <input hlmInput type="time" formControlName="startTime" step="300" data-slot="slot-start"/>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span hlmLabel>{{ 'PLANNING.FIELDS.DURATION' | translate }}</span>
+          <input hlmInput type="number" formControlName="durationMinutes" min="15" max="240" step="5"/>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span hlmLabel>{{ 'PLANNING.FIELDS.CAPACITY' | translate }}</span>
+          <input hlmInput type="number" formControlName="capacity" min="1" max="200"/>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span hlmLabel>{{ 'PLANNING.COACH' | translate }}</span>
+          <select appNativeSelect formControlName="coachId">
+            <option value="">{{ 'PLANNING.NO_COACH' | translate }}</option>
+            @for (c of coaches(); track c.id) {
+              <option [value]="c.id">{{ c.displayName }}</option>
+            }
+          </select>
+        </label>
+        @if (e.kind === 'recurring') {
+          <label class="flex flex-col gap-1.5">
+            <span hlmLabel>{{ 'PLANNING.FIELDS.FROM' | translate }}</span>
+            <input hlmInput type="date" formControlName="from" [min]="today"/>
+          </label>
+          <p class="text-xs text-muted-foreground sm:col-span-2 lg:col-span-4">{{ 'PLANNING.MANAGE.FROM_HINT' | translate }}</p>
+        }
+        <div class="flex flex-wrap justify-end gap-2 sm:col-span-2 lg:col-span-4">
+          @if (e.kind === 'recurring' && e.slot) {
+            <button type="button" hlmBtn variant="destructive" class="me-auto" (click)="askDeleteRecurring(e.slot)">
+              <ng-icon name="heroTrash" aria-hidden="true"/>{{ 'PLANNING.MANAGE.REMOVE_FROM' | translate }}
+            </button>
+          }
+          <button type="button" hlmBtn variant="ghost" (click)="closeEditor()">{{ 'GLOBAL.CANCEL' | translate }}</button>
+          <button type="submit" hlmBtn [disabled]="isBusy()" data-slot="slot-save">{{ 'GLOBAL.SAVE' | translate }}</button>
+        </div>
+      </form>
+    }
+  }
+
+  @if (isLoading()) {
+    <div class="flex justify-center py-10"><hlm-spinner class="text-2xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
+  } @else if (hasError()) {
+    <p class="text-sm text-destructive">{{ 'PLANNING.MESSAGES.LOAD_ERROR' | translate }}</p>
+  } @else {
+    <div class="flex flex-col gap-8">
+      <!-- Tracks -->
+      <section class="flex flex-col gap-2" aria-labelledby="tracks-title">
+        <div class="flex items-center justify-between gap-2">
+          <h2 id="tracks-title" class="text-lg font-bold">{{ 'PLANNING.MANAGE.TRACKS' | translate }}</h2>
+          <button type="button" hlmBtn variant="outline" size="sm" (click)="editTrack(null)" data-slot="new-track">
+            <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'PLANNING.MANAGE.NEW_TRACK' | translate }}
+          </button>
+        </div>
+        <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="tracks">
+          @for (t of tracks(); track t.id) {
+            <li class="flex items-center gap-3 p-4">
+              <span class="size-3 shrink-0 rounded-full" [class]="dotClass(t.color)" aria-hidden="true"></span>
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="truncate font-medium">{{ t.name }}</span>
+                <span class="text-xs text-muted-foreground">
+                  {{ 'SESSION.TYPES.' + t.sessionType | translate }} · {{ 'SESSION.DISCIPLINES.' + t.discipline | translate }}
+                </span>
+              </span>
+              <button type="button" hlmBtn variant="ghost" size="icon" (click)="editTrack(t)"
+                      [attr.aria-label]="'GLOBAL.EDIT' | translate">
+                <ng-icon name="heroPencilSquare"/>
+              </button>
+              <button type="button" hlmBtn variant="ghost" size="icon" (click)="askArchive(t)"
+                      [attr.aria-label]="'PLANNING.MANAGE.ARCHIVE_TRACK' | translate">
+                <ng-icon name="heroTrash"/>
+              </button>
+            </li>
+          } @empty {
+            <li class="p-4 text-sm text-muted-foreground italic">{{ 'PLANNING.MANAGE.NO_TRACK' | translate }}</li>
+          }
+        </ul>
+      </section>
+
+      <!-- Recurring week: one day at a time on small screens, the whole week on large ones -->
+      <section class="flex flex-col gap-3" aria-labelledby="week-title">
+        <h2 id="week-title" class="text-lg font-bold">{{ 'PLANNING.MANAGE.WEEK' | translate }}</h2>
+        <div class="choice-track grid grid-cols-7 lg:hidden" role="group" [attr.aria-label]="'PLANNING.DAYS_LABEL' | translate">
+          @for (d of weekDays; track d) {
+            <button type="button" hlmBtn variant="choice" size="sm" class="min-w-0 px-0 capitalize"
+                    [attr.aria-pressed]="day() === d" (click)="day.set(d)">{{ shortDayNames()[d - 1] }}</button>
+          }
+        </div>
+        <div class="grid gap-3 lg:grid-cols-7">
+          @for (d of weekDays; track d) {
+            <div class="flex-col gap-2 lg:flex" [class.flex]="day() === d" [class.hidden]="day() !== d"
+                 data-slot="week-day">
+              <h3 class="hidden text-xs font-bold uppercase tracking-wider text-muted-foreground lg:block">{{ dayNames()[d - 1] }}</h3>
+              @for (s of week()[d - 1]; track s.id) {
+                <button type="button" class="flex flex-col items-start gap-0.5 rounded-2xl bg-card p-3 text-start shadow-card hover:ring-2 hover:ring-primary/40"
+                        (click)="editRecurring(s)" data-slot="recurring">
+                  <span class="font-bold tabular-nums">{{ hhmm(s.startTime) }} – {{ end(s) }}</span>
+                  <span class="flex items-center gap-1.5 text-sm">
+                    <span class="size-2.5 shrink-0 rounded-full" [class]="dotClass(trackOf(s.trackId)?.color)" aria-hidden="true"></span>
+                    <span class="truncate">{{ trackOf(s.trackId)?.name }}</span>
+                  </span>
+                  <span class="text-xs text-muted-foreground">
+                    {{ coachName(s.coachId) ?? ('PLANNING.NO_COACH' | translate) }} · {{ 'PLANNING.CAPACITY' | translate: {capacity: s.capacity} }}
+                  </span>
+                  @if (s.validFrom > today) {
+                    <span class="text-xs text-primary">{{ 'PLANNING.MANAGE.STARTS_ON' | translate: {date: dateLabel(s.validFrom)} }}</span>
+                  }
+                  @if (s.validUntil) {
+                    <span class="text-xs text-muted-foreground">{{ 'PLANNING.MANAGE.ENDS_ON' | translate: {date: dateLabel(s.validUntil)} }}</span>
+                  }
+                </button>
+              }
+              <button type="button" hlmBtn variant="ghost" size="sm" class="justify-start" [disabled]="tracks().length === 0"
+                      (click)="editRecurring(null, d)" data-slot="add-recurring">
+                <ng-icon name="heroPlus" aria-hidden="true"/>{{ 'PLANNING.MANAGE.ADD_CLASS' | translate }}
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- Booking window -->
+      @if (settings(); as st) {
+        <form class="flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-card sm:flex-row sm:items-end" [formGroup]="settingsForm"
+              (ngSubmit)="saveSettings()" aria-labelledby="settings-title">
+          <div class="flex flex-1 flex-col gap-1.5">
+            <h2 id="settings-title" class="font-bold">{{ 'PLANNING.MANAGE.SETTINGS' | translate }}</h2>
+            <label class="flex flex-col gap-1.5">
+              <span hlmLabel>{{ 'PLANNING.FIELDS.BOOKING_WINDOW' | translate }}</span>
+              <input hlmInput type="number" formControlName="bookingWindowDays" min="1" max="60" class="sm:w-40"/>
+            </label>
+            <p class="text-xs text-muted-foreground">{{ 'PLANNING.MANAGE.ZONE' | translate: {zone: st.timeZone} }}</p>
+          </div>
+          <button type="submit" hlmBtn [disabled]="isBusy() || settingsForm.pristine || settingsForm.invalid">{{ 'GLOBAL.SAVE' | translate }}</button>
+        </form>
+      }
+    </div>
+  }
+
+  <app-confirm-dialog [open]="dialog()?.kind === 'archive-track'" [title]="'PLANNING.MANAGE.ARCHIVE_TITLE' | translate"
+                      [description]="'PLANNING.MANAGE.ARCHIVE_DESC' | translate" [destructive]="true"
+                      [confirmLabel]="'PLANNING.MANAGE.ARCHIVE_TRACK' | translate" (confirmed)="confirmDialog()" (closed)="dialog.set(null)"/>
+  <app-confirm-dialog [open]="dialog()?.kind === 'delete-recurring'" [title]="'PLANNING.MANAGE.REMOVE_TITLE' | translate"
+                      [description]="'PLANNING.MANAGE.REMOVE_DESC' | translate: {date: dateLabel(dialogFrom())}" [destructive]="true"
+                      [confirmLabel]="'PLANNING.MANAGE.REMOVE_FROM' | translate" (confirmed)="confirmDialog()" (closed)="dialog.set(null)"/>
+</app-page>

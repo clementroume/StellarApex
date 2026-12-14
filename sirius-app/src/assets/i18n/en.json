@@ -1559,6 +1559,10 @@
       "MANAGE_SETTINGS": {
         "LABEL": "Settings",
         "DESCRIPTION": "Can change the box or program settings (enrollment code, automatic registration)."
+      },
+      "MANAGE_SCHEDULE": {
+        "LABEL": "Schedule",
+        "DESCRIPTION": "Can manage tracks, the recurring week, one-off classes and class cancellations."
       }
     },
     "TYPE": {
@@ -1836,6 +1840,138 @@
     },
     "STAFF_GYM": "Managed box or program"
   },
+  "PLANNING": {
+    "TITLE": "Schedule",
+    "BOX": "Box",
+    "SUBTITLE": "Your box's classes: book your spot, find your bookings.",
+    "TABS_LABEL": "Schedule view",
+    "TABS": {
+      "PLANNING": "Schedule",
+      "MINE": "My bookings"
+    },
+    "DAYS_LABEL": "Day",
+    "NO_BOX": "The schedule is for physical boxes: join a box to book classes.",
+    "EMPTY_DAY": "No class that day.",
+    "CLASS": "Class",
+    "BACK": "Back to the schedule",
+    "PLACES": "{{booked}} / {{capacity}} spots",
+    "PLACES_LABEL": "Spots",
+    "CAPACITY": "{{capacity}} spots",
+    "DURATION": "{{minutes}} min",
+    "BOOKED": "Booked",
+    "FULL": "Full",
+    "OPENS_ON": "Booking opens {{date}}",
+    "CANCELLED": "Cancelled",
+    "CANCELLED_BY_BOX": "Cancelled by the box",
+    "COACH": "Coach",
+    "NO_COACH": "No coach",
+    "SESSION": "Session",
+    "NO_SESSION": "No session linked yet",
+    "LINK_AUTO": "Automatic (the track's session of the day)",
+    "BOOK_HINT": "Book your spot in this class.",
+    "BOOKED_LIST": "Booked ({{count}})",
+    "MEMBER": "Member",
+    "CHOOSE_MEMBER": "Choose a member",
+    "WALK_IN": "Added on the spot",
+    "PRESUMED": "Present by default",
+    "NO_BOOKING": "Nobody is booked in this class.",
+    "CANCEL_CLASS_TITLE": "Cancel this class?",
+    "CANCEL_CLASS_DESC": "The class's bookings are cancelled. The class stays shown struck through with your note.",
+    "DELETE_CLASS_TITLE": "Delete this one-off class?",
+    "DELETE_CLASS_DESC": "Nobody is booked: it leaves the schedule.",
+    "ATTENDANCE": {
+      "LABEL": "Attendance",
+      "PRESENT": "Present",
+      "ABSENT": "Absent"
+    },
+    "ACTIONS": {
+      "BOOK": "Book",
+      "CANCEL_BOOKING": "Cancel",
+      "CHANGE": "Change",
+      "CANCEL_CLASS": "Cancel the class",
+      "DELETE_CLASS": "Delete the class",
+      "ADD_MEMBER": "Add a member",
+      "ADD": "Add",
+      "REMOVE_MEMBER": "Remove from the class"
+    },
+    "FIELDS": {
+      "NAME": "Name",
+      "ORDER": "Order",
+      "SESSION_TYPE": "Session type",
+      "DISCIPLINE": "Discipline",
+      "COLOR": "Colour",
+      "TRACK": "Track",
+      "DATE": "Date",
+      "DAY": "Day",
+      "START": "Start",
+      "DURATION": "Duration (min)",
+      "CAPACITY": "Spots",
+      "FROM": "Apply from",
+      "NOTE": "Note for the booked members (optional)",
+      "BOOKING_WINDOW": "Booking open (days before the class)"
+    },
+    "COLORS": {
+      "BLUE": "Blue",
+      "GREEN": "Green",
+      "AMBER": "Orange",
+      "RED": "Red",
+      "VIOLET": "Violet",
+      "TEAL": "Teal"
+    },
+    "MINE": {
+      "UPCOMING": "Upcoming",
+      "PAST": "Past",
+      "NONE_UPCOMING": "No upcoming booking."
+    },
+    "MANAGE": {
+      "TITLE": "Recurring week",
+      "SUBTITLE": "Tracks, classes of the recurring week and one-off classes of your box.",
+      "CLASS": "Manage the class",
+      "TRACKS": "Tracks",
+      "NO_TRACK": "No track: create one to add classes.",
+      "NEW_TRACK": "New track",
+      "EDIT_TRACK": "Edit the track",
+      "TRACK_HINT": "A class links by itself to the box's session of the same type and discipline that day.",
+      "ARCHIVE_TRACK": "Archive the track",
+      "ARCHIVE_TITLE": "Archive this track?",
+      "ARCHIVE_DESC": "Remove its classes from the recurring week first. Past classes stay in the history.",
+      "WEEK": "Recurring week",
+      "ADD_CLASS": "Add a class",
+      "NEW_RECURRING": "New class of the recurring week",
+      "EDIT_RECURRING": "Edit the class of the recurring week",
+      "FROM_HINT": "Classes already booked keep their members.",
+      "REMOVE_FROM": "Remove from",
+      "REMOVE_TITLE": "Remove this class from the recurring week?",
+      "REMOVE_DESC": "From {{date}}, classes with bookings are cancelled, the others deleted.",
+      "STARTS_ON": "From {{date}}",
+      "ENDS_ON": "Until {{date}}",
+      "ONE_OFF": "One-off class",
+      "SETTINGS": "Bookings",
+      "ZONE": "Times in the box's time zone: {{zone}} (box settings)."
+    },
+    "MESSAGES": {
+      "LOAD_ERROR": "Could not load the schedule.",
+      "CLASS_LOAD_ERROR": "Could not load this class.",
+      "BOOKED": "Spot booked.",
+      "BOOK_ERROR": "The booking failed.",
+      "CANCELLED": "Booking cancelled.",
+      "CANCEL_ERROR": "The cancellation failed.",
+      "ATTENDANCE_ERROR": "Attendance was not saved.",
+      "MEMBER_ADDED": "Member added to the class.",
+      "MEMBER_REMOVED": "Member removed from the class.",
+      "CLASS_SAVED": "Class saved.",
+      "CLASS_CREATED": "Class added to the schedule.",
+      "CLASS_CANCELLED": "Class cancelled.",
+      "CLASS_DELETED": "Class deleted.",
+      "LINK_SAVED": "Session linked.",
+      "SAVE_ERROR": "Saving failed.",
+      "SETTINGS_SAVED": "Settings saved.",
+      "TRACK_SAVED": "Track saved.",
+      "TRACK_ARCHIVED": "Track archived.",
+      "RECURRING_SAVED": "Recurring week saved.",
+      "RECURRING_DELETED": "Class removed from the recurring week."
+    }
+  },
   "MY_GYMS": {
     "TITLE": "My boxes & programs",
     "SUBTITLE": "Your memberships, requests and permissions.",
@@ -2034,7 +2170,8 @@
       "WOD_DONE": "Use this WOD",
       "CHANGE": "change",
       "MORE": "Title or coach's word",
-      "COMPETITION": "Competition (Open)"
+      "COMPETITION": "Competition (Open)",
+      "PLANNED_OPENING": "With the schedule, the content opens at the end of the last linked class: {{time}}."
     },
     "MESSAGES": {
       "LOAD_ERROR": "Could not load the sessions.",
