@@ -13,10 +13,13 @@ import apex.stellar.aldebaran.config.BaseIntegrationTest;
 import apex.stellar.aldebaran.model.entities.Movement;
 import apex.stellar.aldebaran.model.enums.Category;
 import apex.stellar.aldebaran.model.enums.Equipment;
+import apex.stellar.aldebaran.model.enums.HeightKind;
+import apex.stellar.aldebaran.model.enums.LineQuantity;
 import apex.stellar.aldebaran.repository.MovementRepository;
-import tools.jackson.databind.JsonNode;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Integration tests of the score entry of lot S: the official Scaled version of a WOD, lines done
@@ -67,6 +71,22 @@ class ScoreEntryIT extends BaseIntegrationTest {
             .equipment(new HashSet<>(equipment))
             .techniques(new HashSet<>())
             .impliedEquipment(equipment.contains(Equipment.BARBELL) ? Equipment.BARBELL : null)
+            .targetedMuscles(new HashSet<>())
+            .build());
+  }
+
+  /** A movement with its prescription sheet. */
+  private Movement sheet(
+      String name, HeightKind height, Equipment implied, LineQuantity... takes) {
+    return movementRepository.save(
+        Movement.builder()
+            .name(name)
+            .category(Category.BURPEES)
+            .equipment(implied == null ? new HashSet<>() : new HashSet<>(Set.of(implied)))
+            .techniques(new HashSet<>())
+            .impliedEquipment(implied)
+            .heightKind(height)
+            .quantities(new ArrayList<>(List.of(takes)))
             .targetedMuscles(new HashSet<>())
             .build());
   }
@@ -119,6 +139,90 @@ class ScoreEntryIT extends BaseIntegrationTest {
   }
 
   // --- Tests ---
+
+  @Test
+  @DisplayName("A Scaled movement never inherits a value it cannot take; a written one, or none at all, is refused")
+  void scaledDropsUntakenInheritedValues() throws Exception {
+    Movement boxJump =
+        sheet("Burpee Box Jump S", HeightKind.BOX, Equipment.BOX, LineQuantity.REPS);
+    Movement burpee = sheet("Burpee S", null, null, LineQuantity.REPS);
+    Movement run = sheet("Run S", null, null, LineQuantity.DISTANCE, LineQuantity.TIME);
+    String body =
+        """
+        {"title": "Box Sprint", "wodType": "FOR_TIME", "structure": "CHIPPER", "scoreType": "TIME",
+         "gymId": %d, "isPublic": false, "competition": false,
+         "movements": [
+           {"movementId": %d, "orderIndex": 1, "repsScheme": "15", "height": 60,
+            "heightFemale": 50, "heightUnit": "CENTIMETERS", "scaled": {"movementId": %d}},
+           {"movementId": %d, "orderIndex": 2, "repsScheme": "15", "weight": 43,
+            "weightUnit": "KG", "scaled": {"movementId": %d}},
+           {"movementId": %d, "orderIndex": 3, "distance": 400, "distanceUnit": "METERS",
+            "scaled": {"movementId": %d, "repsScheme": "30"}},
+           {"movementId": %d, "orderIndex": 4, "repsScheme": "30",
+            "scaled": {"movementId": %d, "distance": 200, "distanceUnit": "METERS"}}]}
+        """
+            .formatted(
+                GYM, boxJump.getId(), burpee.getId(), thruster.getId(), burpee.getId(),
+                run.getId(), burpee.getId(), burpee.getId(), run.getId());
+
+    JsonNode wod = created(as(post("/aldebaran/wods"), COACH, STAFF, "MEN").content(body));
+
+    JsonNode lines = wod.get("movements");
+    assertTrue(lines.get(0).get("scaled").get("height").isNull());
+    assertTrue(lines.get(0).get("scaled").get("heightFemale").isNull());
+    assertTrue(lines.get(1).get("scaled").get("weight").isNull());
+    assertTrue(lines.get(2).get("scaled").get("distance").isNull());
+    assertTrue(lines.get(3).get("scaled").get("repsScheme").isNull());
+
+    // The athlete who does that version, sending only what they change, is on the official Scaled
+    String done =
+        """
+        {"wodMovementId": %d, "movementId": %d}, {"wodMovementId": %d, "movementId": %d},
+        {"wodMovementId": %d, "movementId": %d, "repsScheme": "30"},
+        {"wodMovementId": %d, "movementId": %d, "distance": 200, "distanceUnit": "METERS"}
+        """
+            .formatted(
+                lines.get(0).get("id").asLong(), burpee.getId(),
+                lines.get(1).get("id").asLong(), burpee.getId(),
+                lines.get(2).get("id").asLong(), burpee.getId(),
+                lines.get(3).get("id").asLong(), run.getId());
+    JsonNode score =
+        created(
+            as(post("/aldebaran/scores"), 8001L, MEMBER, "MEN")
+                .content(time(wod.get("id").asLong(), "SCALED", 300, done)));
+    assertTrue(score.get("scaledOfficial").asBoolean());
+
+    // Written on the Scaled line itself, a height the movement takes not is still refused
+    mockMvc
+        .perform(
+            as(post("/aldebaran/wods"), COACH, STAFF, "MEN")
+                .content(
+                    """
+                    {"title": "Box Sprint 2", "wodType": "FOR_TIME", "structure": "SINGLE",
+                     "scoreType": "TIME", "gymId": %d, "isPublic": false, "competition": false,
+                     "movements": [{"movementId": %d, "orderIndex": 1, "repsScheme": "15",
+                       "height": 60, "heightUnit": "CENTIMETERS",
+                       "scaled": {"movementId": %d, "height": 50,
+                         "heightUnit": "CENTIMETERS"}}]}
+                    """
+                        .formatted(GYM, boxJump.getId(), burpee.getId())))
+        .andExpect(status().isBadRequest());
+
+    // A version left with no quantity at all (400 m run scaled to burpees, reps forgotten): refused
+    mockMvc
+        .perform(
+            as(post("/aldebaran/wods"), COACH, STAFF, "MEN")
+                .content(
+                    """
+                    {"title": "Box Sprint 3", "wodType": "FOR_TIME", "structure": "SINGLE",
+                     "scoreType": "TIME", "gymId": %d, "isPublic": false, "competition": false,
+                     "movements": [{"movementId": %d, "orderIndex": 1, "distance": 400,
+                       "distanceUnit": "METERS", "scaled": {"movementId": %d}}]}
+                    """
+                        .formatted(GYM, run.getId(), burpee.getId())))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Burpee S")));
+  }
 
   @Test
   @DisplayName("Official Scaled version: saved, returned with every value and the equivalents")

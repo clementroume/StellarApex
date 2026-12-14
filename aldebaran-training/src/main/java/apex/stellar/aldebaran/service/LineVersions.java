@@ -1,11 +1,13 @@
 package apex.stellar.aldebaran.service;
 
+import apex.stellar.aldebaran.model.entities.LineRules;
 import apex.stellar.aldebaran.model.entities.Movement;
 import apex.stellar.aldebaran.model.entities.ScoreLine;
 import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.model.entities.WodMovement;
 import apex.stellar.aldebaran.model.entities.WodScaledLine;
 import apex.stellar.aldebaran.model.enums.Division;
+import apex.stellar.aldebaran.model.enums.LineQuantity;
 import apex.stellar.aldebaran.model.enums.Unit;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -18,6 +20,10 @@ import org.jspecify.annotations.Nullable;
  * version (D141) and the line as done in a score (D142, the "lines done" the weekly balance reads,
  * D82). Every catalog rule written for a {@link WodMovement} (display, value of a set, modality,
  * quantity) then applies to them unchanged. Pure functions.
+ *
+ * <p>A version of another variant never inherits from the RX line a value that variant cannot take
+ * (a Burpee in place of a Burpee Box Jump holds no height). A value the version writes itself is kept,
+ * and checked like any line.
  */
 public final class LineVersions {
 
@@ -85,7 +91,7 @@ public final class LineVersions {
   /**
    * The line of the WOD's official Scaled version: the RX line with the values the version sets.
    * A changed movement or variant drops the per-component techniques (they belong to the RX
-   * movement) and a percentage load replaced by a load.
+   * movement) and the inherited values it cannot take; a load drops the percentage it replaces.
    *
    * @param rx The RX line.
    * @return The line in the Scaled version, the RX line itself when the version keeps it.
@@ -287,5 +293,68 @@ public final class LineVersions {
     line.setEquipment(new HashSet<>(equipment));
     line.setTechniques(new HashSet<>(techniques));
     line.getComponentTechniques().clear();
+    dropUntaken(line);
+  }
+
+  /**
+   * Removes what a line holds that its movement's sheet does not take (the rules of {@link
+   * CatalogRules#checkPrescription}). Called on a copy of the RX line that just changed variant,
+   * before the version's own values: everything it holds then is inherited.
+   */
+  private static void dropUntaken(WodMovement line) {
+    Movement movement = line.getMovement();
+    if (movement == null) {
+      return;
+    }
+    LineRules rules = line.getRules();
+    Set<String> equipment = new HashSet<>(line.getEquipment());
+    if (movement.getImpliedEquipment() != null) {
+      equipment.add(movement.getImpliedEquipment().name());
+    }
+    if (movement.getHeightKind() == null
+        || !movement.getHeightKind().appliesTo(equipment, line.getTechniques())) {
+      line.setHeight(null);
+      line.setHeightFemale(null);
+      line.setHeightUnit(null);
+    }
+    if (!movement.isLoadable()) {
+      line.setWeight(null);
+      line.setWeightFemale(null);
+      line.setWeightUnit(null);
+      line.setPercentOfRm(null);
+      line.setRmReps(null);
+      rules.setBodyweightRatio(null);
+      rules.setBodyweightRatioFemale(null);
+    }
+    if (!movement.isAdvancing()) {
+      rules.setRepDistance(null);
+      rules.setRepDistanceUnit(null);
+    }
+    List<LineQuantity> takes =
+        movement.getQuantities() == null || movement.getQuantities().isEmpty()
+            ? Movement.DEFAULT_QUANTITIES
+            : movement.getQuantities();
+    if (!takes.contains(LineQuantity.DISTANCE)) {
+      line.setDistance(null);
+      line.setDistanceUnit(null);
+      rules.setDistanceFemale(null);
+      rules.setDistanceScheme(null);
+    }
+    if (!takes.contains(LineQuantity.CALORIES)) {
+      line.setCalories(null);
+      line.setCaloriesFemale(null);
+    }
+    if (!takes.contains(LineQuantity.TIME)) {
+      line.setDurationSeconds(null);
+    }
+    // A machine written 21-15-9 counts calories (D121); "max" is no quantity of its own
+    if (!takes.contains(LineQuantity.CALORIES)
+        && !takes.contains(LineQuantity.REPS)
+        && FormatProfiles.quantities(line).contains(LineQuantity.REPS)) {
+      line.setRepsScheme(null);
+      rules.setRepsSchemeFemale(null);
+      rules.setRepsIncrement(null);
+      rules.setRepsIncrementEveryRounds(null);
+    }
   }
 }

@@ -7,7 +7,9 @@ Catalog (lot E): never in git. `tools/catalog/generate_catalog.py` freezes the l
 migrations `src/main/resources/db/catalog/R__*.sql` (git-ignored, `spring.flyway.locations` includes `db/catalog`;
 upsert by stable code `muscles.code` / `movements.code` / `wods.code`, never a deletion, WOD lines updated in place by
 (WOD code, order); a removal is a hand-written `V` migration). Only a catalog WOD (public, no gym, created or published
-by an admin: `WodService.assignCatalogCode`) has a code. ITs load `db/migration` only. `config/CatalogCachePurge` empties
+by an admin: `WodService.assignCatalogCode`) has a code. ITs load `db/migration` only. One exception: `demo/DemoProgramsCatalogIT` seeds the demo
+programs against the real catalog in its own containers (no `BaseIntegrationTest`), so it only runs where `db/catalog`
+exists (never in CI): run `verify` locally after changing `demo/programs.json` or a catalog rule. `config/CatalogCachePurge` empties
 the catalog caches at startup; Redis keys carry `application.cache.key-prefix`.
 `demo/DevGymWodSeeder` (`@Profile("demo")`, package `aldebaran.demo` + resource `demo/programs.json` = what to delete to
 retire the demo) resolves the Antares gyms and users with `JdbcTemplate`, writes the two demo programs (`DemoPrograms`:

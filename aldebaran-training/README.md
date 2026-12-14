@@ -109,7 +109,10 @@ of them:
   from viewers who cannot moderate the score.
 * **Score entry (lot S)**: a score is `RX` (nothing changed: a changed line is refused, 400) or
   `SCALED`, detailed per line in `lines` (variant done, reps, real load, distance, calories, height,
-  duration; only the lines that changed). A Scaled score that follows the WOD's official Scaled
+  duration; only the lines that changed). In a Scaled line or a line done, another variant never
+  inherits from the RX line a value it cannot take (height, load, quantity: a Burpee in place of a
+  Burpee Box Jump holds no height); a value written on it is checked like any line, and a Scaled
+  line left with no quantity at all is refused (400). A Scaled score that follows the WOD's official Scaled
   version (`movements[].scaled`, set by the WOD's author, locked with the WOD) is `scaledOfficial`
   and ranked on the Scaled leaderboard; any other Scaled is never ranked, an `rxPlus` one (every
   line at least RX, one harder, the catalog's "counts for" rule for a variant) included. PR order:
