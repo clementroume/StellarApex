@@ -10,6 +10,8 @@ http:
       forwardAuth:
         address: "http://antares-auth:8080/antares/auth/verify/admin"
         trustForwardHeader: true
+        # Antares answers with headers and at most a small ProblemDetail: cap what Traefik buffers
+        maxResponseBodySize: 65536
         authResponseHeaders:
           - "X-Auth-User-Login"
           - "X-Auth-User-Name"
@@ -21,6 +23,8 @@ http:
       forwardAuth:
         address: "http://antares-auth:8080/antares/auth/verify/api"
         trustForwardHeader: true
+        # Antares answers with headers and at most a small ProblemDetail: cap what Traefik buffers
+        maxResponseBodySize: 65536
         authResponseHeaders:
           - "X-Auth-User-Id"
           - "X-Auth-User-Role"
