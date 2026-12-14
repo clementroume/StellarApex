@@ -36,6 +36,12 @@ runs unit tests and `*IT` (Testcontainers, Docker required). Shared contracts co
   separate `SecurityFilterChain` (`@Order(1)`) with `sol-commons` `InternalSecretFilter` (shared
   `X-Internal-Secret`, constant-time, 404 otherwise), excluded from the Traefik route. Never expose
   user data there beyond what a caller needs to enforce its own rule.
+  Callers: Aldebaran and Rigel (gym type and time zone, member role, division, member ids).
+- Gym time zone (`gyms.time_zone`, IANA, `GymService` validates it, D267): the single source for Aldebaran and Rigel,
+  changed through `PUT /gyms/{id}/settings` (`MANAGE_SETTINGS`). Events (sol-commons outbox, lot F):
+  `antares.gym.zone-changed` on a zone change, `antares.membership.ended` when a usable membership stops
+  (`MembershipService.publishEnded`, gym deletion in `GymService`); ids only, never personal data.
+  `Permission.MANAGE_SCHEDULE` (planning, Rigel) is granted like the others (V3 gave it to existing holders).
 - Gym holder: exactly one OWNER (physical) / PROGRAMMER (virtual) per gym (`Gym.holderRole`,
   `Gym.allowsRole`, unique index former V4); changed only by `MembershipService.transferOwnership`; transfer
   and gym deletion are `@security.isGymHolder`. Gym creation is open (`PENDING_APPROVAL`, one waiting

@@ -9,6 +9,7 @@ Provides centralized access to API documentation for:
 
 - **Antares Auth**: Authentication and user management
 - **Aldebaran Training**: Workout and performance tracking
+- **Rigel Planning**: Classes, bookings and attendance of the boxes
 
 ## Architecture
 
@@ -20,7 +21,8 @@ Traefik (Forward Auth: ADMIN only)
 Bellatrix :8888
     ↓
     ├─ /antares-docs → Antares :8080/antares-docs
-    └─ /aldebaran-docs → Aldebaran :8081/aldebaran-docs
+    ├─ /aldebaran-docs → Aldebaran :8081/aldebaran-docs
+    └─ /rigel-docs → Rigel :8082/rigel-docs
 ```
 
 ## Access
@@ -44,11 +46,14 @@ Key properties in `application.properties`:
 # Internal service URLs
 swagger.services.antares.url=http://antares-auth:8080
 swagger.services.aldebaran.url=http://aldebaran-training:8081
+swagger.services.rigel.url=http://rigel-planning:8082
 # API documentation endpoints
 springdoc.swagger-ui.urls[0].name=Antares Auth
 springdoc.swagger-ui.urls[0].url=/antares-docs
 springdoc.swagger-ui.urls[1].name=Aldebaran Training
 springdoc.swagger-ui.urls[1].url=/aldebaran-docs
+springdoc.swagger-ui.urls[2].name=Rigel Planning
+springdoc.swagger-ui.urls[2].url=/rigel-docs
 ```
 
 ## Adding a New Service

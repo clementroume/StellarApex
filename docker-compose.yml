@@ -91,6 +91,8 @@ services:
         condition: service_healthy
       pollux-cache:
         condition: service_healthy
+      mira-broker:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - stellar-net
@@ -112,6 +114,33 @@ services:
         condition: service_healthy
       pollux-cache:
         condition: service_healthy
+      mira-broker:
+        condition: service_healthy
+      antares-auth:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - stellar-net
+
+  # --- 4 bis. RIGEL - PLANNING SPRINGBOOT API (classes, bookings, attendance; lot F) ---
+  rigel-planning:
+    build:
+      # Root context: the backends build through the root Maven reactor (D274)
+      context: .
+      dockerfile: rigel-planning/Dockerfile
+    image: rigel-planning:latest
+    container_name: rigel-planning
+    env_file: ./.env
+    environment:
+      # `demo`: planning of the demo box (package rigel.demo)
+      SPRING_PROFILES_ACTIVE: demo
+    depends_on:
+      castor-db:
+        condition: service_healthy
+      pollux-cache:
+        condition: service_healthy
+      mira-broker:
+        condition: service_healthy
       antares-auth:
         condition: service_started
     restart: unless-stopped
@@ -130,6 +159,7 @@ services:
     depends_on:
       - antares-auth
       - aldebaran-training
+      - rigel-planning
     restart: unless-stopped
     networks:
       - stellar-net
@@ -187,6 +217,28 @@ services:
     networks:
       - stellar-net
 
+  # --- 8. MIRA - EVENT BROKER (RABBITMQ, lot F D281) ---
+  # Events between the services (sol-commons outbox relayed here). Admin UI on http://localhost:15672
+  mira-broker:
+    image: rabbitmq:4-management-alpine
+    container_name: mira-broker
+    hostname: mira-broker
+    environment:
+      RABBITMQ_DEFAULT_USER: "${MIRA_USER}"
+      RABBITMQ_DEFAULT_PASS: "${MIRA_PASSWORD}"
+    volumes:
+      - mira_data:/var/lib/rabbitmq
+    ports:
+      - "127.0.0.1:15672:15672" # Admin UI, bound to localhost only.
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - stellar-net
+
 # --- VOLUME DEFINITIONS ---
 # Defines named volumes for persistent data.
 volumes:
@@ -194,6 +246,8 @@ volumes:
     name: castor-data
   pollux_data:
     name: pollux-data
+  mira_data:
+    name: mira-data
 
 # --- NETWORK DEFINITION ---
 # Defines the custom bridge network for service communication.

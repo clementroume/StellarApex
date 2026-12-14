@@ -1,0 +1,142 @@
+# Rigel Planning API
+
+Planning backend of StellarApex (lot F): the classes of the physical boxes. A box describes its
+**tracks** ("WOD", "Haltéro"...) and its **recurring week**; Rigel writes the dated **classes** over a
+sliding horizon, its members **book** them, and staff take **attendance**. A stateless Spring Boot
+service behind Traefik, like Aldebaran.
+
+## Tech Stack
+
+* **Framework**: Spring Boot 4.1, Java 25
+* **Security**: Spring Security 7 (stateless), identity received from Antares via Traefik Forward Auth
+  (sol-commons `ForwardedAuthFilter`)
+* **Database**: PostgreSQL (schema `rigel`, Flyway)
+* **Cache**: Redis (a box's type and time zone read from Antares, 10 min)
+* **Events**: RabbitMQ (`mira-broker`) through the sol-commons outbox
+* **API Docs**: Springdoc (`/rigel-docs`, aggregated by Bellatrix)
+* **Tests**: JUnit 5, Mockito, Testcontainers (PostgreSQL, Redis, RabbitMQ)
+
+## How to Build
+
+From the project root (root Maven reactor):
+
+```bash
+./mvnw -pl rigel-planning -am verify
+```
+
+Unit tests (`*Test`) and integration tests (`*IT`, Docker required). All ITs share one context and one
+set of containers; tables are emptied before each test, the scheduled tasks are off (tests call them),
+Antares is mocked (`BaseIntegrationTest.antaresClient`).
+
+Docker image (root context): `docker compose build rigel-planning`. Port 8082, base path `/rigel`.
+
+## Model (schema `rigel`)
+
+| Table | Content |
+|---|---|
+| `tracks` | A line of classes of a box: name, session type and discipline (copied from Aldebaran, D263), color, order |
+| `recurring_slots` | The recurring week in the box's local time: day, start, duration, capacity, coach, `valid_from` / `valid_until` |
+| `slots` | Dated classes: local day and time, instants, capacity, coach, status, note, linked session, `started_at` |
+| `bookings` | One row per member and class (booking again reactivates it): status, cancel reason, source, attendance |
+| `gym_planning_settings` | Booking window (default 14 days, 1-60) |
+| `session_refs` | Projection of the boxes' Aldebaran sessions, from their events |
+| `outbox_events`, `processed_events` | sol-commons events |
+
+Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a foreign key.
+
+## Rules
+
+- **Classes written ahead (D262)**: every write of the recurring week and an hourly task write the
+  missing classes up to `booking_window_days + 7` days (idempotent: unique `(recurring_slot_id,
+  local_date)`, advisory lock per box). A class already begun is never written.
+- **Recurring week "from a day" (D265)**: a change closes the row the day before and opens a new one
+  (or changes it in place from its first day). Classes from that day without bookings are written
+  again; booked ones keep their members and take the new time, duration, capacity, coach and track
+  (on another day of week they stay as one-off classes). Removing a class from the week deletes its
+  coming classes, or cancels them when booked.
+- **Class**: one-off classes, exceptions (time, duration, capacity before the start; coach and note at
+  any time), cancellation before the start (bookings cancelled with it), deletion of an unbooked
+  one-off only.
+- **Booking (D265)**: a member of the box (any role) books for themselves from `booking_window_days`
+  before the class until it starts, when a place is free and no class of theirs overlaps it (409 with
+  `code` `CLASS_FULL`, `BOOKING_NOT_OPEN`, `CLASS_STARTED`, `CLASS_CANCELLED`, `CLASS_OVERLAP`). The
+  class row is locked (`SELECT … FOR UPDATE`) and the member serialized (advisory lock). Staff of any
+  role add any usable member of the box (checked by Antares), full or started class included (walk-in,
+  present), and remove one at any time.
+- **Attendance (D266)**: when a class starts, a task (every minute, one instance at a time) opens it:
+  the booked members are presumed present and, if the class is linked, their journal is pushed to
+  Aldebaran (`rigel.participation.confirmed`). Staff mark absent (journal withdrawn when the member
+  takes part in no other class of the session) or present.
+- **Link to a session (D276)**: a class links automatically to the single session of its box with the
+  track's type and discipline covering its day; none or several: no link. Staff with `WOD_WRITE` link
+  by hand (never undone by the automatic link, only by the session's deletion or a move away from the
+  class's day) or give the class back to the automatic link. A started class moving between sessions
+  moves its participants' journals. Each change sends Aldebaran the end of the session's last class
+  (`rigel.session.slots-changed`: "after" visibility, D271).
+- **Time zone (D267)**: the box's zone lives in Antares. The recurring week is in local time, classes
+  are instants with their local day and time; a local time skipped by a daylight-saving change moves
+  forward, an ambiguous one takes the first occurrence. A zone change moves the coming classes at
+  constant local time.
+- **Membership ended** (Antares event): the member's coming bookings are cancelled
+  (`MEMBERSHIP_ENDED`), they no longer coach coming classes nor the recurring week.
+- **Programs**: no planning for a virtual program in v1 (D261, 400 on writes).
+
+## Rights (D264)
+
+| Action | Who |
+|---|---|
+| Read tracks, recurring week, classes (places taken, own booking) | Usable members of the box, admin |
+| See who is booked (`GET /slots/{id}` → `bookings`) | Staff of any role (D282), admin |
+| Book / cancel for oneself | Member of the box, any role (cancel: before the start) |
+| Add / remove a member, attendance | Staff of any role |
+| Tracks, recurring week, one-off classes, exceptions, cancellation, settings | `MANAGE_SCHEDULE` |
+| Link a class to a session by hand | `WOD_WRITE` |
+
+`SlotResponse.capabilities {canBook, canCancelBooking, canManage, canTakeAttendance, canLink}`,
+`TrackResponse.capabilities {canModify}`. A resource that does not exist answers 404, never 403.
+
+## API Endpoints (`/rigel`)
+
+```
+GET    /gyms/{gymId}/tracks                        POST (MANAGE_SCHEDULE)
+PUT    /tracks/{id}                                DELETE = archive (no recurring class left)
+GET    /gyms/{gymId}/recurring-slots               POST (validFrom, today by default)
+PUT    /recurring-slots/{id}?from=YYYY-MM-DD       DELETE /recurring-slots/{id}?from=YYYY-MM-DD
+GET    /gyms/{gymId}/slots?from&to                 (31 days at most)
+GET    /slots/{id}                                 bookings for staff only
+POST   /gyms/{gymId}/slots                         one-off class
+PATCH  /slots/{id}                                 time, duration, capacity, coach, note
+POST   /slots/{id}/cancel                          {note}
+DELETE /slots/{id}                                 unbooked one-off only
+PUT    /slots/{id}/session                         {sessionId | null, automatic}
+POST   /slots/{id}/bookings                        {} for oneself, {userId} for staff
+DELETE /slots/{id}/bookings/{userId}
+PUT    /slots/{id}/bookings/{userId}/attendance    {attendance: PRESENT | ABSENT}
+GET    /bookings/me?from&to                        the caller's classes, every box
+GET|PUT /gyms/{gymId}/settings                     booking window (MANAGE_SCHEDULE); zone read-only
+```
+
+Users are ids: names come from Antares `POST /antares/users/display-names`.
+
+## Events
+
+Consumed (queue `rigel.events`): `aldebaran.session.upserted` / `deleted` (projection `session_refs`,
+links recomputed), `antares.membership.ended`, `antares.gym.zone-changed`. Published:
+`rigel.session.slots-changed`, `rigel.participation.confirmed` / `revoked`. Mechanism and contracts:
+`sol-commons` README.
+
+## Scheduled tasks (safe on several instances, D280)
+
+- Classes written over the horizon: every hour (`application.planning.generate-cron`), locked per box.
+- Classes opened at their start: every minute (`application.planning.open-interval-ms`), one instance
+  at a time (`pg_try_advisory_xact_lock`).
+- `application.planning.tasks.enabled=false` turns both off (tests).
+
+## Demo data
+
+Profile `demo`, package `apex.stellar.rigel.demo` (`DemoPlanningSeeder`): the planning of "Spartacus
+CrossFit" (tracks WOD and Haltéro; Monday to Friday 7:00, 12:15, 18:00, 19:00, 20:00, 14 places;
+Saturday 10:00, 20 places; Haltéro Tuesday and Thursday 19:00, 8 places), three past weeks with bookings
+and attendance of the demo athletes, and bookings in the coming days. Box and accounts are read from the
+Antares schema; links to the Sparta program and journals come through the events. Seeds once (a box
+with tracks is left as is). Deleting the package retires it.

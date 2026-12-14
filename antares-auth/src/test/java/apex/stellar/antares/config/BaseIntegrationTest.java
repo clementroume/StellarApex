@@ -39,6 +39,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -54,9 +55,14 @@ public abstract class BaseIntegrationTest {
   static final GenericContainer<?> redis =
       new GenericContainer<>("redis:8-alpine").withExposedPorts(6379);
 
+  /** Events between services (sol-commons outbox relayed to RabbitMQ). */
+  @ServiceConnection
+  static final RabbitMQContainer rabbit = new RabbitMQContainer("rabbitmq:4-management-alpine");
+
   static {
     postgres.start();
     redis.start();
+    rabbit.start();
   }
 
   @Autowired protected StringRedisTemplate redisTemplate;

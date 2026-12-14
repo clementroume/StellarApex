@@ -247,7 +247,7 @@ class AuthenticationControllerVerifyIT extends BaseIntegrationTest {
                 .string(
                     "X-Auth-Memberships",
                     gymResponse.id()
-                        + ":OWNER:WOD_WRITE+SCORE_VERIFY+MANAGE_MEMBERSHIPS+MANAGE_SETTINGS"));
+                        + ":OWNER:WOD_WRITE+SCORE_VERIFY+MANAGE_MEMBERSHIPS+MANAGE_SETTINGS+MANAGE_SCHEDULE"));
   }
   @Test
   @DisplayName("Verify API: a SUSPENDED Gym is usable by nobody, its Owner included")

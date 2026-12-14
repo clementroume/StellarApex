@@ -26,6 +26,9 @@ public class BellatrixController {
   @Value("${swagger.services.aldebaran.url}")
   private String aldebaranUrl;
 
+  @Value("${swagger.services.rigel.url}")
+  private String rigelUrl;
+
   /**
    * Proxy for the authentication service (Antares) documentation. Calls the internal endpoint
    * /antares-docs.
@@ -42,5 +45,13 @@ public class BellatrixController {
   @GetMapping(value = "/aldebaran-docs", produces = MediaType.APPLICATION_JSON_VALUE)
   public String getAldebaranApiDocs() {
     return restClient.get().uri(aldebaranUrl + "/aldebaran-docs").retrieve().body(String.class);
+  }
+
+  /**
+   * Proxy for the planning service (Rigel) documentation. Calls the internal endpoint /rigel-docs.
+   */
+  @GetMapping(value = "/rigel-docs", produces = MediaType.APPLICATION_JSON_VALUE)
+  public String getRigelApiDocs() {
+    return restClient.get().uri(rigelUrl + "/rigel-docs").retrieve().body(String.class);
   }
 }

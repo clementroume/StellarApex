@@ -60,7 +60,8 @@ class InternalControllerIT extends BaseIntegrationTest {
     mockMvc
         .perform(get(url()).header("X-Internal-Secret", SECRET))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.member").value(true));
+        .andExpect(jsonPath("$.member").value(true))
+        .andExpect(jsonPath("$.role").value("ATHLETE"));
   }
 
   @Test
@@ -69,7 +70,8 @@ class InternalControllerIT extends BaseIntegrationTest {
     mockMvc
         .perform(get(url()).header("X-Internal-Secret", SECRET))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.member").value(false));
+        .andExpect(jsonPath("$.member").value(false))
+        .andExpect(jsonPath("$.role").doesNotExist());
 
     saveMembership(MembershipStatus.PENDING);
     mockMvc
@@ -147,7 +149,8 @@ class InternalControllerIT extends BaseIntegrationTest {
     mockMvc
         .perform(get("/antares/internal/gyms/" + gym.getId()).header("X-Internal-Secret", SECRET))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.programming").value(false));
+        .andExpect(jsonPath("$.programming").value(false))
+        .andExpect(jsonPath("$.timeZone").value("Europe/Paris"));
     mockMvc
         .perform(get("/antares/internal/gyms/" + prog.getId()).header("X-Internal-Secret", SECRET))
         .andExpect(status().isOk())

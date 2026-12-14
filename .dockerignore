@@ -10,6 +10,8 @@
 !antares-auth/src/
 !aldebaran-training/pom.xml
 !aldebaran-training/src/
+!rigel-planning/pom.xml
+!rigel-planning/src/
 !bellatrix-swagger/pom.xml
 !bellatrix-swagger/src/
 **/.DS_Store

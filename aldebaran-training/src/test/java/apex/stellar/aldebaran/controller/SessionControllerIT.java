@@ -1,5 +1,6 @@
 package apex.stellar.aldebaran.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -83,6 +84,7 @@ class SessionControllerIT extends BaseIntegrationTest {
   @Autowired private SessionRepository sessionRepository;
   @Autowired private SessionLogRepository sessionLogRepository;
   @Autowired private GymSessionSettingsRepository settingsRepository;
+  @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbc;
 
   private Movement backSquat;
   private Wod fran;
@@ -228,6 +230,43 @@ class SessionControllerIT extends BaseIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(unpublished))
         .andExpect(status().isConflict());
+  }
+
+  @Test
+  @DisplayName("Events: a box session is announced to the planning on create and delete (D270)")
+  void boxSessionEvents() throws Exception {
+    JsonNode session = createBoxSession(null);
+    long id = session.get("id").asLong();
+    assertThat(
+            jdbc.queryForList(
+                "select payload::text from aldebaran.outbox_events where type = ?",
+                String.class,
+                "aldebaran.session.upserted"))
+        .singleElement()
+        .satisfies(p -> assertThat(p).contains("\"sessionId\": " + id));
+
+    mockMvc
+        .perform(as(delete("/aldebaran/sessions/" + id), OWNER, OWNER_MEMBERSHIPS))
+        .andExpect(status().isNoContent());
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from aldebaran.outbox_events where type = ?",
+                Integer.class,
+                "aldebaran.session.deleted"))
+        .isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("Events: a program session stays unknown to the planning (no planning, D261)")
+  void programSessionNotAnnounced() throws Exception {
+    when(antaresClient.getGymFacts(BOX)).thenReturn(new apex.stellar.aldebaran.client.AntaresClient.GymFacts(true, "Europe/Paris"));
+    createBoxSession(null);
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from aldebaran.outbox_events where type = ?",
+                Integer.class,
+                "aldebaran.session.upserted"))
+        .isZero();
   }
 
   @Test
@@ -896,11 +935,14 @@ class SessionControllerIT extends BaseIntegrationTest {
             as(put("/aldebaran/gyms/" + PROG + "/session-settings"), OWNER, OWNER_MEMBERSHIPS)
                 .content(json(new GymSessionSettingsDto(VisibilityPolicy.AFTER, "Europe/Paris"))))
         .andExpect(status().isBadRequest());
+    // The time zone is the gym's, in Antares (D267): a value sent here is ignored
     mockMvc
         .perform(
             as(put("/aldebaran/gyms/" + BOX + "/session-settings"), OWNER, OWNER_MEMBERSHIPS)
-                .content(json(new GymSessionSettingsDto(VisibilityPolicy.AFTER, "Mars/Olympus"))))
-        .andExpect(status().isBadRequest());
+                .content(
+                    json(new GymSessionSettingsDto(VisibilityPolicy.PARTICIPANTS_ONLY, "Mars/Olympus"))))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.timeZone").value("Europe/Paris"));
 
     // New sessions take the default
     JsonNode session =

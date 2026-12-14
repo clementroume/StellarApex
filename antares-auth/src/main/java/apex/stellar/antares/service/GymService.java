@@ -1,5 +1,11 @@
 package apex.stellar.antares.service;
 
+import apex.stellar.antares.exception.BusinessRuleException;
+
+import apex.stellar.antares.dto.GymTypeResponse;
+
+import java.time.ZoneId;
+
 import apex.stellar.antares.dto.AdminGymResponse;
 import apex.stellar.antares.dto.GymAthleteResponse;
 import apex.stellar.antares.dto.GymPublicResponse;
@@ -19,6 +25,11 @@ import apex.stellar.antares.model.Membership.MembershipStatus;
 import apex.stellar.antares.model.User;
 import apex.stellar.antares.repository.jpa.GymRepository;
 import apex.stellar.antares.repository.jpa.MembershipRepository;
+import apex.stellar.sol.events.EventPublisher;
+import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.events.contract.GymZoneChanged;
+import apex.stellar.sol.events.contract.MembershipEnded;
+import apex.stellar.sol.identity.GymRole;
 import apex.stellar.sol.identity.Permission;
 import apex.stellar.sol.problem.DataConflictException;
 import apex.stellar.sol.problem.ResourceNotFoundException;
@@ -56,8 +67,10 @@ public class GymService {
           Permission.MANAGE_SETTINGS,
           Permission.MANAGE_MEMBERSHIPS,
           Permission.WOD_WRITE,
-          Permission.SCORE_VERIFY);
+          Permission.SCORE_VERIFY,
+          Permission.MANAGE_SCHEDULE);
   private final GymRepository gymRepository;
+  private final EventPublisher eventPublisher;
   private final MembershipRepository membershipRepository;
   private final GymMapper gymMapper;
   private final UserMapper userMapper;
@@ -165,6 +178,17 @@ public class GymService {
     Gym gym = findGym(gymId);
     gym.setEnrollmentCode(request.enrollmentCode().trim());
     gym.setAutoSubscription(request.isAutoSubscription());
+    if (request.timeZone() != null) {
+      String zone = request.timeZone().trim();
+      if (!ZoneId.getAvailableZoneIds().contains(zone)) {
+        throw new BusinessRuleException("error.gym.timeZone.invalid", zone);
+      }
+      if (!zone.equals(gym.getTimeZone())) {
+        gym.setTimeZone(zone);
+        // Aldebaran and Rigel cache the zone; Rigel moves future classes at constant local time
+        eventPublisher.publish(EventTypes.GYM_ZONE_CHANGED, new GymZoneChanged(gymId, zone));
+      }
+    }
     return gymMapper.toSettingsResponse(gymRepository.save(gym));
   }
 
@@ -217,18 +241,16 @@ public class GymService {
   }
 
   /**
-   * Tells whether a gym is a virtual programming (internal API for Aldebaran).
+   * Type and time zone of a gym (internal API for Aldebaran and Rigel).
    *
    * @param gymId The unique identifier of the gym.
-   * @return {@code true} for a virtual programming, {@code false} for a physical gym.
+   * @return Whether it is a virtual programming, and its IANA time zone.
    * @throws ResourceNotFoundException If no gym is found with the provided ID.
    */
   @Transactional(readOnly = true)
-  public boolean isProgramming(Long gymId) {
-    return gymRepository
-        .findById(gymId)
-        .map(Gym::isProgramming)
-        .orElseThrow(() -> new ResourceNotFoundException(ERROR_GYM_NOT_FOUND, gymId));
+  public GymTypeResponse getGymFacts(Long gymId) {
+    Gym gym = findGym(gymId);
+    return new GymTypeResponse(gym.isProgramming(), gym.getTimeZone());
   }
 
   /**
@@ -241,10 +263,24 @@ public class GymService {
    */
   @Transactional(readOnly = true)
   public boolean isUsableMember(Long gymId, Long userId) {
+    return usableRole(gymId, userId) != null;
+  }
+
+  /**
+   * The role of a user in a gym when their membership is usable ({@link Membership#isUsable()}).
+   * Called by Rigel (internal API) to check a class's coach and a member added by staff.
+   *
+   * @param gymId The unique identifier of the gym.
+   * @param userId The unique identifier of the user.
+   * @return The role, or null if the user is not a usable member of the gym.
+   */
+  @Transactional(readOnly = true)
+  public GymRole usableRole(Long gymId, Long userId) {
     return membershipRepository
         .findByUserIdAndGymId(userId, gymId)
-        .map(Membership::isUsable)
-        .orElse(false);
+        .filter(Membership::isUsable)
+        .map(Membership::getGymRole)
+        .orElse(null);
   }
 
   /**
@@ -350,6 +386,14 @@ public class GymService {
     if (!gymRepository.existsById(id)) {
       throw new ResourceNotFoundException(ERROR_GYM_NOT_FOUND, id);
     }
+    // Rigel cancels the future bookings and coaching of every member still active there
+    membershipRepository.findByGymId(id).stream()
+        .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
+        .forEach(
+            m ->
+                eventPublisher.publish(
+                    EventTypes.MEMBERSHIP_ENDED,
+                    new MembershipEnded(id, m.getUserId(), "DELETED")));
     gymRepository.deleteById(id);
   }
 

@@ -97,6 +97,13 @@ public class Session {
   @Column(name = "content_visible_from")
   private Instant contentVisibleFrom;
 
+  /**
+   * End of the last scheduled class linked to the session in Rigel, or null (D271): {@code AFTER}
+   * content opens then. Written only from Rigel's events.
+   */
+  @Column(name = "planned_until")
+  private Instant plannedUntil;
+
   // --- Blocks ---
   @OneToMany(mappedBy = "session", cascade = CascadeType.ALL, orphanRemoval = true)
   @OrderBy("orderIndex ASC")

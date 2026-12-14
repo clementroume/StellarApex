@@ -28,6 +28,7 @@
         <module>sol-commons</module>
         <module>antares-auth</module>
         <module>aldebaran-training</module>
+        <module>rigel-planning</module>
         <module>bellatrix-swagger</module>
     </modules>
 

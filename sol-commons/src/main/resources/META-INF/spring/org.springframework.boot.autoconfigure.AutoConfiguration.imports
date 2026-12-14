@@ -1,1 +1,2 @@
 apex.stellar.sol.time.SolClockAutoConfiguration
+apex.stellar.sol.events.SolEventsAutoConfiguration

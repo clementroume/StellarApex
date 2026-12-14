@@ -16,6 +16,8 @@ import jakarta.validation.constraints.Size;
  *     is mandatory and must not be blank.
  * @param isAutoSubscription Indicates whether the gym allows automatic subscription for users. This
  *     field is mandatory and must not be null.
+ * @param timeZone IANA time zone placing the gym's local days and class times (D267); null keeps
+ *     the current one.
  */
 public record GymSettingsRequest(
     @Schema(description = "Code required to join the gym", example = "JOIN-9988")
@@ -24,4 +26,9 @@ public record GymSettingsRequest(
         String enrollmentCode,
     @Schema(description = "Automatically approve new members", example = "false")
         @NotNull(message = "{validation.gym.isAutoSubscription.required}")
-        Boolean isAutoSubscription) {}
+        Boolean isAutoSubscription,
+    @Schema(
+            description = "IANA time zone of the gym; omitted = unchanged",
+            example = "Europe/Paris")
+        @Size(max = 64, message = "{validation.gym.timeZone.invalid}")
+        String timeZone) {}

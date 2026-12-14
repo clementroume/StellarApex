@@ -170,9 +170,11 @@ During a support session `GET /me` returns the target user with
 * `DELETE /{gymId}/membership/me`: Leave: ACTIVE becomes INACTIVE (history and scores kept), a PENDING
   request is withdrawn (deleted). 409 for the OWNER/PROGRAMMER (transfer first) and for a banned user.
 * `PUT /{id}/status?status=`: [ADMIN] Approve (`ACTIVE`), reject (`REJECTED`) or suspend (`SUSPENDED`).
-* `GET /{gymId}/settings`: [`MANAGE_SETTINGS`] Name, description, type, status, enrollment code and
-  auto-subscription.
-* `PUT /{gymId}/settings` `{enrollmentCode, isAutoSubscription}`: [`MANAGE_SETTINGS`] Update them.
+* `GET /{gymId}/settings`: [`MANAGE_SETTINGS`] Name, description, type, status, enrollment code,
+  auto-subscription and time zone.
+* `PUT /{gymId}/settings` `{enrollmentCode, isAutoSubscription, timeZone}`: [`MANAGE_SETTINGS`] Update them.
+  `timeZone` (IANA, default `Europe/Paris`, D267) places the gym's days and class times for Aldebaran and Rigel;
+  a change publishes `antares.gym.zone-changed`.
 * `POST /{gymId}/settings/enrollment-code`: [`MANAGE_SETTINGS`] New random code (former invitation
   links stop working).
 * `GET /{gymId}/athletes`: [usable member of the gym] Usable members of the gym (`{id, displayName, division}`,
@@ -204,14 +206,15 @@ Bracketed permissions are gym permissions; a platform ADMIN always passes.
 
 ### Internal API (`/antares/internal`)
 
-Called by Aldebaran on the Docker network (`http://antares-auth:8080`), never through Traefik (the
+Called by Aldebaran and Rigel on the Docker network (`http://antares-auth:8080`), never through Traefik (the
 public `/antares` route excludes `/antares/internal`). Every request needs `X-Internal-Secret`
 (`INTERNAL_SECRET`, checked in constant time by `config/InternalSecretFilter`, own filter chain);
 without it the answer is a bare 404.
 
-* `GET /gyms/{gymId}`: `{programming}`, whether the gym is a virtual programming (404 if unknown).
-* `GET /gyms/{gymId}/members/{userId}`: `{member}`, whether the user holds a usable membership in the
-  gym (ACTIVE, and ACTIVE gym or OWNER/PROGRAMMER).
+* `GET /gyms/{gymId}`: `{programming, timeZone}`, whether the gym is a virtual programming and its time
+  zone (404 if unknown).
+* `GET /gyms/{gymId}/members/{userId}`: `{member, role}`, whether the user holds a usable membership in the
+  gym (ACTIVE, and ACTIVE gym or OWNER/PROGRAMMER), and its role (null when not a member).
 * `GET /users/{userId}/division`: `{division, birthYear}` only (404 if unknown), for a score staff log
   for an athlete (the athlete's division and age group, never the judge's).
 * `GET /gyms/{gymId}/member-ids`: IDs of the gym's usable members (empty for an unknown gym), for the
@@ -248,6 +251,14 @@ Traefik (`ClientIpResolver`).
   nobody. `MembershipSummary.usable` tells Sirius which ones these are.
 * Inside Antares a membership grants its effective permissions only while ACTIVE
   (`Membership.activePermissions()`): an INACTIVE coach manages nothing.
+* Permissions: `WOD_WRITE`, `SCORE_VERIFY`, `MANAGE_MEMBERSHIPS`, `MANAGE_SETTINGS`, `MANAGE_SCHEDULE` (planning of
+  the box in Rigel, lot F; existing OWNER / PROGRAMMER rows were granted it by V3).
+
+## Events
+
+sol-commons outbox (`outbox_events` / `processed_events` in the `antares` schema, RabbitMQ `mira-broker`):
+`antares.membership.ended` (`{gymId, userId, status}`) when a usable membership stops (left, removed, banned,
+deleted with the gym) and `antares.gym.zone-changed` (`{gymId, timeZone}`). Ids only, never a name or an e-mail.
 
 ## Support Sessions
 

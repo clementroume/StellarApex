@@ -6,7 +6,7 @@
 
     <!--
       Sol: the library shared by the StellarApex backends (D273, D283). Contracts only (identity
-      headers, internal secret, ProblemDetail base, clock): no domain, no service dependency, no Lombok.
+      headers, internal secret, ProblemDetail base, clock, events): no domain, no service dependency, no Lombok.
       A plain jar, never a Spring Boot application.
     -->
     <parent>
@@ -34,6 +34,19 @@
             <artifactId>springdoc-openapi-starter-common</artifactId>
             <groupId>org.springdoc</groupId>
             <version>${springdoc.version}</version>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- events: outbox (JPA, the service's schema) relayed to RabbitMQ; each service that turns
+             sol.events.enabled on brings both starters itself -->
+        <dependency>
+            <artifactId>spring-boot-starter-rabbitmq</artifactId>
+            <groupId>org.springframework.boot</groupId>
+            <optional>true</optional>
+        </dependency>
+        <dependency>
+            <artifactId>spring-boot-starter-data-jpa</artifactId>
+            <groupId>org.springframework.boot</groupId>
             <optional>true</optional>
         </dependency>
 

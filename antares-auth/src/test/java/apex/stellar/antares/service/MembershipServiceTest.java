@@ -18,6 +18,10 @@ import apex.stellar.antares.model.Membership.MembershipStatus;
 import apex.stellar.antares.model.PlatformRole;
 import apex.stellar.antares.repository.jpa.GymRepository;
 import apex.stellar.antares.repository.jpa.MembershipRepository;
+import apex.stellar.sol.events.EventPublisher;
+import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.events.contract.GymZoneChanged;
+import apex.stellar.sol.events.contract.MembershipEnded;
 import apex.stellar.sol.identity.GymRole;
 import apex.stellar.sol.identity.Permission;
 import apex.stellar.sol.problem.DataConflictException;
@@ -42,6 +46,7 @@ class MembershipServiceTest {
   @Mock private GymRepository gymRepository;
   @Mock private MembershipMapper membershipMapper;
   @Mock private EnrollmentAttemptService enrollmentAttemptService;
+  @Mock private EventPublisher eventPublisher;
   @Mock private EmailVerificationService emailVerificationService;
   @InjectMocks private MembershipService membershipService;
 
@@ -184,9 +189,12 @@ class MembershipServiceTest {
     membershipService.leaveGym(1L, user(2L));
     assertEquals(MembershipStatus.INACTIVE, active.getStatus());
     verify(membershipRepository).save(active);
+    verify(eventPublisher)
+        .publish(EventTypes.MEMBERSHIP_ENDED, new MembershipEnded(1L, 20L, "INACTIVE"));
 
     membershipService.leaveGym(1L, user(3L));
     verify(membershipRepository).delete(pending);
+    verifyNoMoreInteractions(eventPublisher);
 
     User ownerUser = user(4L);
     DataConflictException holder =
@@ -311,6 +319,26 @@ class MembershipServiceTest {
         requesterMem);
 
     assertEquals(MembershipStatus.ACTIVE, targetMem.getStatus());
+    verifyNoInteractions(eventPublisher);
+  }
+
+  @Test
+  @DisplayName("updateMembership: banning an active member tells the other services")
+  void updateMembership_Ban_PublishesEnded() {
+    Gym gym = activeGym(false);
+    Membership owner = membershipIn(gym, 1L, GymRole.OWNER);
+    Membership target = membershipIn(gym, 2L, GymRole.ATHLETE);
+    when(membershipRepository.findById(2L)).thenReturn(Optional.of(target));
+    when(membershipRepository.save(target)).thenReturn(target);
+
+    membershipService.updateMembership(
+        2L,
+        new MembershipUpdateRequest(MembershipStatus.BANNED, GymRole.ATHLETE, Set.of()),
+        owner.getUser(),
+        owner);
+
+    verify(eventPublisher)
+        .publish(EventTypes.MEMBERSHIP_ENDED, new MembershipEnded(1L, 20L, "BANNED"));
   }
 
   @Test
@@ -447,6 +475,8 @@ class MembershipServiceTest {
     membershipService.removeMembership(3L, coach.getUser(), coach);
     assertEquals(MembershipStatus.INACTIVE, active.getStatus());
     verify(membershipRepository).save(active);
+    verify(eventPublisher)
+        .publish(EventTypes.MEMBERSHIP_ENDED, new MembershipEnded(1L, 30L, "INACTIVE"));
   }
 
   @Test

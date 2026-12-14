@@ -61,6 +61,7 @@ class DevGymWodSeederTest {
   @Mock private DevScoreSeeder devScoreSeeder;
   @Mock private DemoPrograms demoPrograms;
   @Mock private DemoProgramScores demoProgramScores;
+  @Mock private DemoPlanningAnnouncer demoPlanningAnnouncer;
   @Mock private PlatformTransactionManager transactionManager;
 
   private DevGymWodSeeder seeder;
@@ -76,6 +77,7 @@ class DevGymWodSeederTest {
             devScoreSeeder,
             demoPrograms,
             demoProgramScores,
+            demoPlanningAnnouncer,
             transactionManager,
             clock,
             3,
@@ -122,6 +124,8 @@ class DevGymWodSeederTest {
     verify(devScoreSeeder).seed(10L, 20L);
     verify(demoProgramScores).seed(eq(SPARTA), eq(10L), any(), eq(TODAY));
     verify(demoProgramScores).seed(eq(ZEUS), eq(20L), any(), eq(TODAY));
+    verify(demoPlanningAnnouncer).announce(10L, "Sparta · ");
+    verify(demoPlanningAnnouncer, never()).announce(eq(20L), any());
   }
 
   @Test

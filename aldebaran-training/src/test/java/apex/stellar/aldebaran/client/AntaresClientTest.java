@@ -63,7 +63,10 @@ class AntaresClientTest {
     server
         .expect(requestTo("http://antares/antares/internal/gyms/100"))
         .andExpect(header("X-Internal-Secret", "s3cret"))
-        .andRespond(withSuccess("{\"programming\":true}", MediaType.APPLICATION_JSON));
+        .andRespond(
+            withSuccess(
+                "{\"programming\":true,\"timeZone\":\"Europe/Paris\"}",
+                MediaType.APPLICATION_JSON));
     server
         .expect(requestTo("http://antares/antares/internal/gyms/101"))
         .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators

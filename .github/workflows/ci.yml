@@ -28,6 +28,7 @@ jobs:
       frontend: ${{ steps.filter.outputs.frontend }}
       auth: ${{ steps.filter.outputs.auth }}
       training: ${{ steps.filter.outputs.training }}
+      planning: ${{ steps.filter.outputs.planning }}
       swagger: ${{ steps.filter.outputs.swagger }}
       shared: ${{ steps.filter.outputs.shared }}
       backend: ${{ steps.filter.outputs.backend }}
@@ -43,6 +44,8 @@ jobs:
               - 'antares-auth/**'
             training:
               - 'aldebaran-training/**'
+            planning:
+              - 'rigel-planning/**'
             swagger:
               - 'bellatrix-swagger/**'
             # Root Maven reactor and shared library (D274): every backend builds from them
@@ -138,6 +141,30 @@ jobs:
           chmod +x ./mvnw
           ./mvnw -B -pl aldebaran-training -am verify
 
+  # --- JOB 4 bis: Build Planning Backend (Rigel, lot F) ---
+  build-backend-planning:
+    needs: filter
+    if: needs.filter.outputs.planning == 'true' || needs.filter.outputs.backend == 'true' || needs.filter.outputs.shared == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -l -o pipefail {0}
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build & test planning backend
+        run: |
+          chmod +x ./mvnw
+          ./mvnw -B -pl rigel-planning -am verify
+
   # --- JOB 5: Build Swagger Gateway (Bellatrix) ---
   build-backend-swagger:
     needs: filter
@@ -167,7 +194,7 @@ jobs:
   # and counts skipped jobs (unchanged paths) as success.
   ci-ok:
     if: always()
-    needs: [ filter, build-frontend, build-backend-auth, build-backend-training, build-backend-swagger ]
+    needs: [ filter, build-frontend, build-backend-auth, build-backend-training, build-backend-planning, build-backend-swagger ]
     runs-on: ubuntu-latest
     steps:
       - name: Check build results

@@ -93,6 +93,19 @@ http:
         - "secure-headers"                      # Apply security headers.
         - "forward-auth-api"                    # Secure with Api Forward Auth.
 
+    # --- 3 bis. Rigel-Planning Router (lot F) ---
+    rigel-planning-router:
+      # Match 'stellar.apex/rigel...'; Rigel has no internal API in v1 (events only), kept out anyway.
+      rule: "Host(`stellar.apex`) && PathPrefix(`/rigel`) && !PathPrefix(`/rigel/internal`)"
+      entryPoints: [ "websecure" ]              # Use the 'websecure' (HTTPS) entrypoint.
+      tls: true                                 # Enable TLS (HTTPS).
+      priority: 10                              # Higher priority to override the main app router.
+      service: "rigel-planning-service"         # Route to the 'rigel-planning' service.
+      middlewares:
+        - "rate-limit-api"                      # Secure with rate limiting.
+        - "secure-headers"                      # Apply security headers.
+        - "forward-auth-api"                    # Secure with Api Forward Auth.
+
     # --- 4. Bellatrix-Swagger Router ---
     bellatrix-swagger-router:
       rule: "Host(`docs.stellar.apex`)"         # Match 'docs.stellar.apex'.
@@ -148,6 +161,12 @@ http:
       loadBalancer:
         servers:
           - url: "http://aldebaran-training:8081"
+
+    # --- 3 bis. Rigel-Planning Service ---
+    rigel-planning-service:
+      loadBalancer:
+        servers:
+          - url: "http://rigel-planning:8082"
 
     # --- 4. Bellatrix-Swagger Service ---
     bellatrix-swagger-service:

@@ -17,6 +17,9 @@ import apex.stellar.antares.model.User;
 import apex.stellar.antares.repository.jpa.GymRepository;
 import apex.stellar.antares.repository.jpa.MembershipRepository;
 import apex.stellar.sol.identity.GymRole;
+import apex.stellar.sol.events.EventPublisher;
+import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.events.contract.MembershipEnded;
 import apex.stellar.sol.identity.Permission;
 import apex.stellar.sol.problem.DataConflictException;
 import apex.stellar.sol.problem.ResourceNotFoundException;
@@ -61,6 +64,7 @@ public class MembershipService {
               m -> m.getUser().getFirstName(),
               Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
 
+  private final EventPublisher eventPublisher;
   private final MembershipRepository membershipRepository;
   private final GymRepository gymRepository;
   private final MembershipMapper membershipMapper;
@@ -216,6 +220,7 @@ public class MembershipService {
       case ACTIVE -> {
         membership.setStatus(MembershipStatus.INACTIVE);
         membershipRepository.save(membership);
+        publishEnded(membership, MembershipStatus.ACTIVE);
       }
       case INACTIVE -> {
         // Already left
@@ -385,11 +390,13 @@ public class MembershipService {
     }
 
     // --- 4. Apply Updates ---
+    MembershipStatus previousStatus = target.getStatus();
     target.setStatus(request.status());
     target.setGymRole(request.gymRole());
     target.setPermissions(new HashSet<>(request.permissions()));
 
     Membership saved = membershipRepository.save(target);
+    publishEnded(saved, previousStatus);
     return membershipMapper.toResponse(
         saved, capabilities(requester, requesterMembership, saved));
   }
@@ -423,6 +430,7 @@ public class MembershipService {
       case ACTIVE -> {
         target.setStatus(MembershipStatus.INACTIVE);
         membershipRepository.save(target);
+        publishEnded(target, MembershipStatus.ACTIVE);
       }
       case INACTIVE, BANNED -> {
         // Nothing to remove
@@ -512,5 +520,20 @@ public class MembershipService {
     return MessageDigest.isEqual(
         expected.trim().toUpperCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8),
         given.trim().toUpperCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
+  }
+
+  /**
+   * Tells the other services that an ACTIVE membership ended (INACTIVE or BANNED): Rigel cancels
+   * the member's future bookings and coaching in that box (event in the same transaction).
+   */
+  private void publishEnded(Membership membership, MembershipStatus previousStatus) {
+    MembershipStatus status = membership.getStatus();
+    if (previousStatus == MembershipStatus.ACTIVE
+        && (status == MembershipStatus.INACTIVE || status == MembershipStatus.BANNED)) {
+      eventPublisher.publish(
+          EventTypes.MEMBERSHIP_ENDED,
+          new MembershipEnded(
+              membership.getGymId(), membership.getUserId(), status.name()));
+    }
   }
 }

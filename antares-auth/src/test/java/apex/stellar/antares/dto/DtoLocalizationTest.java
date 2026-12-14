@@ -326,7 +326,7 @@ class DtoLocalizationTest {
   @DisplayName("GymSettingsRequest: EN & FR validation")
   void testGymSettingsRequest() {
     // Given
-    GymSettingsRequest request = new GymSettingsRequest("", null);
+    GymSettingsRequest request = new GymSettingsRequest("", null, null);
 
     // When (English)
     Locale.setDefault(Locale.ENGLISH);

@@ -22,5 +22,11 @@ public enum Permission {
    * Allows managing gym configuration settings such as enrollment codes and auto-subscription
    * rules. Typically assigned to Owners.
    */
-  MANAGE_SETTINGS
+  MANAGE_SETTINGS,
+
+  /**
+   * Allows managing a box's planning: tracks, recurring week, classes, planning settings (D264). Used
+   * in Rigel; grantable to a Coach without the gym settings.
+   */
+  MANAGE_SCHEDULE
 }

@@ -43,11 +43,15 @@ export interface GymSettingsResponse {
   status: GymStatus;
   enrollmentCode: string;
   isAutoSubscription: boolean;
+  // IANA time zone placing the gym's days and class times (e.g. Europe/Paris)
+  timeZone: string;
 }
 
 export interface GymSettingsRequest {
   enrollmentCode: string;
   isAutoSubscription: boolean;
+  // null keeps the current zone
+  timeZone?: string | null;
 }
 
 /** A gym as platform admins review it, with its owner/programmer. */

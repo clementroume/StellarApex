@@ -34,7 +34,7 @@ type SettingsDialog = 'regenerate' | 'transfer' | 'delete';
 
 /**
  * My box › Settings (MANAGE_SETTINGS): name and description, enrollment code (copy, edit,
- * regenerate), invitation link, auto-subscription; for the Owner/Programmer, the danger zone
+ * regenerate), invitation link, auto-subscription, time zone (sessions and planning); for the Owner/Programmer, the danger zone
  * (ownership transfer to a member Antares marks `canBecomeHolder`, deletion).
  */
 @Component({
@@ -77,6 +77,11 @@ export class BoxSettingsComponent {
     enrollmentCode: ['', [Validators.required, Validators.minLength(4), Validators.maxLength(50)]],
     isAutoSubscription: [false]
   });
+  readonly zoneForm = this.fb.nonNullable.group({
+    timeZone: ['Europe/Paris', [Validators.required, Validators.maxLength(64)]]
+  });
+  /** IANA zones known to the browser (Europe first), as suggestions; Antares checks the value. */
+  readonly zones = supportedZones();
 
   // --- COMPUTED STATE ---
   /** Owner/Programmer of the managed gym, or platform admin: transfer and deletion (Antares isGymHolder). */
@@ -143,7 +148,18 @@ export class BoxSettingsComponent {
       return;
     }
     const {enrollmentCode, isAutoSubscription} = this.enrollmentForm.getRawValue();
-    this.save(this.gymService.updateSettings(s.id, {enrollmentCode: enrollmentCode.trim(), isAutoSubscription}));
+    this.save(this.gymService.updateSettings(s.id, {enrollmentCode: enrollmentCode.trim(), isAutoSubscription, timeZone: null}));
+  }
+
+  saveZone(): void {
+    const s = this.settings();
+    if (!s || this.zoneForm.invalid) {
+      this.zoneForm.markAllAsTouched();
+      return;
+    }
+    const timeZone = this.zoneForm.getRawValue().timeZone.trim();
+    this.save(this.gymService.updateSettings(s.id,
+      {enrollmentCode: s.enrollmentCode, isAutoSubscription: s.isAutoSubscription, timeZone}));
   }
 
   async copy(text: string): Promise<void> {
@@ -243,9 +259,20 @@ export class BoxSettingsComponent {
     this.settings.set(settings);
     this.identityForm.reset({name: settings.name, description: settings.description ?? ''});
     this.enrollmentForm.reset({enrollmentCode: settings.enrollmentCode, isAutoSubscription: settings.isAutoSubscription});
+    this.zoneForm.reset({timeZone: settings.timeZone ?? 'Europe/Paris'});
   }
 
   private showError(err: unknown): void {
     this.notificationService.showError(problemDetailOf(err) ?? this.translate.instant('GLOBAL.ERROR_UNEXPECTED'));
+  }
+}
+
+/** IANA time zones known to the browser (Europe first), for the suggestions. */
+function supportedZones(): string[] {
+  try {
+    const zones = (Intl as unknown as {supportedValuesOf?: (key: string) => string[]}).supportedValuesOf?.('timeZone') ?? [];
+    return [...zones.filter(z => z.startsWith('Europe/')), ...zones.filter(z => !z.startsWith('Europe/'))];
+  } catch {
+    return ['Europe/Paris'];
   }
 }

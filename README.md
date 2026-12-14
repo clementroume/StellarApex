@@ -25,6 +25,7 @@ frontend, and an infrastructure stack with reverse proxy, databases, and monitor
     ├─ https://stellar.apex              → Sirius (Angular Frontend)
     ├─ https://stellar.apex/antares      → Antares (Auth API)
     ├─ https://stellar.apex/aldebaran    → Aldebaran (Training API)
+    ├─ https://stellar.apex/rigel        → Rigel (Planning API)
     ├─ https://docs.stellar.apex         → Bellatrix (API Docs)      [ADMIN]
     ├─ https://monitor.stellar.apex      → Vega (Grafana)            [ADMIN]
     └─ https://proxy.stellar.apex        → Altair (Traefik Dashboard) [ADMIN]
@@ -49,6 +50,11 @@ frontend, and an infrastructure stack with reverse proxy, databases, and monitor
     - Daily sessions (blocks, visibility policies, journal, strength sets, competition blocks)
     - Per-gym authorization evaluated on each resource, WOD capabilities for the UI
     - Shared PostgreSQL instance (own schema) and Redis cache with Antares
+- **Rigel** (`rigel-planning`): Planning of the physical boxes (lot F)
+    - Tracks, recurring week, dated classes written over a sliding horizon
+    - Bookings (window, capacity, no overlapping class), attendance (presumed present at the start)
+    - Talks to Aldebaran through events only (sessions in, participations out), to Antares through its
+      internal API (zone, member role)
 
 ### Infrastructure
 
@@ -59,6 +65,8 @@ frontend, and an infrastructure stack with reverse proxy, databases, and monitor
     - Rate limiting
 - **Castor** (`castor-db`): PostgreSQL database
 - **Pollux** (`pollux-cache`): Redis cache
+- **Mira** (`mira-broker`): RabbitMQ, events between the services (outbox in each service's schema,
+  relayed by `sol-commons`); admin UI on http://localhost:15672
 - **Deneb** (`deneb-mail`): Mailpit, local development only. Catches the account e-mails sent by
   Antares (password reset, e-mail verification); web UI on http://localhost:8025
 
@@ -100,9 +108,13 @@ POLLUX_PASSWORD=
 ANTARES_JWT_SECRET=
 COOKIE_DOMAIN=
 
-# === ANTARES <-> ALDEBARAN ===
-# Shared secret proving that identity headers come from Antares (same value for both services)
+# === ANTARES <-> ALDEBARAN / RIGEL ===
+# Shared secret proving that identity headers come from Antares (same value for every service)
 INTERNAL_SECRET=
+
+# === MIRA (RabbitMQ, events between the services) ===
+MIRA_USER=
+MIRA_PASSWORD=
 
 # === ADMIN USER ===
 ADMIN_FIRSTNAME=
@@ -155,8 +167,9 @@ docker compose -f docker-compose.observability.yml up -d
 
 At startup, Antares creates the platform admin defined by the `ADMIN_*` variables. While the
 software is in development, the `demo` Spring profile (set in `docker-compose.yml`) also seeds demo
-gyms, demo accounts (`*.test` addresses, a known password, never admin), gym WODs and their scores; the
-`demo` sub-packages are removable as a whole (see the Antares and Aldebaran READMEs).
+gyms, demo accounts (`*.test` addresses, a known password, never admin), gym WODs and their scores, and
+the planning of the demo box; the `demo` sub-packages are removable as a whole (see the Antares, Aldebaran
+and Rigel READMEs).
 
 ### 5. Access the Application
 
@@ -165,6 +178,7 @@ gyms, demo accounts (`*.test` addresses, a known password, never admin), gym WOD
 | Sirius (Frontend)      | https://stellar.apex           | Public        |
 | Antares Auth API       | https://stellar.apex/antares   | Public        |
 | Aldebaran Training API | https://stellar.apex/aldebaran | Authenticated |
+| Rigel Planning API     | https://stellar.apex/rigel     | Authenticated |
 | Bellatrix (API Docs)   | https://docs.stellar.apex      | ADMIN only    |
 | Vega (Grafana)         | https://monitor.stellar.apex   | ADMIN only    |
 | Altair (Traefik)       | https://proxy.stellar.apex     | ADMIN only    |
@@ -178,6 +192,7 @@ Direct access to databases for development:
 
 - **PostgreSQL**: `localhost:5432`
 - **Redis**: `localhost:6379`
+- **RabbitMQ admin**: http://localhost:15672 (`MIRA_USER` / `MIRA_PASSWORD`)
 
 ## Development
 
@@ -186,17 +201,18 @@ Direct access to databases for development:
 | Sirius    | `cd sirius-app && npm test`       | `npm run build`, `npm start` (port 4200) |
 | Antares   | `./mvnw -pl antares-auth -am verify` | `docker compose build antares-auth`     |
 | Aldebaran | `./mvnw -pl aldebaran-training -am verify` | `docker compose build aldebaran-training` |
+| Rigel     | `./mvnw -pl rigel-planning -am verify` | `docker compose build rigel-planning` |
 | Bellatrix | `./mvnw -pl bellatrix-swagger -am verify` | `docker compose build bellatrix-swagger` |
 
 The Java backends are modules of one Maven reactor: the root `pom.xml` (parent: Spring Boot, Java and
 library versions) and a single `mvnw`, run from the project root. `sol-commons` is the library they share
-(identity headers sent by Antares through Traefik, internal secret, ProblemDetail base, clock); `-am`
+(identity headers sent by Antares through Traefik, internal secret, ProblemDetail base, clock, events); `-am`
 builds it with the service. Each service keeps its own image, built from the root context.
 
-Backend integration tests (`*IT`) start PostgreSQL and Redis with Testcontainers, so Docker must be
-running. All `*IT` classes of a backend share one JVM, one PostgreSQL + Redis pair and one Spring
+Backend integration tests (`*IT`) start PostgreSQL, Redis and RabbitMQ with Testcontainers, so Docker
+must be running. All `*IT` classes of a backend share one JVM, one PostgreSQL + Redis pair and one Spring
 context: `BaseIntegrationTest` truncates every table before each test, so a test must create its own
-data and never rely on execution order (check with `-Dfailsafe.runOrder=random`). `npm start` proxies `/antares` and `/aldebaran` to `https://stellar.apex`
+data and never rely on execution order (check with `-Dfailsafe.runOrder=random`). `npm start` proxies `/antares`, `/aldebaran` and `/rigel` to `https://stellar.apex`
 (`sirius-app/proxy.conf.json`), so the Docker stack must be up. CI (`.github/workflows/ci.yml`) runs
 the same commands for each service whose files changed; its final `ci-ok` job is the single required
 check (a skipped service counts as success), and a new push on a pull request cancels its previous run.
@@ -236,7 +252,7 @@ throttled per client IP, verification resends per user (429 with `Retry-After`).
 ### Protected Resources
 
 - **ADMIN only**: `docs.stellar.apex`, `monitor.stellar.apex`, `proxy.stellar.apex`
-- **Authenticated**: every Aldebaran endpoint and every Antares endpoint except `/antares/auth/**`
+- **Authenticated**: every Aldebaran and Rigel endpoint and every Antares endpoint except `/antares/auth/**`
 
 ### Authorization Model
 
@@ -265,8 +281,15 @@ Rules are enforced by the backends; Sirius only adapts its UI to what they retur
   competitions and no copies there; its staff only corrects or deletes aberrant scores. Its judges (`SCORE_VERIFY` in the gym) log scores for the gym's members and
   verify scores; a verified score is locked for its athlete. The competition leaderboard shows
   verified scores by default. Outside competitions scores are never verified.
-- **Service-to-service**: Aldebaran asks Antares whether an athlete belongs to a gym through an
-  internal API (`/antares/internal`, shared secret, not routed by Traefik).
+- **Service-to-service**: Aldebaran and Rigel ask Antares whether a user belongs to a gym (and its
+  role, the gym's zone) through an internal API (`/antares/internal`, shared secret, not routed by
+  Traefik). Facts that change later travel as events through RabbitMQ (`mira-broker`): an outbox
+  table in each service, relayed with publisher confirms, consumed once per service
+  (`processed_events`), dead-letter queue after 5 deliveries.
+- **Planning** (Rigel, physical boxes only): members read the planning and book for themselves
+  (window, capacity, no overlapping class); staff of any role see who is booked, add or remove a
+  member and take attendance; `MANAGE_SCHEDULE` manages tracks, the recurring week and classes;
+  linking a class to a session by hand needs `WOD_WRITE`.
 - **Leaderboards**: per WOD and level, worldwide or narrowed on the user's boxes and/or programs
   ("My box(es)", "My program(s)"); a score on a public WOD is attached to the box or program where
   it was performed (automatic for a single one). Names are shown to
@@ -318,6 +341,8 @@ The "Vega" suite provides a complete observability stack:
 stellarapex/
 ├── antares-auth/          # Authentication API
 ├── aldebaran-training/    # Training API
+├── rigel-planning/        # Planning API (classes, bookings, attendance)
+├── sol-commons/           # Library shared by the Java backends
 ├── bellatrix-swagger/     # API Documentation Gateway
 ├── sirius-app/            # Angular Frontend
 ├── monitoring/            # Observability stack configuration (Grafana, Prometheus, etc.)
@@ -357,5 +382,5 @@ stellarapex/
 
 - Ensure Antares Auth is running
 - Check the `/antares/auth/verify/api` and `/antares/auth/verify/admin` endpoints
-- Verify that `INTERNAL_SECRET` is the same for Antares and Aldebaran
+- Verify that `INTERNAL_SECRET` is the same for Antares, Aldebaran and Rigel
 - A header added to the Forward Auth response must also be listed in `dynamic/routes.yml`

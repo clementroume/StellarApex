@@ -135,7 +135,8 @@ describe('GymService', () => {
     it('getSettings should GET from /gyms/{gymId}/settings', () => {
         const gymId = 1;
         const mockSettings: GymSettingsResponse = {
-            id: 1, name: 'Stellar Gym', isProgramming: false, status: 'ACTIVE', enrollmentCode: 'CODE', isAutoSubscription: false
+            id: 1, name: 'Stellar Gym', isProgramming: false, status: 'ACTIVE', enrollmentCode: 'CODE', isAutoSubscription: false,
+            timeZone: 'Europe/Paris'
         };
         service.getSettings(gymId).subscribe(response => {
             expect(response).toEqual(mockSettings);

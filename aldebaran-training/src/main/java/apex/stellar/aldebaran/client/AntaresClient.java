@@ -1,5 +1,7 @@
 package apex.stellar.aldebaran.client;
 
+import java.io.Serializable;
+
 import apex.stellar.aldebaran.exception.AntaresUnavailableException;
 import apex.stellar.aldebaran.model.enums.Division;
 import java.time.Duration;
@@ -90,20 +92,33 @@ public class AntaresClient {
    *     included).
    */
   public boolean isProgrammingGym(Long gymId) {
+    return getGymFacts(gymId).programming();
+  }
+
+  /**
+   * Asks Antares for a gym's type and time zone (D267). Read through {@code GymFactsService}, which
+   * caches the answer.
+   *
+   * @param gymId The gym.
+   * @return Whether it is a virtual programming, and its IANA time zone.
+   * @throws AntaresUnavailableException if Antares does not give a clear answer (unknown gym
+   *     included).
+   */
+  public GymFacts getGymFacts(Long gymId) {
     try {
-      GymType type =
+      GymFacts facts =
           restClient
               .get()
               .uri("/antares/internal/gyms/{gymId}", gymId)
               .retrieve()
-              .body(GymType.class);
-      if (type == null) {
-        throw new AntaresUnavailableException("Empty gym type answer from Antares", null);
+              .body(GymFacts.class);
+      if (facts == null || facts.timeZone() == null) {
+        throw new AntaresUnavailableException("Empty gym answer from Antares", null);
       }
-      return type.programming();
+      return facts;
     } catch (RestClientException e) {
-      log.warn("Antares gym type check failed (gym {})", gymId, e);
-      throw new AntaresUnavailableException("Antares gym type check failed", e);
+      log.warn("Antares gym check failed (gym {})", gymId, e);
+      throw new AntaresUnavailableException("Antares gym check failed", e);
     }
   }
 
@@ -181,8 +196,13 @@ public class AntaresClient {
   /** Answer of {@code GET /antares/internal/gyms/{gymId}/members/{userId}}. */
   record MemberCheck(boolean member) {}
 
-  /** Answer of {@code GET /antares/internal/gyms/{gymId}}. */
-  record GymType(boolean programming) {}
+  /**
+   * Answer of {@code GET /antares/internal/gyms/{gymId}}: what Aldebaran needs about a gym.
+   *
+   * @param programming Whether the gym is a virtual programming.
+   * @param timeZone Its IANA time zone.
+   */
+  public record GymFacts(boolean programming, String timeZone) implements Serializable {}
 
   /** Answer of {@code GET /antares/internal/users/{userId}/division}. */
   record UserDivision(@Nullable String division, @Nullable Integer birthYear) {}

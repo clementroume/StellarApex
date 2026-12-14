@@ -8,6 +8,7 @@ import apex.stellar.antares.dto.GymRequest;
 import apex.stellar.antares.dto.GymResponse;
 import apex.stellar.antares.dto.GymSettingsRequest;
 import apex.stellar.antares.dto.GymUpdateRequest;
+import apex.stellar.antares.exception.BusinessRuleException;
 import apex.stellar.antares.mapper.GymMapper;
 import apex.stellar.antares.mapper.UserMapper;
 import apex.stellar.antares.model.Gym;
@@ -17,6 +18,10 @@ import apex.stellar.antares.model.Membership;
 import apex.stellar.antares.model.User;
 import apex.stellar.antares.repository.jpa.GymRepository;
 import apex.stellar.antares.repository.jpa.MembershipRepository;
+import apex.stellar.sol.events.EventPublisher;
+import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.events.contract.GymZoneChanged;
+import apex.stellar.sol.events.contract.MembershipEnded;
 import apex.stellar.sol.identity.GymRole;
 import apex.stellar.sol.problem.DataConflictException;
 import apex.stellar.sol.problem.ResourceNotFoundException;
@@ -41,6 +46,7 @@ class GymServiceTest {
   @Mock private GymMapper gymMapper;
   @Mock private UserMapper userMapper;
   @Mock private EmailVerificationService emailVerificationService;
+  @Mock private EventPublisher eventPublisher;
   @InjectMocks private GymService gymService;
 
   @Captor private ArgumentCaptor<Membership> membershipCaptor;
@@ -151,7 +157,7 @@ class GymServiceTest {
     gym.setId(1L);
     gym.setEnrollmentCode("OLD");
 
-    GymSettingsRequest request = new GymSettingsRequest("NEW-CODE", true);
+    GymSettingsRequest request = new GymSettingsRequest("NEW-CODE", true, null);
 
     when(gymRepository.findById(1L)).thenReturn(Optional.of(gym));
 
@@ -161,7 +167,28 @@ class GymServiceTest {
     // Then
     assertEquals("NEW-CODE", gym.getEnrollmentCode());
     assertTrue(gym.isAutoSubscription());
+    assertEquals(Gym.DEFAULT_TIME_ZONE, gym.getTimeZone());
     verify(gymRepository).save(gym);
+    verifyNoInteractions(eventPublisher);
+  }
+
+  @Test
+  @DisplayName("updateSettings: a new time zone is saved and published, an unknown one refused")
+  void updateSettings_TimeZone() {
+    Gym gym = new Gym();
+    gym.setId(1L);
+    when(gymRepository.findById(1L)).thenReturn(Optional.of(gym));
+
+    gymService.updateSettings(1L, new GymSettingsRequest("CODE", false, " America/Montreal "));
+    gymService.updateSettings(1L, new GymSettingsRequest("CODE", false, "America/Montreal"));
+
+    assertEquals("America/Montreal", gym.getTimeZone());
+    verify(eventPublisher, times(1))
+        .publish(EventTypes.GYM_ZONE_CHANGED, new GymZoneChanged(1L, "America/Montreal"));
+    GymSettingsRequest unknown = new GymSettingsRequest("CODE", false, "Mars/Olympus");
+    BusinessRuleException error =
+        assertThrows(BusinessRuleException.class, () -> gymService.updateSettings(1L, unknown));
+    assertEquals("error.gym.timeZone.invalid", error.getMessageKey());
   }
 
   @Test
@@ -171,7 +198,7 @@ class GymServiceTest {
     when(gymRepository.findById(99L)).thenReturn(Optional.empty());
 
     // When / Then
-    GymSettingsRequest request = new GymSettingsRequest("CODE", true);
+    GymSettingsRequest request = new GymSettingsRequest("CODE", true, null);
     assertThrows(ResourceNotFoundException.class, () -> gymService.updateSettings(99L, request));
   }
 
@@ -267,10 +294,20 @@ class GymServiceTest {
     // Given
     when(gymRepository.existsById(1L)).thenReturn(true);
 
+    Gym gym = Gym.builder().id(1L).status(GymStatus.ACTIVE).build();
+    when(membershipRepository.findByGymId(1L))
+        .thenReturn(
+            List.of(
+                membership(3L, "Zoé", "Martin", Membership.MembershipStatus.ACTIVE, gym),
+                membership(4L, "Paul", "Durand", Membership.MembershipStatus.INACTIVE, gym)));
+
     // When
     gymService.deleteGym(1L);
 
-    // Then
+    // Then: the active member's bookings and coaching end in Rigel
+    verify(eventPublisher)
+        .publish(EventTypes.MEMBERSHIP_ENDED, new MembershipEnded(1L, 3L, "DELETED"));
+    verifyNoMoreInteractions(eventPublisher);
     verify(gymRepository).deleteById(1L);
   }
 
@@ -323,5 +360,19 @@ class GymServiceTest {
     assertTrue(gymService.isUsableMember(1L, 3L));
     assertFalse(gymService.isUsableMember(1L, 4L));
     assertFalse(gymService.isUsableMember(1L, 5L));
+    assertEquals(GymRole.ATHLETE, gymService.usableRole(1L, 3L));
+    assertNull(gymService.usableRole(1L, 4L));
+  }
+
+  @Test
+  @DisplayName("getGymFacts: type and time zone of the gym")
+  void getGymFacts() {
+    Gym gym = Gym.builder().id(1L).isProgramming(true).timeZone("Europe/Brussels").build();
+    when(gymRepository.findById(1L)).thenReturn(Optional.of(gym));
+
+    var facts = gymService.getGymFacts(1L);
+
+    assertTrue(facts.programming());
+    assertEquals("Europe/Brussels", facts.timeZone());
   }
 }

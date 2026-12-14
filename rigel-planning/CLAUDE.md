@@ -1,0 +1,26 @@
+# Rigel (planning API)
+
+Spring Boot 4.1 / Java 25 service, base path `/rigel` (in each controller's `@RequestMapping`), port 8082, schema
+`rigel` (Flyway, `V1__Baseline.sql`). Lot F (design `docs-private/planning/lot-f-conception.md`, D260-D285): tracks,
+recurring week, dated classes, bookings, attendance of physical boxes. Model, rules, rights and endpoints in `README.md`.
+`./mvnw -pl rigel-planning -am verify` (from the root): unit tests and `*IT` (Testcontainers PostgreSQL + Redis +
+RabbitMQ, Docker required; `BaseIntegrationTest.as(request, userId, memberships)` sets the identity headers).
+
+## Rules to keep
+
+- Identity from sol-commons `ForwardedAuthFilter` (`StellarPrincipal`, no subclass). Rights in `security/PlanningSecurity`
+  (`@planningSecurity` on gym ids) and `security/ResourceSecurity` (`@resourceSecurity` on resource ids: missing
+  resource → true, the service answers 404). Self-booking, staff actions and attendance are checked in `BookingService`.
+- Facts Rigel cannot know come from Antares (`client/AntaresClient`: gym type and zone, member role; 503 on failure,
+  never allowed by default). Zone and type through `GymFactsService` (Redis cache, evicted on `antares.gym.zone-changed`).
+  Every "today" goes through the `Clock` and the box's zone (`GymFactsService.today`).
+- Pure rules: `Recurrence` (days, instants, horizon), `BookingRules` (self booking). Linking: `SessionLinkService`
+  (`autoTarget`, `relink` moves the participants of a started class). Events out only through `ParticipationService`
+  (`confirm` / `revoke` / `slotsChanged`), in the caller's transaction (`MANDATORY`). Every change of a linked class's
+  times, status or link calls `slotsChanged` for the sessions involved.
+- Concurrency (D280): bookings lock the class row (`SlotRepository.findByIdForUpdate`) and the member
+  (`BookingRepository.lockMember`); writes of the recurring week and generation lock the box
+  (`SlotRepository.lockGeneration`); the opening task runs on one instance (`tryLockTask`). Hibernate flushes inserts
+  before deletes: flush after deleting classes that are written again.
+- `model/enums/SessionType` and `Discipline` copy Aldebaran's (`EnumContractTest` reads Aldebaran's source): change both.
+- Demo: package `demo` only (`JdbcTemplate` reads the Antares schema there, nowhere else).

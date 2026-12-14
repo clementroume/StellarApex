@@ -7,16 +7,18 @@ own. Sirius has its own npm build. Service-specific guidance lives in the `CLAUD
 
 | Folder               | Name      | Role                                                          | Stack                                  |
 |----------------------|-----------|---------------------------------------------------------------|----------------------------------------|
-| `sol-commons`        | Sol       | Library shared by the Java backends: identity headers, internal secret, ProblemDetail base, clock | Java 25, Spring (no Lombok) |
+| `sol-commons`        | Sol       | Library shared by the Java backends: identity headers, internal secret, ProblemDetail base, clock, events (outbox + RabbitMQ) | Java 25, Spring (no Lombok) |
 | `antares-auth`       | Antares   | Auth (JWT in HttpOnly cookies), users, gyms, memberships; Traefik forward-auth | Java 25, Spring Boot 4.1, PostgreSQL, Redis |
 | `aldebaran-training` | Aldebaran | Sport domain: muscles, movements, WODs, scores               | Java 25, Spring Boot 4.1, PostgreSQL   |
+| `rigel-planning`     | Rigel     | Planning of the physical boxes: tracks, recurring week, classes, bookings, attendance (lot F) | Java 25, Spring Boot 4.1, PostgreSQL |
 | `bellatrix-swagger`  | Bellatrix | Swagger/OpenAPI aggregator                                    | Spring Boot                            |
 | `sirius-app`         | Sirius    | Frontend                                                      | Angular 22, Tailwind 4, spartan/ui, Vitest |
 | `dynamic/`           | Altair    | Traefik dynamic config (routers, middlewares, forward-auth)   | Traefik 3                              |
 
-Infra: `docker-compose.yml` (Traefik `altair-proxy`, `castor-db` PostgreSQL 18, `pollux-cache` Redis 8),
+Infra: `docker-compose.yml` (Traefik `altair-proxy`, `castor-db` PostgreSQL 18, `pollux-cache` Redis 8,
+`mira-broker` RabbitMQ 4: events between services, `MIRA_USER` / `MIRA_PASSWORD` in `.env`),
 `docker-compose.observability.yml` (Grafana/Prometheus/Loki/Alloy). Public host: `https://stellar.apex`
-(`/antares`, `/aldebaran`), docs on `docs.stellar.apex`. Human docs: one `README.md` per service plus
+(`/antares`, `/aldebaran`, `/rigel`), docs on `docs.stellar.apex`. Human docs: one `README.md` per service plus
 the root one; keep them in sync with code changes.
 
 ## Commands
@@ -25,9 +27,10 @@ the root one; keep them in sync with code changes.
 cd sirius-app && npm test          # Vitest via ng test (non-watch)
 cd sirius-app && npm run build     # production build (CI runs this)
 cd sirius-app && npm run e2e       # Playwright journeys on :4200 against the local Docker stack (optional, not in CI; see Sirius README)
-cd sirius-app && npm start         # dev server on :4200, proxies /antares and /aldebaran to the local Traefik (Host: stellar.apex)
+cd sirius-app && npm start         # dev server on :4200, proxies /antares, /aldebaran, /rigel to the local Traefik (Host: stellar.apex)
 ./mvnw -pl antares-auth -am verify        # from the root: unit tests + *IT (Failsafe, Testcontainers: Docker must run)
 ./mvnw -pl aldebaran-training -am verify  # -am also builds (and tests) sol-commons
+./mvnw -pl rigel-planning -am verify      # Testcontainers PostgreSQL + Redis + RabbitMQ in every backend
 ./mvnw verify                             # every backend module
 ```
 
@@ -75,7 +78,7 @@ with auto-subscription), leave or are removed as INACTIVE (row, history and scor
 again reactivates it), a refused request is deleted, BANNED blocks new requests. Membership management
 rules live in `MembershipService.capabilities` (holder/admin: everything on others; COACH with
 `MANAGE_MEMBERSHIPS`: status of athletes, no ban) and reach Sirius as `MembershipResponse.capabilities`.
-Permissions: `WOD_WRITE`, `SCORE_VERIFY`, `MANAGE_MEMBERSHIPS`, `MANAGE_SETTINGS`.
+Permissions: `WOD_WRITE`, `SCORE_VERIFY`, `MANAGE_MEMBERSHIPS`, `MANAGE_SETTINGS`, `MANAGE_SCHEDULE` (planning, lot F).
 
 Rights are evaluated on the gym of the resource (a user can belong to several gyms, e.g. a physical box
 and a virtual programming); there is no "active gym" in requests.
@@ -162,9 +165,27 @@ and a virtual programming); there is no "active gym" in requests.
   session-order proposal (`POST .../order-proposals`, nothing written; WOD only, whole sessions, or WOD and Skills) and
   apply the weeks kept (`POST .../order`, one transaction, 409 when a session became locked). Past, logged, scored and
   competition days never move. Never shown to athletes. Sirius `/box/programming` and `/box/programming/order`.
-- Internal API: Antares `/antares/internal/**` (membership check, gym type; Aldebaran → `http://antares-auth:8080`,
-  `X-Internal-Secret`, 404 without it, excluded from the Traefik `/antares` route). Aldebaran calls it
-  through `client/AntaresClient` only.
+- Internal API: Antares `/antares/internal/**` (membership check with the role, gym type and time zone; Aldebaran and
+  Rigel → `http://antares-auth:8080`, `X-Internal-Secret`, 404 without it, excluded from the Traefik `/antares` route).
+  Each calls it through its `client/AntaresClient` only. The gym's time zone lives in Antares (`gyms.time_zone`,
+  `MANAGE_SETTINGS`, D267), cached 10 min by Aldebaran and Rigel.
+- Events (lot F, D268 / D281 / D285): sol-commons `events` = outbox table in each service's schema (written in the business
+  transaction by `EventPublisher`), relayed every second with publisher confirms to the RabbitMQ topic exchange
+  `stellar.events` (routing key = type `<service>.<aggregate>.<fact>`), one quorum queue per consumer (`<service>.events`,
+  DLQ after 5 deliveries), deduplicated by `processed_events`. Contracts in `apex.stellar.sol.events.contract`
+  (`EventTypes`): `aldebaran.session.upserted|deleted` (box sessions only) → Rigel; `rigel.session.slots-changed`,
+  `rigel.participation.confirmed|revoked` → Aldebaran (`sessions.planned_until`, `PLANNING` journals);
+  `antares.membership.ended` → Rigel; `antares.gym.zone-changed` → Aldebaran, Rigel. Payloads carry ids and facts,
+  never personal data. A new event = a record in `contract`, a constant, an `EventHandler` bean in the consumer.
+- Planning (lot F, Rigel, D260-D282, physical boxes only, nothing for programs in v1): members of the box read tracks,
+  the recurring week and classes (places taken, own booking) and book for themselves (window `booking_window_days`,
+  capacity, no overlapping class of their own, 409 with a `code`); staff of any role see who is booked (D282), add a
+  member (full or started class: walk-in), remove one, take attendance; `MANAGE_SCHEDULE` (new permission, Owner and
+  granted Coaches) manages tracks, the recurring week ("from a day"), one-off classes, cancellations and settings;
+  linking a class to a session by hand needs `WOD_WRITE` (automatic link: the single session of the track's type and
+  discipline covering the day). A booked member is presumed present when the class starts (D266): their journal is
+  pushed to Aldebaran, withdrawn on absence. "After" visibility opens at the end of the last linked class (D271).
+  `SlotResponse.capabilities {canBook, canCancelBooking, canManage, canTakeAttendance, canLink}`.
 - Gym settings: `MANAGE_SETTINGS`; deletion and ownership transfer: holder or admin (`@security.isGymHolder`);
   memberships: `MANAGE_MEMBERSHIPS` (Antares `@security`).
 - Aldebaran returns `WodResponse.capabilities {canModify, locked, canJudge, followedScored, followingWodId}` (computed per request, outside the
@@ -192,7 +213,8 @@ never on a leaderboard.
 Demo data: Spring profile `demo` (set in `docker-compose.yml`, together with `e2e` for Antares), code in a
 `demo` sub-package of each service (`apex.stellar.antares.demo`: seeder, `GET /antares/auth/demo`;
 `apex.stellar.aldebaran.demo` + resource `demo/programs.json`: the demo programs of Spartacus (balanced, 12 weeks) and Zeus
-(unbalanced, 6 days), centered on the seed day, with journals and scores), so that retiring the demo = deleting those
+(unbalanced, 6 days), centered on the seed day, with journals and scores; `apex.stellar.rigel.demo`: the planning of
+Spartacus, tracks WOD and Haltéro, recurring week, three past weeks with bookings and attendance), so that retiring the demo = deleting those
 packages (+ the Sirius sign-in section, see the Antares README). Gyms "Spartacus CrossFit" (physical), "Zeus
 Programming" (virtual), "Pending Box" and their accounts (`DevDataSeeder`; `free@demo.test` shows its name on
 public leaderboards). The accounts are **demo accounts** (D68): `users.demo`, addresses `<role>.<box>@demo.test`
