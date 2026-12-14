@@ -35,7 +35,7 @@ services:
 
   # --- 2. METRICS STORAGE (PROMETHEUS) ---
   vega-prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     container_name: vega-prometheus
     volumes:
       - "./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml"
