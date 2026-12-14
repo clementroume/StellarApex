@@ -362,6 +362,24 @@ class WaitlistIT extends BaseIntegrationTest {
   }
 
   @Test
+  void aOneOffClassWithALateCancellationIsCancelledNotDeleted() throws Exception {
+    settings("{\"bookingWindowDays\": 14, \"cancellationDeadlineMinutes\": 180}");
+    Slot soon = slotAt(inMinutes(90), 5);
+    book(soon.getId(), CAROL);
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", soon.getId(), CAROL),
+                CAROL, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+
+    // Nobody booked any more, but deleting it would erase Carol's missed class
+    mockMvc
+        .perform(as(delete("/rigel/slots/{id}", soon.getId()), OWNER, OWNER_RIGHTS))
+        .andExpect(status().isConflict());
+    assertThat(row(soon.getId(), CAROL).isStrike()).isTrue();
+  }
+
+  @Test
   void nextClassIsTheFirstBookedThenTheFirstWaited() throws Exception {
     mockMvc
         .perform(as(get("/rigel/bookings/me/next"), BOB, ATHLETE_RIGHTS))

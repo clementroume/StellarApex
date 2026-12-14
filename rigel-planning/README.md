@@ -57,8 +57,8 @@ Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a fore
   (on another day of week they stay as one-off classes). Removing a class from the week deletes its
   coming classes, or cancels them when booked.
 - **Class**: one-off classes, exceptions (time, duration, capacity before the start; coach and note at
-  any time), cancellation before the start (bookings cancelled with it), deletion of an unbooked
-  one-off only.
+  any time), cancellation before the start (bookings cancelled with it), deletion of a one-off
+  only, with no booking, wait or late cancellation (a missed class is never erased, D293).
 - **Booking (D265)**: a member of the box (any role) books for themselves from `booking_window_days`
   before the class until it starts, when a place is free and no class of theirs overlaps it (409 with
   `code` `CLASS_FULL`, `BOOKING_NOT_OPEN`, `CLASS_STARTED`, `CLASS_CANCELLED`, `CLASS_OVERLAP`). The
@@ -142,7 +142,7 @@ GET    /slots/{id}                                 bookings for staff only
 POST   /gyms/{gymId}/slots                         one-off class
 PATCH  /slots/{id}                                 time, duration, capacity, coach, note
 POST   /slots/{id}/cancel                          {note}
-DELETE /slots/{id}                                 unbooked one-off only
+DELETE /slots/{id}                                 one-off without booking, wait or late cancellation
 PUT    /slots/{id}/session                         {sessionId | null, automatic}
 POST   /slots/{id}/bookings                        {} for oneself, {userId} for staff
 DELETE /slots/{id}/bookings/{userId}

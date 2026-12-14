@@ -251,7 +251,8 @@ public class SlotService {
   }
 
   /**
-   * Deletes a one-off class nobody booked; any other class is cancelled instead (409).
+   * Deletes a one-off class nobody booked, waits for or cancelled late; any other class is cancelled
+   * instead (409).
    *
    * @param id The class.
    */
@@ -260,7 +261,8 @@ public class SlotService {
     if (slot.getRecurringSlot() != null) {
       throw new DataConflictException("error.slot.recurring");
     }
-    if (bookingRepository.countBooked(id) > 0) {
+    // A late cancellation is a missed class (D293): deleting the class would erase it
+    if (bookingRepository.countKept(id) > 0) {
       throw new DataConflictException("error.slot.booked");
     }
     if (slot.hasStarted(clock.instant())) {

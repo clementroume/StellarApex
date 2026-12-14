@@ -38,6 +38,19 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
   long countBooked(@Param("slotId") Long slotId);
 
   /**
+   * Rows a deletion of the class would lose: places, waits and late cancellations (missed classes,
+   * D293).
+   *
+   * @param slotId The class.
+   * @return Their count.
+   */
+  @Query(
+      "select count(b) from Booking b where b.slot.id = :slotId and (b.lateCancel = true"
+          + " or b.status in (apex.stellar.rigel.model.enums.BookingStatus.BOOKED,"
+          + " apex.stellar.rigel.model.enums.BookingStatus.WAITLISTED))")
+  long countKept(@Param("slotId") Long slotId);
+
+  /**
    * Places taken per class.
    *
    * @param slotIds The classes.
