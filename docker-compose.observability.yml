@@ -3,11 +3,13 @@ name: stellar-observability
 # ==============================================================================
 #  STELLAR APEX - OBSERVABILITY STACK (THE "VEGA" SUITE)
 # ==============================================================================
-# This file manages:
-# 1. The Collector (OpenTelemetry)
+# Included by docker-compose.yml (started with the core). This file manages:
+# 1. The Collector (Grafana Alloy): OTLP traces and metrics of the backends and Traefik, Docker
+#    logs of every container, scraping of the infrastructure
 # 2. Storage Backends (Prometheus, Loki, Tempo)
-# 3. Visualization (Grafana)
+# 3. Visualization (Grafana, provisioned from monitoring/grafana, behind Traefik + Antares admin)
 # 4. Infrastructure Exporters (Redis, Postgres, Docker)
+# Nothing is published on the host but on 127.0.0.1 (debug UIs and APIs of the local machine).
 # ==============================================================================
 
 services:
@@ -20,10 +22,9 @@ services:
       - "./monitoring/alloy/config.alloy:/etc/alloy/config.alloy"
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
       - "vega_alloy_data:/var/lib/alloy/data"
+    # OTLP (4317 gRPC, 4318 HTTP) is reached on the Docker network only
     ports:
-      - "4317:4317"   # OTLP gRPC
-      - "4318:4318"   # OTLP HTTP
-      - "12345:12345" # Alloy UI (Debug)
+      - "127.0.0.1:12345:12345" # Alloy UI (debug), local machine only
     restart: unless-stopped
     networks:
       - stellar-net
@@ -45,6 +46,9 @@ services:
       - "--web.enable-remote-write-receiver" # Allows OTel/Alloy to push metrics
       - "--web.enable-otlp-receiver"       # Native OTLP ingestion support
       - "--enable-feature=created-timestamp-zero-ingestion"
+      - "--enable-feature=exemplar-storage" # Exemplars from Tempo: metric point -> trace
+    ports:
+      - "127.0.0.1:9090:9090" # Prometheus UI and API, local machine only
     restart: unless-stopped
     networks:
       - stellar-net
@@ -57,6 +61,8 @@ services:
       - "./monitoring/loki/loki-config.yaml:/etc/loki/local-config.yaml"
       - "vega_loki_data:/loki"
     command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "127.0.0.1:3100:3100" # Loki API, local machine only
     restart: unless-stopped
     networks:
       - stellar-net
@@ -69,6 +75,8 @@ services:
     volumes:
       - "./monitoring/tempo/tempo.yaml:/etc/tempo.yaml"
       - "vega_tempo_data:/var/tempo"
+    ports:
+      - "127.0.0.1:3200:3200" # Tempo API, local machine only
     restart: unless-stopped
     networks:
       - stellar-net
@@ -79,18 +87,47 @@ services:
     container_name: vega-grafana
     volumes:
       - "vega_grafana_data:/var/lib/grafana"
-      # Provisioning (Datasources & Dashboards)
-      # - "./monitoring/grafana/provisioning:/etc/grafana/provisioning"
-      # - "./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards"
+      # Provisioning: data sources (with the logs <-> traces links), dashboards
+      - "./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro"
+      - "./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro"
     environment:
+      # Served under /grafana: the same path through Traefik and through the Sirius dev proxy
+      # (http://localhost:4200/grafana/, sirius-app/proxy.conf.json)
+      - GF_SERVER_ROOT_URL=https://monitor.stellar.apex/grafana/
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+      # Reached only through Traefik: the forward-auth-admin middleware asks Antares
+      # (/antares/auth/verify/admin, platform admins only) and sets these headers (Traefik strips
+      # any value sent by the client). No other way in: no login form, no anonymous access.
       - GF_AUTH_PROXY_ENABLED=true
+      # The headers are trusted from Traefik's address on vega-admin only: another container of
+      # stellar-net cannot forge them by calling vega-grafana:3000 directly.
+      - GF_AUTH_PROXY_WHITELIST=172.31.250.2
       - GF_AUTH_PROXY_HEADER_NAME=X-Auth-User-Login
       - GF_AUTH_PROXY_AUTO_SIGN_UP=true
       - GF_AUTH_PROXY_HEADERS=Email:X-Auth-User-Email Role:X-Auth-User-Role Name:X-Auth-User-Name
       - GF_AUTH_DISABLE_LOGIN_FORM=true
+      - GF_AUTH_DISABLE_SIGNOUT_MENU=true
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+      - GF_ANALYTICS_CHECK_FOR_UPDATES=false
+      # Preinstalled plugins (Drilldown apps) are installed once, then kept: no automatic upgrade,
+      # no update check (Grafana's own version is pinned by the image tag)
+      - GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES=false
+      - GF_PLUGINS_PREINSTALL_AUTO_UPDATE=false
+      # Alert e-mails (provisioning/alerting): the SMTP server Antares uses (local: Mailpit deneb-mail,
+      # read on http://localhost:8025), to GRAFANA_ALERT_EMAIL
+      - GF_SMTP_ENABLED=true
+      - GF_SMTP_HOST=${MAIL_HOST:-deneb-mail}:${MAIL_PORT:-1025}
+      - GF_SMTP_USER=${MAIL_USERNAME:-}
+      - GF_SMTP_PASSWORD=${MAIL_PASSWORD:-}
+      - GF_SMTP_FROM_ADDRESS=${GRAFANA_ALERT_FROM:-alerts@stellar.apex}
+      - GF_SMTP_FROM_NAME=StellarApex monitoring
+      - GRAFANA_ALERT_EMAIL=${GRAFANA_ALERT_EMAIL:-ops@stellar.apex}
     restart: unless-stopped
     networks:
-      - stellar-net
+      stellar-net:
+      vega-admin:
+        ipv4_address: 172.31.250.3
 
   # --- 6. INFRASTRUCTURE EXPORTERS ---
 
@@ -113,7 +150,7 @@ services:
 
   # B. Database Metrics (Postgres Exporter)
   vega-postgres:
-    image: prometheuscommunity/postgres-exporter:latest
+    image: prometheuscommunity/postgres-exporter:v0.21.1
     container_name: vega-postgres
     environment:
       DATA_SOURCE_NAME: "postgresql://${CASTOR_USERNAME}:${CASTOR_PASSWORD}@castor-db:5432/${CASTOR_DB}?sslmode=disable"
@@ -123,7 +160,7 @@ services:
 
   # C. Cache Metrics (Redis Exporter)
   vega-redis:
-    image: oliver006/redis_exporter:latest
+    image: oliver006/redis_exporter:v1.100.0
     container_name: vega-redis
     environment:
       - REDIS_ADDR=pollux-cache:6379
@@ -150,3 +187,9 @@ networks:
   stellar-net:
     name: stellar-net
     driver: bridge
+  vega-admin:
+    name: vega-admin
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.250.0/29

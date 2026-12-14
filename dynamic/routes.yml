@@ -10,6 +10,8 @@ http:
       forwardAuth:
         address: "http://antares-auth:8080/antares/auth/verify/admin"
         trustForwardHeader: true
+        # Antares answers with headers and at most a small ProblemDetail: cap what Traefik buffers
+        maxResponseBodySize: 65536
         authResponseHeaders:
           - "X-Auth-User-Login"
           - "X-Auth-User-Name"
@@ -21,6 +23,8 @@ http:
       forwardAuth:
         address: "http://antares-auth:8080/antares/auth/verify/api"
         trustForwardHeader: true
+        # Antares answers with headers and at most a small ProblemDetail: cap what Traefik buffers
+        maxResponseBodySize: 65536
         authResponseHeaders:
           - "X-Auth-User-Id"
           - "X-Auth-User-Role"
@@ -41,6 +45,12 @@ http:
         stsPreload: true                # HSTS: Allow preloading.
         stsSeconds: 31536000            # HSTS: One-year cache.
 
+    grafana-root-redirect:
+      # Grafana is served under /grafana (same path on monitor.stellar.apex and through the Sirius dev proxy).
+      redirectRegex:
+        regex: "^https?://([^/]+)/?$"
+        replacement: "https://${1}/grafana/"
+
     # --- Rate Limit Middlewares ---
     rate-limit-admin:
       # Rate limiting for administrative endpoints.
@@ -48,6 +58,13 @@ http:
         average: 200                             # 200 requests/minute average.
         period: "1m"                             # Time window for rate calculation.
         burst: 100                               # Allow bursts of up to 100 requests.
+
+    rate-limit-monitor:
+      # Grafana (admins only): one page loads 100+ assets and queries, beyond rate-limit-admin.
+      rateLimit:
+        average: 1200                           # 1200 requests/minute average.
+        period: "1m"                            # Time window for rate calculation.
+        burst: 600                              # Allow bursts of up to 600 requests.
 
     rate-limit-api:
       # Rate limiting for public API endpoints.
@@ -126,7 +143,8 @@ http:
       tls: true                                 # Enable TLS (HTTPS).
       service: "vega-grafana-service"           # Route to the 'vega-grafana' service
       middlewares:
-        - "rate-limit-admin"                    # Secure with rate limiting.
+        - "grafana-root-redirect"               # / -> /grafana/
+        - "rate-limit-monitor"                  # Rate limiting sized for Grafana.
         - "secure-headers"                      # Apply security headers.
         - "forward-auth-admin"                  # Secure with Admin Forward Auth.
 
@@ -178,4 +196,6 @@ http:
     vega-grafana-service:
       loadBalancer:
         servers:
-          - url: "http://vega-grafana:3000"
+          # Grafana's address on vega-admin: Traefik reaches it from 172.31.250.2, the only
+          # address Grafana takes the auth proxy headers from (GF_AUTH_PROXY_WHITELIST)
+          - url: "http://172.31.250.3:3000"

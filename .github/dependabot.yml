@@ -18,10 +18,6 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
-    ignore:
-      # The alpha Logback appender must follow the OpenTelemetry SDK managed by Spring Boot and
-      # breaks when bumped alone. Removing the appender is a later lot.
-      - dependency-name: "io.opentelemetry.instrumentation:*"
     groups:
       minor-and-patch:
         update-types: [ "minor", "patch" ]

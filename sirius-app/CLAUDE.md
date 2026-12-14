@@ -2,7 +2,8 @@
 
 Angular 22 standalone app, zoneless-friendly signals, Tailwind 4 + spartan/ui, ngx-translate, ng-icons,
 Vitest (jsdom) through `ng test`. Commands: `npm test`, `npm run build`, `npm start` (see root `CLAUDE.md`;
-the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.apex`, Docker stack required).
+the dev proxy targets the local Traefik `https://localhost` with `Host: stellar.apex`, and `/grafana` with
+`Host: monitor.stellar.apex` (Grafana with the :4200 admin session), Docker stack required).
 
 ## Layout
 

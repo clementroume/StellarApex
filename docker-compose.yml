@@ -7,9 +7,11 @@ name: stellar-apex-core
 # It is designed to work in tandem with 'docker-compose.observability.yml'.
 # ==============================================================================
 
-# Include the observability stack automatically (requires Docker Compose v2.20+)
-#include:
-#  - path: ./docker-compose.observability.yml
+# The observability stack (Vega: Alloy, Loki, Tempo, Prometheus, Grafana) starts with the core
+# (requires Docker Compose v2.20+). The backends send traces and metrics to vega-alloy over OTLP
+# (OTLP_ENABLED, default true here) and write JSON logs that Alloy reads from Docker.
+include:
+  - path: ./docker-compose.observability.yml
 
 services:
   # --- 1. ALTAIR - REVERSE PROXY (TRAEFIK) ---
@@ -28,7 +30,10 @@ services:
       - "./certs:/certs:ro"
       - "./dynamic:/dynamic:ro" # Mount dynamic configuration files (read-only).
     networks:
-      - stellar-net
+      stellar-net:
+      # Only way into Grafana: Grafana trusts the auth proxy headers from this address alone
+      vega-admin:
+        ipv4_address: 172.31.250.2
     restart: unless-stopped
     command:
       # --- Entrypoints (Web & WebSecure with HTTPS redirect) ---
@@ -54,9 +59,17 @@ services:
       - "--api.dashboard=true"   # Enable the Traefik dashboard.
       - "--api.insecure=false"   # Disable insecure API/dashboard entrypoint (port 8080).
 
-      # --- Logs ---
+      # --- Logs (JSON, read by vega-alloy from Docker) ---
       - "--log.level=INFO"       # Set the log level to INFO.
-      - "--accesslog=true"       # Enable access logs.
+      - "--log.format=json"
+      - "--accesslog=true"       # Enable access logs (request headers dropped by default).
+      - "--accesslog.format=json"
+
+      # --- Tracing (OTLP to vega-alloy): a trace starts at the proxy, spans the forward-auth call
+      # to Antares and continues in the backend (W3C traceparent header) ---
+      - "--tracing=true"
+      - "--tracing.servicename=altair-proxy"
+      - "--tracing.otlp.http.endpoint=http://vega-alloy:4318/v1/traces"
 
   # --- 2. SIRIUS - ANGULAR FRONTEND SERVED BY NGINX ---
   sirius-app:
@@ -81,6 +94,7 @@ services:
     container_name: antares-auth
     env_file: ./.env
     environment:
+      OTLP_ENABLED: ${OTLP_ENABLED:-true}
       # `demo`: demo gyms and accounts (package antares.demo), `e2e`: fixtures of the Playwright journeys
       # (package antares.e2e). Both seed test accounts: never set them on a deployment that must not have them.
       SPRING_PROFILES_ACTIVE: demo,e2e
@@ -107,6 +121,7 @@ services:
     container_name: aldebaran-training
     env_file: ./.env
     environment:
+      OTLP_ENABLED: ${OTLP_ENABLED:-true}
       # `demo`: WODs and scores of the demo gyms (package aldebaran.demo)
       SPRING_PROFILES_ACTIVE: demo
     depends_on:
@@ -132,6 +147,7 @@ services:
     container_name: rigel-planning
     env_file: ./.env
     environment:
+      OTLP_ENABLED: ${OTLP_ENABLED:-true}
       # `demo`: planning of the demo box (package rigel.demo)
       SPRING_PROFILES_ACTIVE: demo
     depends_on:
@@ -156,6 +172,8 @@ services:
     image: bellatrix-swagger:latest
     container_name: bellatrix-swagger
     env_file: ./.env
+    environment:
+      OTLP_ENABLED: ${OTLP_ENABLED:-true}
     depends_on:
       - antares-auth
       - aldebaran-training
@@ -255,3 +273,10 @@ networks:
   stellar-net:
     name: stellar-net
     driver: bridge
+  # Traefik -> Grafana only (fixed addresses: GF_AUTH_PROXY_WHITELIST, dynamic/routes.yml)
+  vega-admin:
+    name: vega-admin
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.31.250.0/29

@@ -12,7 +12,7 @@ frontend, and an infrastructure stack with reverse proxy, databases, and monitor
 | Frontend      | Angular 22, TypeScript, Tailwind CSS 4, spartan/ui     |
 | Database      | PostgreSQL 18 (Flyway migrations)                      |
 | Cache         | Redis 8                                                |
-| Reverse Proxy | Traefik 3.7                                            |
+| Reverse Proxy | Traefik 3.8                                            |
 | Monitoring    | Grafana, Prometheus, Loki, Tempo, Alloy, cAdvisor      |
 | API Docs      | Springdoc OpenAPI 3.1                                  |
 | Tests         | JUnit 5, Mockito, Testcontainers, Vitest               |
@@ -27,7 +27,7 @@ frontend, and an infrastructure stack with reverse proxy, databases, and monitor
     ├─ https://stellar.apex/aldebaran    → Aldebaran (Training API)
     ├─ https://stellar.apex/rigel        → Rigel (Planning API)
     ├─ https://docs.stellar.apex         → Bellatrix (API Docs)      [ADMIN]
-    ├─ https://monitor.stellar.apex      → Vega (Grafana)            [ADMIN]
+    ├─ https://monitor.stellar.apex/grafana → Vega (Grafana)         [ADMIN]
     └─ https://proxy.stellar.apex        → Altair (Traefik Dashboard) [ADMIN]
 ```
 
@@ -79,7 +79,8 @@ frontend, and an infrastructure stack with reverse proxy, databases, and monitor
 - **Vega-Alloy**: OpenTelemetry collector for telemetry data.
 - **Vega-cAdvisor / exporters**: Container, PostgreSQL and Redis metrics.
 
-The observability stack is defined in `docker-compose.observability.yml`.
+The observability stack is defined in `docker-compose.observability.yml`, included by
+`docker-compose.yml`: it starts with the core. See [Monitoring](#monitoring).
 
 ## Prerequisites
 
@@ -160,9 +161,7 @@ Add to `/etc/hosts` (Linux/macOS) or `C:\Windows\System32\drivers\etc\hosts` (Wi
 ### 4. Start the Stack
 
 ```bash
-docker compose up --build -d
-# Optional: observability stack
-docker compose -f docker-compose.observability.yml up -d
+docker compose up --build -d   # core and observability stack (included)
 ```
 
 At startup, Antares creates the platform admin defined by the `ADMIN_*` variables. While the
@@ -180,7 +179,7 @@ and Rigel READMEs).
 | Aldebaran Training API | https://stellar.apex/aldebaran | Authenticated |
 | Rigel Planning API     | https://stellar.apex/rigel     | Authenticated |
 | Bellatrix (API Docs)   | https://docs.stellar.apex      | ADMIN only    |
-| Vega (Grafana)         | https://monitor.stellar.apex   | ADMIN only    |
+| Vega (Grafana)         | https://monitor.stellar.apex/grafana/ | ADMIN only |
 | Altair (Traefik)       | https://proxy.stellar.apex     | ADMIN only    |
 
 **Note**: Your browser will warn about the self-signed certificate. This is expected for local
@@ -318,9 +317,51 @@ Rules are enforced by the backends; Sirius only adapts its UI to what they retur
 
 ## Monitoring
 
-The "Vega" suite provides a complete observability stack:
+The "Vega" suite (`docker-compose.observability.yml`, configuration in `monitoring/`) collects the
+three signals of every service:
 
-- Grafana: https://monitor.stellar.apex – Central dashboard for logs, metrics, and traces.
+| Signal  | Path                                                                                        |
+|---------|---------------------------------------------------------------------------------------------|
+| Logs    | JSON on stdout (backends: ECS, `logging.structured.format.console`; Traefik: JSON logs and access logs) → Alloy reads them from Docker (`loki.source.docker`) → Loki |
+| Traces  | OTLP from the backends (`spring-boot-starter-opentelemetry`) and Traefik → Alloy → Tempo    |
+| Metrics | OTLP from the backends → Alloy → Prometheus; infrastructure (Traefik, PostgreSQL, Redis, RabbitMQ, cAdvisor, the stack itself) scraped by Alloy |
+
+- A request gets one trace from Traefik on: the forward-auth call to Antares, the backend, its calls
+  to the Antares internal API. Each log line written during the request carries its `traceId`, kept
+  by Alloy as structured metadata `trace_id` (never a label).
+- Grafana (https://monitor.stellar.apex/grafana/, platform admins only, through Traefik and Antares'
+  auth proxy headers, trusted from Traefik's address alone: network `vega-admin`, 172.31.250.0/29,
+  `GF_AUTH_PROXY_WHITELIST`; own rate limit `rate-limit-monitor`, a page loads 100+ requests) is served under
+  `/grafana` so that the Sirius dev server can proxy it too: http://localhost:4200/grafana/ with the admin
+  session of :4200 (`sirius-app/proxy.conf.json`). It is provisioned from `monitoring/grafana`:
+  Prometheus, Loki and Tempo with their links (a log opens its trace, a span its logs, an exemplar its
+  trace). Dashboards are JSON files in `monitoring/grafana/dashboards` (UI edits are not saved: export
+  and commit them), folder "StellarApex":
+
+  | Dashboard            | Shows                                                                                   |
+  |----------------------|-----------------------------------------------------------------------------------------|
+  | Services             | Per backend: requests, 5xx, latency p95, heap, database pool, RabbitMQ queues, logs     |
+  | Events               | Outbox lag per producer (`sol.outbox.*`, D280), consumer queues, DLQs, `stellar.unrouted`, handlers |
+  | Infrastructure       | Traefik, PostgreSQL, Redis, RabbitMQ, CPU / memory / network per container (cAdvisor)    |
+  | JVM and Spring       | CPU, heap, GC, threads, Hikari, caches, repositories, Lettuce, outgoing HTTP calls, warnings and errors |
+  | Observability stack  | Alloy ingestion (logs, OTLP), Loki, Tempo, Prometheus, targets down, parsing errors     |
+
+- Alerts (`monitoring/grafana/provisioning/alerting/alerts.yaml`, read-only in the UI): outbox not relayed
+  for 2 min, an event dead-lettered, events in `stellar.unrouted`, an event queue without consumer, a backend
+  that stopped sending metrics, an infrastructure target down, more than 5 % of 5xx through Traefik. They are
+  mailed through the SMTP server Antares uses (`MAIL_*`; local: Mailpit http://localhost:8025) to
+  `GRAFANA_ALERT_EMAIL` (default `ops@stellar.apex`), from `GRAFANA_ALERT_FROM`.
+- The admin session is Antares' access token (15 min): past it, Grafana sends back to the sign-in page;
+  on :4200, open Sirius once (it refreshes the session) and come back.
+- Backends: `OTLP_ENABLED` (true in `docker-compose.yml`, false otherwise, so tests and a backend run
+  alone export nothing), `OTLP_ENDPOINT` (default `http://vega-alloy:4318`),
+  `TRACING_SAMPLING_PROBABILITY` (default 1.0: every request; lower it in production).
+- Local debug, bound to 127.0.0.1: Prometheus http://localhost:9090, Loki API http://localhost:3100,
+  Tempo API http://localhost:3200, Alloy UI http://localhost:12345.
+- Retention: logs 7 days (Loki), traces 3 days (Tempo), metrics 15 days (Prometheus).
+
+Find the logs of a request in Grafana › Explore › Loki:
+`{service_name="aldebaran-training"} | trace_id="<trace id>"`, or open its trace from the log line.
 
 ## Production Considerations
 
@@ -331,7 +372,8 @@ The "Vega" suite provides a complete observability stack:
 5. **Configure appropriate rate limits**
 6. **Configure the SMTP provider** (`MAIL_*` in `.env`), disable link and open tracking on its side,
    and remove the `deneb-mail` (Mailpit) service
-7. **Set up log aggregation** (ELK, Loki, etc.)
+7. **Size the observability stack**: retention, `TRACING_SAMPLING_PROBABILITY`, storage of Loki /
+   Tempo / Prometheus (local disk today); set `GRAFANA_ALERT_EMAIL` to a watched address
 8. **Implement backup strategy** for databases
 9. **Use secrets management** (Vault, AWS Secrets Manager)
 

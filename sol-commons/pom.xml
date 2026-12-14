@@ -50,6 +50,13 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- outbox lag gauges (D280); every service brings Micrometer through its actuator -->
+        <dependency>
+            <artifactId>micrometer-core</artifactId>
+            <groupId>io.micrometer</groupId>
+            <optional>true</optional>
+        </dependency>
+
         <dependency>
             <artifactId>spring-boot-starter-webmvc-test</artifactId>
             <groupId>org.springframework.boot</groupId>

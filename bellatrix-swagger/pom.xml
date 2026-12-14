@@ -96,10 +96,10 @@
             <artifactId>spring-boot-starter-opentelemetry</artifactId>
             <groupId>org.springframework.boot</groupId>
         </dependency>
+        <!-- RestClient.Builder bean with tracing: calls to the other services join the request's trace -->
         <dependency>
-            <artifactId>opentelemetry-logback-appender-1.0</artifactId>
-            <groupId>io.opentelemetry.instrumentation</groupId>
-            <version>2.34.0-alpha</version>
+            <artifactId>spring-boot-starter-restclient</artifactId>
+            <groupId>org.springframework.boot</groupId>
         </dependency>
 
         <dependency>

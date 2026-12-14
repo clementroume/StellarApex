@@ -10,7 +10,7 @@ Lombok. Package `apex.stellar.sol`.
 | `internal` | `InternalSecret` (constant-time, blank secret refuses all), `InternalSecretFilter` (internal API, 404 otherwise) | Antares, Aldebaran, Rigel |
 | `problem`  | `ResourceNotFoundException`, `DataConflictException`, `BaseExceptionHandler` (404, 409, 403, 500 as localized `ProblemDetail`; each service extends it) | Antares, Aldebaran, Rigel |
 | `time`     | `SolClockAutoConfiguration`: UTC `Clock` bean unless the service or a test defines one          | Antares, Aldebaran, Rigel |
-| `events`   | Outbox and RabbitMQ (D268, D281, D285): `EventPublisher`, `OutboxRelay`, `EventDispatcher`, `EventHandler`, `EventTopology`, entities `OutboxEvent` / `ProcessedEvent`; `events.contract`: `EventTypes` and the payload records | Antares, Aldebaran, Rigel |
+| `events`   | Outbox and RabbitMQ (D268, D281, D285): `EventPublisher`, `OutboxRelay`, `OutboxMetrics`, `EventDispatcher`, `EventHandler`, `EventTopology`, entities `OutboxEvent` / `ProcessedEvent`; `events.contract`: `EventTypes` and the payload records | Antares, Aldebaran, Rigel |
 
 A new identity header goes in `IdentityHeaders`, in Antares `GatewayIdentityService` and in Traefik's
 `authResponseHeaders` (`dynamic/routes.yml`) together.
@@ -39,6 +39,10 @@ On when `sol.events.enabled=true` (`SolEventsAutoConfiguration`; the service nam
 - **Contracts** (`events.contract`): type `<service>.<aggregate>.<fact>`, payloads of ids and facts only, never
   personal data (no name, no e-mail). A new event = a record, a constant in `EventTypes`, a handler bean in the
   consumer; a breaking change = a new `version`.
+- **Lag** (`OutboxMetrics`, D280, with Micrometer on the classpath): gauges `sol.outbox.pending` (unpublished
+  events) and `sol.outbox.oldest.age` (seconds since the oldest was written, 0 when none), tagged `producer`, read
+  every 15 s (`sol.events.metrics-interval-ms`) in a read-only transaction. Every instance reads the same table:
+  take the maximum across instances. Grafana dashboard "Events" and alerts in `monitoring/grafana`.
 
 ## Build
 
