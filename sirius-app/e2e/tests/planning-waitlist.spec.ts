@@ -5,7 +5,8 @@ import {t} from '../support/i18n';
 /*
  * Lot G (Rigel, D292): the Owner creates a class of one place tomorrow; the Coach (judge) books it; the
  * athlete finds it full and joins the waitlist; the Coach cancels and the place goes to the athlete at
- * once (promotion after the commit), who finds it among their bookings as obtained from the waitlist.
+ * once (promotion after the commit), who finds it among their bookings as obtained from the waitlist, and
+ * in the bell (Antares notification, opening the class).
  * The E2E Box keeps no cancellation deadline, so the cancellation is never late.
  * Each project uses its own time so the desktop and mobile runs never overlap (409 CLASS_OVERLAP).
  */
@@ -66,6 +67,17 @@ test('Coach holds the only place → athlete waits → Coach cancels → athlete
   await expect(upcoming).toContainText(t('PLANNING.WAITLIST.PROMOTED'));
   await upcoming.getByRole('button', {name: t('PLANNING.ACTIONS.CANCEL_BOOKING', {exact: true})}).click();
   await expect(athlete.locator('[data-slot="upcoming"]').getByText(trackName)).toHaveCount(0);
+
+  // --- Athlete: the bell tells the place obtained (Rigel → Antares, D296) and opens the class ---
+  const notice = athlete.getByRole('dialog').getByRole('button', {name: new RegExp(trackName)});
+  await expect(async () => {
+    const bell = athlete.locator('[data-slot="notification-bell"]');
+    if ((await bell.getAttribute('aria-expanded')) === 'true') await bell.click();
+    await bell.click();
+    await expect(notice).toBeVisible({timeout: 2_000});
+  }).toPass({timeout: 20_000});
+  await notice.click();
+  await expect(athlete).toHaveURL(/\/box\/schedule\/classes\/\d+$/);
   await athleteCtx.close();
 });
 

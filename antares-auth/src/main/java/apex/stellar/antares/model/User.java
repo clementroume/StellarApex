@@ -109,6 +109,11 @@ public class User implements UserDetails {
   @Column(name = "public_leaderboard_name", nullable = false)
   private boolean publicLeaderboardName = false;
 
+  /** Whether planning notifications are also mailed (D297); the in-app copy is always kept. */
+  @Builder.Default
+  @Column(name = "planning_emails", nullable = false)
+  private boolean planningEmails = true;
+
   /** Whether the user confirmed the current email address through a mailed link. */
   @Builder.Default
   @Column(name = "email_verified", nullable = false)

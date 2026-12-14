@@ -61,6 +61,7 @@ public class SlotService {
   private final MemberCheckService memberCheckService;
   private final SessionLinkService sessionLinkService;
   private final ParticipationService participationService;
+  private final MemberNoticeService memberNoticeService;
   private final SlotViewService slotViewService;
   private final ApplicationEventPublisher events;
   private final PlanningSecurity security;
@@ -229,8 +230,8 @@ public class SlotService {
   }
 
   /**
-   * Marks a class, its bookings and its waitlist cancelled (the caller publishes the session
-   * change).
+   * Marks a class, its bookings and its waitlist cancelled and tells each of those members (the
+   * caller publishes the session change).
    *
    * @param slot The class (not begun).
    * @param note Why, or null.
@@ -241,6 +242,7 @@ public class SlotService {
     Instant now = clock.instant();
     for (Booking booking : bookingRepository.findBySlotIdOrderByCreatedAtAsc(slot.getId())) {
       if (booking.isBooked() || booking.isWaitlisted()) {
+        memberNoticeService.slotCancelled(slot, booking.getUserId(), booking.isWaitlisted());
         booking.setStatus(BookingStatus.CANCELLED);
         booking.setCancelReason(CancelReason.SLOT_CANCELLED);
         booking.setUpdatedAt(now);

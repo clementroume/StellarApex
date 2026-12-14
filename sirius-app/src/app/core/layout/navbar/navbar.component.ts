@@ -8,12 +8,13 @@ import {ThemeService} from '../../services/theme.service';
 import {DisplayGymService} from '../../services/display-gym.service';
 import {SpacesService} from '../spaces.service';
 import {GymSelectorComponent} from '../../../shared/component/gym-selector/gym-selector.component';
+import {NotificationBellComponent} from '../notification-bell/notification-bell.component';
 
-/** Top bar: spaces (desktop), displayed box/prog, theme, account and logout. */
+/** Top bar: spaces (desktop), displayed box/prog, notifications, theme, account and logout. */
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, TranslatePipe, NgIcon, HlmButton, GymSelectorComponent],
+  imports: [RouterLink, RouterLinkActive, TranslatePipe, NgIcon, HlmButton, GymSelectorComponent, NotificationBellComponent],
   templateUrl: './navbar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

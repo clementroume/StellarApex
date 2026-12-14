@@ -264,7 +264,11 @@
         "NAME": "Rig rouge",
         "DESC": "Noir chaud, rouge et ambre"
       }
-    }
+    },
+    "NOTIFICATIONS_TITLE": "Notifications",
+    "PLANNING_EMAILS": "E-mails du planning",
+    "PLANNING_EMAILS_HINT": "Reçois aussi par e-mail les places obtenues en liste d'attente, les cours annulés et les places libérées. La cloche les garde toujours.",
+    "PLANNING_EMAILS_SAVED": "Préférence des e-mails enregistrée."
   },
   "UNITS": {
     "TITLE": "Unités",
@@ -2417,5 +2421,29 @@
       "EMPTY": "Rien à répartir sur ces 4 semaines."
     },
     "NAMED_LEVEL": "{{name}} : {{level}}"
+  },
+  "NOTIFICATIONS": {
+    "TITLE": "Notifications",
+    "BELL": "Notifications",
+    "BELL_UNREAD": "Notifications, {{count}} non lues",
+    "EMPTY": "Aucune notification pour le moment.",
+    "MARK_ALL": "Tout marquer comme lu",
+    "LOAD_MORE": "Voir plus",
+    "ERROR": "Impossible de charger les notifications.",
+    "CLOSE": "Fermer les notifications",
+    "CLASS": "{{track}} {{day}} à {{time}}",
+    "BOOKING_PROMOTED": "Tu as une place : {{class}}.",
+    "BOOKING_PROMOTED_CANCEL": "Annulation sans pénalité jusqu'au {{until}}.",
+    "BOOKING_PROMOTED_WITHDRAWN": "Tu sors de la liste d'attente de {{classes}}.",
+    "SLOT_CANCELLED": "Cours annulé : {{class}}.",
+    "SLOT_CANCELLED_WAITLISTED": "Cours annulé (tu étais en liste d'attente) : {{class}}.",
+    "SLOT_CANCELLED_NOTE": "Message de la box : {{note}}",
+    "PLACE_FREED": "Une place s'est libérée : {{class}}. Elle revient au premier qui la réserve.",
+    "AGO": {
+      "NOW": "à l'instant",
+      "MINUTES": "il y a {{count}} min",
+      "HOURS": "il y a {{count}} h",
+      "DAYS": "il y a {{count}} j"
+    }
   }
 }

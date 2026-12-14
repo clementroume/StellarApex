@@ -20,7 +20,8 @@ RabbitMQ, Docker required; `BaseIntegrationTest.as(request, userId, memberships)
 - Pure rules: `Recurrence` (days, instants, horizon), `BookingRules` (self booking, deadline), `WaitlistRules`, `PenaltyRules` (missed classes, lot G), `PlanRules`
   (plan periods, quota, tracks; `PlanService.checker` for a view of many classes). Linking: `SessionLinkService`
   (`autoTarget`, `relink` moves the participants of a started class). Events out only through `ParticipationService`
-  (`confirm` / `revoke` / `slotsChanged`), in the caller's transaction (`MANDATORY`). Every change of a linked class's
+  (`confirm` / `revoke` / `slotsChanged`) and `MemberNoticeService` (notices to members through Antares:
+  promoted, class cancelled, place freed), in the caller's transaction (`MANDATORY`). Every change of a linked class's
   times, status or link calls `slotsChanged` for the sessions involved.
 - Concurrency (D280): bookings lock the class row (`SlotRepository.findByIdForUpdate`) and the member
   (`BookingRepository.lockMember`); writes of the recurring week and generation lock the box

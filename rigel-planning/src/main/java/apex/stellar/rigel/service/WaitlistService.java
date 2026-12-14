@@ -15,8 +15,11 @@ import apex.stellar.rigel.service.BookingRules.Refusal;
 import apex.stellar.sol.identity.StellarPrincipal;
 import apex.stellar.sol.problem.ResourceNotFoundException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
@@ -52,6 +55,7 @@ public class WaitlistService {
   private final PlanService planService;
   private final MemberCheckService memberCheckService;
   private final SlotService slotService;
+  private final MemberNoticeService memberNoticeService;
   private final PlanningSecurity security;
   private final Clock clock;
   private final TransactionTemplate newTransaction;
@@ -67,6 +71,7 @@ public class WaitlistService {
    * @param planService Plans of the members.
    * @param memberCheckService Roles of the members (Antares).
    * @param slotService Class responses.
+   * @param memberNoticeService Notices to the members (Antares).
    * @param security Rights.
    * @param clock Clock.
    * @param transactionManager For the promotions, one transaction per candidate.
@@ -80,6 +85,7 @@ public class WaitlistService {
       PlanService planService,
       MemberCheckService memberCheckService,
       SlotService slotService,
+      MemberNoticeService memberNoticeService,
       PlanningSecurity security,
       Clock clock,
       PlatformTransactionManager transactionManager) {
@@ -91,6 +97,7 @@ public class WaitlistService {
     this.planService = planService;
     this.memberCheckService = memberCheckService;
     this.slotService = slotService;
+    this.memberNoticeService = memberNoticeService;
     this.security = security;
     this.clock = clock;
     this.newTransaction = new TransactionTemplate(transactionManager);
@@ -198,7 +205,9 @@ public class WaitlistService {
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public void onPlaceFreed(PlaceFreed event) {
     try {
-      promote(event.slotId());
+      if (promote(event.slotId()) == 0) {
+        newTransaction.executeWithoutResult(status -> alertWaitlist(event.slotId()));
+      }
     } catch (RuntimeException e) {
       // The catch-up of the opening task gives the place a minute later.
       log.warn("Waitlist of class {} not promoted now", event.slotId(), e);
@@ -272,7 +281,8 @@ public class WaitlistService {
     if (candidate == null || !candidate.isWaitlisted()) {
       return Outcome.SKIPPED;
     }
-    LocalDate today = GymFactsService.today(gymFactsService.factsOf(slot.getGymId()), clock);
+    GymFacts facts = gymFactsService.factsOf(slot.getGymId());
+    LocalDate today = GymFactsService.today(facts, clock);
     BookingSettings settings = settingsService.settingsOf(slot.getGymId());
     if (strikeService.blockedUntil(slot.getGymId(), userId, settings, today) != null
         || !planAllows(slot, userId, settings)
@@ -285,16 +295,49 @@ public class WaitlistService {
     candidate.setPromotedAt(now);
     candidate.setUpdatedBy(userId);
     candidate.setUpdatedAt(now);
-    for (Booking other :
+    List<Booking> withdrawn =
         bookingRepository.findWaitlistedOverlapping(
-            userId, slot.getStartsAt(), slot.getEndsAt(), slotId)) {
+            userId, slot.getStartsAt(), slot.getEndsAt(), slotId);
+    for (Booking other : withdrawn) {
       other.setStatus(BookingStatus.CANCELLED);
       other.setCancelReason(CancelReason.PROMOTED_ELSEWHERE);
       other.setUpdatedBy(userId);
       other.setUpdatedAt(now);
     }
+    memberNoticeService.promoted(
+        slot, userId, cancelUntil(slot, facts, settings), withdrawn);
     log.debug("Class {}: member {} given a place from the waitlist", slotId, userId);
     return Outcome.PROMOTED;
+  }
+
+  /**
+   * A place is free after the promotion ended and before the start: anyone may book it, and every
+   * member still waiting is told so (D292 §3.4). Nothing while the promotion runs (the place is
+   * kept for the waitlist) or once the class is full again.
+   */
+  private void alertWaitlist(Long slotId) {
+    Slot slot = slotRepository.findById(slotId).orElse(null);
+    Instant now = clock.instant();
+    if (slot == null
+        || !slot.isScheduled()
+        || slot.hasStarted(now)
+        || promoting(slot, now)
+        || bookingRepository.countBooked(slotId) >= slot.getCapacity()) {
+      return;
+    }
+    List<Long> waiting =
+        bookingRepository.findWaitlist(slotId).stream().map(Booking::getUserId).toList();
+    memberNoticeService.placeFreed(slot, waiting);
+  }
+
+  /** Box-local end of the free cancellation of a class, null without a deadline. */
+  private static LocalDateTime cancelUntil(Slot slot, GymFacts facts, BookingSettings settings) {
+    if (settings.cancellationDeadlineMinutes() <= 0) {
+      return null;
+    }
+    return LocalDateTime.ofInstant(
+        slot.getStartsAt().minus(Duration.ofMinutes(settings.cancellationDeadlineMinutes())),
+        ZoneId.of(facts.timeZone()));
   }
 
   /** The plan check of a promotion; staff need no plan (their role is asked only then). */

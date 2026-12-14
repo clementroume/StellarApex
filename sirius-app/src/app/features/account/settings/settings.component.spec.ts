@@ -190,4 +190,24 @@ describe('SettingsComponent', () => {
     expect(component.publicLeaderboardName()).toBe(false);
     expect(notificationServiceSpy.showError).toHaveBeenCalledWith('SETTINGS.PRIVACY_ERROR');
   });
+
+  it('should save the planning e-mails choice, on by default', () => {
+    expect(component.planningEmails()).toBe(true);
+    userServiceSpy.updatePreferences.mockReturnValue(of({} as UserResponse));
+
+    component.changePlanningEmails(false);
+
+    expect(component.planningEmails()).toBe(false);
+    expect(userServiceSpy.updatePreferences).toHaveBeenCalledWith(
+      {locale: 'en', theme: 'light', unitSystem: null, planningEmails: false});
+  });
+
+  it('should revert the planning e-mails switch when saving fails', () => {
+    userServiceSpy.updatePreferences.mockReturnValue(throwError(() => new HttpErrorResponse({status: 500})));
+
+    component.changePlanningEmails(false);
+
+    expect(component.planningEmails()).toBe(true);
+    expect(notificationServiceSpy.showError).toHaveBeenCalledWith('SETTINGS.PRIVACY_ERROR');
+  });
 });

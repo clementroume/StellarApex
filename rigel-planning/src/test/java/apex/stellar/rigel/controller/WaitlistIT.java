@@ -24,15 +24,18 @@ import apex.stellar.rigel.repository.SlotRepository;
 import apex.stellar.rigel.repository.TrackRepository;
 import apex.stellar.rigel.service.SlotOpeningService;
 import apex.stellar.rigel.service.WaitlistService;
+import apex.stellar.sol.events.contract.EventTypes;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import tools.jackson.databind.JsonNode;
 
 /** Lot G, PR 1: cancellation deadline, waitlist, missed classes, next class (D291-D293, D300). */
 class WaitlistIT extends BaseIntegrationTest {
@@ -104,6 +107,19 @@ class WaitlistIT extends BaseIntegrationTest {
         .andExpect(status().isOk());
   }
 
+  /** The notices of one type written to the outbox for a class (other tests share the base). */
+  private List<JsonNode> notices(String type, long slotId) {
+    return jdbcTemplate
+        .queryForList(
+            "select payload::text from rigel.outbox_events where type = ? order by created_at",
+            String.class,
+            type)
+        .stream()
+        .map(objectMapper::readTree)
+        .filter(payload -> payload.get("slotId").asLong() == slotId)
+        .toList();
+  }
+
   private Booking row(long slotId, long userId) {
     return bookingRepository.findBySlotIdAndUserId(slotId, userId).orElseThrow();
   }
@@ -154,6 +170,33 @@ class WaitlistIT extends BaseIntegrationTest {
         .isEqualTo(CancelReason.PROMOTED_ELSEWHERE);
     assertThat(row(overlapping.getId(), COACH).getStatus()).isEqualTo(BookingStatus.WAITLISTED);
     assertThat(row(slot.getId(), ALICE).isLateCancel()).isFalse();
+    // Antares tells Bob, and that he left the other waitlist
+    List<JsonNode> promotedNotices = notices(EventTypes.BOOKING_PROMOTED, slot.getId());
+    assertThat(promotedNotices).hasSize(1);
+    assertThat(promotedNotices.getFirst().get("userId").asLong()).isEqualTo(BOB);
+    assertThat(promotedNotices.getFirst().get("trackName").asString()).isEqualTo("WOD");
+    assertThat(promotedNotices.getFirst().get("withdrawn").get(0).get("slotId").asLong())
+        .isEqualTo(overlapping.getId());
+    assertThat(notices(EventTypes.PLACE_FREED, slot.getId())).isEmpty();
+  }
+
+  @Test
+  void cancellingAClassTellsTheMembersBookedAndWaiting() throws Exception {
+    Slot slot = slotAt(inMinutes(2 * 24 * 60), 1);
+    book(slot.getId(), ALICE);
+    join(slot.getId(), BOB);
+    mockMvc
+        .perform(
+            as(post("/rigel/slots/{id}/cancel", slot.getId()), OWNER, OWNER_RIGHTS)
+                .content("{\"note\": \"Coach malade\"}"))
+        .andExpect(status().isOk());
+    List<JsonNode> cancelled = notices(EventTypes.SLOT_CANCELLED_FOR_MEMBER, slot.getId());
+    assertThat(cancelled)
+        .extracting(n -> n.get("userId").asLong(), n -> n.get("waitlisted").asBoolean())
+        .containsExactlyInAnyOrder(
+            org.assertj.core.groups.Tuple.tuple(ALICE, false),
+            org.assertj.core.groups.Tuple.tuple(BOB, true));
+    assertThat(cancelled.getFirst().get("note").asString()).isEqualTo("Coach malade");
   }
 
   @Test
@@ -209,6 +252,10 @@ class WaitlistIT extends BaseIntegrationTest {
         .andExpect(status().isOk());
     assertThat(row(slot.getId(), BOB).getStatus()).isEqualTo(BookingStatus.WAITLISTED);
     assertThat(row(slot.getId(), ALICE).isLateCancel()).isFalse();
+    // The place is open to anyone: Bob, still waiting, is told so
+    assertThat(notices(EventTypes.PLACE_FREED, slot.getId()))
+        .extracting(n -> n.get("userId").asLong())
+        .containsExactly(BOB);
     mockMvc
         .perform(as(get("/rigel/slots/{id}", slot.getId()), CAROL, ATHLETE_RIGHTS))
         .andExpect(jsonPath("$.slot.capabilities.canBook").value(true));

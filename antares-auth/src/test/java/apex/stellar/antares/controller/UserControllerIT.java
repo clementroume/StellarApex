@@ -73,7 +73,7 @@ class UserControllerIT extends BaseIntegrationTest {
   void testUpdatePreferences_shouldSucceed() throws Exception {
     // Given
     PreferencesUpdateRequest preferencesRequest =
-        new PreferencesUpdateRequest("fr", "dark", "volt", "IMPERIAL", null);
+        new PreferencesUpdateRequest("fr", "dark", "volt", "IMPERIAL", null, null);
 
     // When
     mockMvc
@@ -98,7 +98,7 @@ class UserControllerIT extends BaseIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
-                    jsonMapper.writeValueAsString(new PreferencesUpdateRequest("fr", "dark", null, null, null))))
+                    jsonMapper.writeValueAsString(new PreferencesUpdateRequest("fr", "dark", null, null, null, null))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.unitSystem").isEmpty())
         // An omitted palette keeps the current one
@@ -122,7 +122,7 @@ class UserControllerIT extends BaseIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     jsonMapper.writeValueAsString(
-                        new PreferencesUpdateRequest("fr", "dark", null, null, true))))
+                        new PreferencesUpdateRequest("fr", "dark", null, null, true, null))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.publicLeaderboardName").value(true));
 
@@ -134,7 +134,7 @@ class UserControllerIT extends BaseIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     jsonMapper.writeValueAsString(
-                        new PreferencesUpdateRequest("en", "light", null, null, null))))
+                        new PreferencesUpdateRequest("en", "light", null, null, null, null))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.publicLeaderboardName").value(true));
   }
@@ -317,7 +317,7 @@ class UserControllerIT extends BaseIntegrationTest {
   void testUpdatePreferences_withInvalidData_shouldReturnBadRequest() throws Exception {
     // Given: A request with an invalid locale format
     PreferencesUpdateRequest invalidRequest =
-        new PreferencesUpdateRequest("invalid-locale", "dark", null, null, null);
+        new PreferencesUpdateRequest("invalid-locale", "dark", null, null, null, null);
 
     // When/Then
     mockMvc

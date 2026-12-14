@@ -15,6 +15,7 @@ import apex.stellar.rigel.model.enums.CancelReason;
 import apex.stellar.rigel.model.enums.Discipline;
 import apex.stellar.rigel.model.enums.PlanKind;
 import apex.stellar.rigel.model.enums.SessionType;
+import apex.stellar.rigel.model.enums.SlotStatus;
 import apex.stellar.rigel.model.enums.TrackColor;
 import apex.stellar.rigel.repository.BookingRepository;
 import apex.stellar.rigel.repository.GymPlanningSettingsRepository;
@@ -25,6 +26,7 @@ import apex.stellar.rigel.repository.SessionRefRepository;
 import apex.stellar.rigel.repository.SlotRepository;
 import apex.stellar.rigel.repository.TrackRepository;
 import apex.stellar.rigel.service.GymFactsService;
+import apex.stellar.rigel.service.MemberNoticeService;
 import apex.stellar.rigel.service.ParticipationService;
 import apex.stellar.rigel.service.Recurrence;
 import apex.stellar.rigel.service.ScheduleService;
@@ -34,10 +36,13 @@ import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -76,6 +81,9 @@ public class DemoPlanningSeeder implements ApplicationRunner {
   /** Weeks of past classes written (with bookings and attendance). */
   static final int PAST_WEEKS = 3;
 
+  /** Why the demo box cancelled a class (also marks the step as done). */
+  static final String CANCEL_NOTE = "Box fermée pour travaux / Box closed for works";
+
   private final JdbcTemplate jdbcTemplate;
   private final TrackRepository trackRepository;
   private final RecurringSlotRepository recurringSlotRepository;
@@ -89,6 +97,7 @@ public class DemoPlanningSeeder implements ApplicationRunner {
   private final SessionRefRepository sessionRefRepository;
   private final SessionLinkService sessionLinkService;
   private final ParticipationService participationService;
+  private final MemberNoticeService memberNoticeService;
   private final TransactionTemplate transactionTemplate;
   private final Clock clock;
   private final int maxAttempts;
@@ -130,6 +139,7 @@ public class DemoPlanningSeeder implements ApplicationRunner {
       SessionRefRepository sessionRefRepository,
       SessionLinkService sessionLinkService,
       ParticipationService participationService,
+      MemberNoticeService memberNoticeService,
       PlatformTransactionManager transactionManager,
       Clock clock,
       @Value("${rigel.demo-seeder.max-attempts:24}") int maxAttempts,
@@ -147,6 +157,7 @@ public class DemoPlanningSeeder implements ApplicationRunner {
     this.sessionRefRepository = sessionRefRepository;
     this.sessionLinkService = sessionLinkService;
     this.participationService = participationService;
+    this.memberNoticeService = memberNoticeService;
     this.transactionTemplate = new TransactionTemplate(transactionManager);
     this.clock = clock;
     this.maxAttempts = maxAttempts;
@@ -170,6 +181,7 @@ public class DemoPlanningSeeder implements ApplicationRunner {
                 seed(ids, facts);
                 seedBookingRules(ids, facts);
                 seedPlans(ids, facts);
+                seedNotices(ids, facts);
               });
           return;
         }
@@ -367,6 +379,80 @@ public class DemoPlanningSeeder implements ApplicationRunner {
             .sortOrder(order)
             .trackIds(trackId == null ? new HashSet<>() : new HashSet<>(Set.of(trackId)))
             .build());
+  }
+
+  /**
+   * Lot G (D296), once per box (a class cancelled with {@link #CANCEL_NOTE}, or any notification of
+   * the demo athlete in Antares, marks it): the bell of the demo athletes, through the real notices. The box
+   * cancels its last coming class with bookings (its members are told), and the athlete's next
+   * booking becomes a place obtained from the waitlist.
+   */
+  private void seedNotices(Ids ids, GymFacts facts) {
+    Long athlete = ids.athletes().getFirst();
+    Boolean done =
+        jdbcTemplate.queryForObject(
+            "select exists(select 1 from rigel.slots s where s.gym_id = ? and s.cancel_note = ?)"
+                + " or exists(select 1 from antares.notifications n where n.user_id = ?)",
+            Boolean.class,
+            ids.gym(),
+            CANCEL_NOTE,
+            athlete);
+    if (Boolean.TRUE.equals(done)) {
+      return;
+    }
+    Instant now = clock.instant();
+    LocalDate today = GymFactsService.today(facts, clock);
+    List<Slot> coming =
+        slotRepository.findByGymBetween(ids.gym(), today, today.plusDays(7)).stream()
+            .filter(s -> s.isScheduled() && s.getStartsAt().isAfter(now) && s.getCapacity() > 1)
+            .sorted(Comparator.comparing(Slot::getStartsAt))
+            .toList();
+    Booking next =
+        coming.stream()
+            .flatMap(s -> bookingRepository.findBySlotIdAndUserId(s.getId(), athlete).stream())
+            .filter(Booking::isBooked)
+            .findFirst()
+            .orElse(null);
+    coming.reversed().stream()
+        .filter(s -> next == null || !s.getId().equals(next.getSlot().getId()))
+        .filter(s -> bookingRepository.countBooked(s.getId()) > 0)
+        .findFirst()
+        .ifPresent(
+            slot -> {
+              slot.setStatus(SlotStatus.CANCELLED);
+              slot.setCancelNote(CANCEL_NOTE);
+              for (Booking booking :
+                  bookingRepository.findBySlotIdOrderByCreatedAtAsc(slot.getId())) {
+                if (booking.isBooked() || booking.isWaitlisted()) {
+                  memberNoticeService.slotCancelled(
+                      slot, booking.getUserId(), booking.isWaitlisted());
+                  booking.setStatus(BookingStatus.CANCELLED);
+                  booking.setCancelReason(CancelReason.SLOT_CANCELLED);
+                  booking.setUpdatedAt(now);
+                }
+              }
+              participationService.slotsChanged(
+                  ids.gym(), Collections.singleton(slot.getSessionId()));
+            });
+    if (next != null) {
+      Slot slot = next.getSlot();
+      next.setSource(BookingSource.WAITLIST);
+      next.setWaitlistedAt(now.minus(Duration.ofDays(1)));
+      next.setPromotedAt(now.minus(Duration.ofHours(2)));
+      int deadline =
+          settingsRepository
+              .findById(ids.gym())
+              .map(GymPlanningSettings::getCancellationDeadlineMinutes)
+              .orElse(0);
+      LocalDateTime cancelUntil =
+          deadline <= 0
+              ? null
+              : LocalDateTime.ofInstant(
+                  slot.getStartsAt().minus(Duration.ofMinutes(deadline)),
+                  ZoneId.of(facts.timeZone()));
+      memberNoticeService.promoted(slot, athlete, cancelUntil, List.of());
+    }
+    log.info("Demo planning: notices for '{}'", SPARTA_GYM);
   }
 
   private void give(Ids ids, Long userId, Plan plan, LocalDate from, LocalDate until, Instant now) {

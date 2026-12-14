@@ -60,6 +60,7 @@ export class SettingsComponent {
   readonly isSupportSession = computed(() => !!this.authService.currentUser()?.supportSession);
   /** Shown at once on toggle, reverted if Antares refuses the change. */
   readonly publicLeaderboardName = linkedSignal(() => !!this.authService.currentUser()?.publicLeaderboardName);
+  readonly planningEmails = linkedSignal(() => this.authService.currentUser()?.planningEmails !== false);
 
   constructor() {
     this.passwordForm = this.fb.group({
@@ -126,6 +127,25 @@ export class SettingsComponent {
       next: () => this.notificationService.showSuccess(this.translate.instant('SETTINGS.PRIVACY_SAVED')),
       error: () => {
         this.publicLeaderboardName.set(!checked);
+        this.notificationService.showError(this.translate.instant('SETTINGS.PRIVACY_ERROR'));
+      }
+    });
+  }
+
+  /** Planning notifications by e-mail (the bell always keeps them, D297). */
+  changePlanningEmails(checked: boolean): void {
+    const currentUser = this.authService.currentUser();
+    if (!currentUser || currentUser.supportSession) return;
+    this.planningEmails.set(checked);
+    this.userService.updatePreferences({
+      locale: currentUser.locale,
+      theme: currentUser.theme,
+      unitSystem: currentUser.unitSystem ?? null,
+      planningEmails: checked
+    }).subscribe({
+      next: () => this.notificationService.showSuccess(this.translate.instant('SETTINGS.PLANNING_EMAILS_SAVED')),
+      error: () => {
+        this.planningEmails.set(!checked);
         this.notificationService.showError(this.translate.instant('SETTINGS.PRIVACY_ERROR'));
       }
     });

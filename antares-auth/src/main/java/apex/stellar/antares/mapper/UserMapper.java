@@ -67,5 +67,8 @@ public interface UserMapper {
       target = "publicLeaderboardName",
       nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
   @Mapping(target = "palette", nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+  @Mapping(
+      target = "planningEmails",
+      nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
   void updateFromPreferences(PreferencesUpdateRequest dto, @MappingTarget User user);
 }

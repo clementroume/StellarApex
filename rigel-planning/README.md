@@ -163,8 +163,12 @@ Users are ids: names come from Antares `POST /antares/users/display-names`.
 
 Consumed (queue `rigel.events`): `aldebaran.session.upserted` / `deleted` (projection `session_refs`,
 links recomputed), `antares.membership.ended`, `antares.gym.zone-changed`. Published:
-`rigel.session.slots-changed`, `rigel.participation.confirmed` / `revoked`. Mechanism and contracts:
-`sol-commons` README.
+`rigel.session.slots-changed`, `rigel.participation.confirmed` / `revoked` (to Aldebaran), and one notice per
+member to Antares (lot G, `MemberNoticeService`, D296): `rigel.booking.promoted` (place obtained from the
+waitlist, with the box-local end of the free cancellation and the waitlists withdrawn),
+`rigel.slot.cancelled-for-member` (each member booked or waiting when the box cancels a class, with its note),
+`rigel.slot.place-freed` (each member still waiting when a place frees after the promotion ended). Mechanism and
+contracts: `sol-commons` README.
 
 ## Scheduled tasks (safe on several instances, D280)
 
@@ -185,4 +189,6 @@ cancellation deadline 2 h, missed-class limit 4 over 30 days, a 12:15 class in t
 with two athletes waiting, a late cancellation last week. Plans, once (no plan yet): Illimité, 3 cours /
 semaine, Carte 10 cours, Haltéro (Haltéro track, 2 a week); the athlete holds the pack from today, the
 multi-box account the unlimited plan, the hybrid account (a Coach) the Haltéro plan; plans stay optional.
-Deleting the package retires it.
+Notices, once (a class cancelled with the demo note, or a notification of the athlete in Antares, marks it): the box cancels its
+last coming class with bookings ("Box fermée pour travaux") and the athlete's next booking becomes a place
+obtained from the waitlist, both sent to Antares as real notices (the demo bell). Deleting the package retires it.

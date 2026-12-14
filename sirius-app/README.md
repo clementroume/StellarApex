@@ -60,6 +60,10 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   My box (`/box`, members only: sessions, planning of a physical box, records board; programming balance for staff of any role; members and
   settings for staff holding `MANAGE_MEMBERSHIPS` / `MANAGE_SETTINGS`) · Catalogue (`/wods`, `/movements`, `/muscles`) · Admin (`/admin`, admins).
   Desktop: spaces in the top bar, the space's pages as tabs below it. Mobile: bottom tab bar.
+* **Notifications** (lot G): a bell in the top bar (desktop and mobile) with the unread count (asked every minute
+  while the tab is visible) opens the list: place obtained from a waitlist, class cancelled, place freed. A click
+  marks it read and opens the class; "Mark all as read". Antares keeps them 90 days and also mails them unless
+  My account › Settings › "Planning e-mails" is off.
 * **Weekly balance** (`features/review`, lot D): My training › Balance shows the selected week and the 3 before
   (arrows, "current" badge): muscles worked in two tabs (moving / holding, each on its own scale, drawing shaded per
   zone, 7 region bars, each opening its muscles right under it), volume of 8 weeks, metcon minutes per time domain,
@@ -303,7 +307,7 @@ and Traefik rate-limits the API per IP: runs retry 429s on their own.
 | `session-journal-lock` | Owner session (written + borrowed WOD), Athlete journal and score, per-block lock |
 | `competition-verification` | competition block, score submitted, judge queue, verified score locked |
 | `planning-booking` | Owner track and one-off class, athlete booking and "My bookings", Coach removes / adds the athlete, cancellation |
-| `planning-waitlist` | Class of one place held by the Coach, athlete joins the waitlist, Coach cancels, athlete gets the place |
+| `planning-waitlist` | Class of one place held by the Coach, athlete joins the waitlist, Coach cancels, athlete gets the place and finds it in the bell (opens the class) |
 | `planning-plan-quota` | Owner creates a one-class pack and gives it to the athlete over two days, athlete books the first class, the second is refused |
 
 ## Docker

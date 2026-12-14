@@ -264,7 +264,11 @@
         "NAME": "Rig red",
         "DESC": "Warm black, red and amber"
       }
-    }
+    },
+    "NOTIFICATIONS_TITLE": "Notifications",
+    "PLANNING_EMAILS": "Planning e-mails",
+    "PLANNING_EMAILS_HINT": "Also get places obtained from a waitlist, cancelled classes and freed places by e-mail. The bell always keeps them.",
+    "PLANNING_EMAILS_SAVED": "E-mail preference saved."
   },
   "UNITS": {
     "TITLE": "Units",
@@ -2417,5 +2421,29 @@
       "EMPTY": "Nothing to split over these 4 weeks."
     },
     "NAMED_LEVEL": "{{name}}: {{level}}"
+  },
+  "NOTIFICATIONS": {
+    "TITLE": "Notifications",
+    "BELL": "Notifications",
+    "BELL_UNREAD": "Notifications, {{count}} unread",
+    "EMPTY": "No notification yet.",
+    "MARK_ALL": "Mark all as read",
+    "LOAD_MORE": "Show more",
+    "ERROR": "Could not load the notifications.",
+    "CLOSE": "Close the notifications",
+    "CLASS": "{{track}} {{day}} at {{time}}",
+    "BOOKING_PROMOTED": "You got a place: {{class}}.",
+    "BOOKING_PROMOTED_CANCEL": "Cancel without penalty until {{until}}.",
+    "BOOKING_PROMOTED_WITHDRAWN": "You left the waitlist of {{classes}}.",
+    "SLOT_CANCELLED": "Class cancelled: {{class}}.",
+    "SLOT_CANCELLED_WAITLISTED": "Class cancelled (you were on the waitlist): {{class}}.",
+    "SLOT_CANCELLED_NOTE": "Message from the box: {{note}}",
+    "PLACE_FREED": "A place freed up: {{class}}. The first to book it gets it.",
+    "AGO": {
+      "NOW": "just now",
+      "MINUTES": "{{count}} min ago",
+      "HOURS": "{{count}} h ago",
+      "DAYS": "{{count}} d ago"
+    }
   }
 }
