@@ -157,6 +157,17 @@ final class MetconVolume {
       return sets;
     }
     int rounds = rounds(wod, score);
+    if (isMaxTest(wod) && lines.stream().anyMatch(l -> l.prescription().kind() == Kind.MAX)) {
+      // A max test: its max lines read the score, the others as prescribed
+      for (Line l : lines) {
+        sets.put(
+            l.line(),
+            l.prescription().kind() == Kind.MAX
+                ? maxTestSets(wod, l, score)
+                : l.sets(prescribed(wod, l, rounds)));
+      }
+      return sets;
+    }
     Integer scoreReps = scoreReps(score);
     List<Line> maxLines = lines.stream().filter(l -> l.prescription().kind() == Kind.MAX).toList();
     boolean dependsOnScore =
@@ -184,7 +195,9 @@ final class MetconVolume {
             sets.put(l.line(), l.sets(count));
           } else {
             double rest = scoreReps == null ? 0 : Math.max(0, scoreReps - counted);
-            sets.put(l.line(), uncounted.isEmpty() ? 0 : l.sets(rest / uncounted.size()));
+            sets.put(
+                l.line(),
+                uncounted.isEmpty() ? 0 : l.sets(rest / uncounted.size() * teamPart(wod, l.line())));
           }
         } else {
           sets.put(l.line(), l.sets(prescribed(wod, l, rounds) * rotationShare(wod, l, lines)));
@@ -265,15 +278,88 @@ final class MetconVolume {
     return 1;
   }
 
-  /** How a line reads; a Death by line without text climbs the WOD's ladder. */
+  /**
+   * How a line reads. A line without quantity of its own takes what its WOD gives: the reps shared by
+   * every line (a For Time scheme or ladder written once on the WOD, lot E), the WOD's ladder (Death
+   * by), or the score of a max test (For Quality › Max).
+   */
   static LinePrescription prescription(
       Wod wod, WodMovement line, @Nullable Division division) {
     LinePrescription read = LinePrescription.of(line, division);
-    if (!read.readable() && wod.getLadderStart() != null) {
+    if (read.readable()) {
+      return read;
+    }
+    boolean noText = line.getRepsScheme() == null || line.getRepsScheme().isBlank();
+    String shared = sharedReps(wod);
+    if (noText && shared != null) {
+      LinePrescription scheme = LinePrescription.ofText(shared, line);
+      if (scheme.readable()) {
+        return scheme;
+      }
+    }
+    if (wod.getLadderStart() != null) {
       int step = wod.getLadderStep() != null ? wod.getLadderStep() : wod.getLadderStart();
       return new LinePrescription(Measure.REPS, Kind.OPEN_LADDER, List.of((double) wod.getLadderStart()), step);
     }
+    if (noText && isMaxTest(wod)) {
+      return LinePrescription.maxTest(scoreMeasure(wod));
+    }
     return read;
+  }
+
+  /** The reps a For Time WOD shares with its lines (Schéma, Ladder by values), else null. */
+  private static @Nullable String sharedReps(Wod wod) {
+    boolean shares =
+        wod.getWodType() == WodType.FOR_TIME
+            && (wod.getStructure() == WodStructure.SCHEME || wod.getStructure() == WodStructure.LADDER);
+    return shares && wod.getRepScheme() != null && !wod.getRepScheme().isBlank()
+        ? wod.getRepScheme()
+        : null;
+  }
+
+  /**
+   * The part of a team score one member did on a line each member does (EACH, TOGETHER): the score
+   * is the team's, and the balance shares only TOTAL lines (D128). 1 alone or on a TOTAL line.
+   */
+  private static double teamPart(Wod wod, WodMovement line) {
+    boolean each = line.getTeamSplit() != null && line.getTeamSplit() != WodMovement.TeamSplit.TOTAL;
+    return wod.getTeamSize() != null && wod.getTeamSize() > 1 && each ? 1.0 / wod.getTeamSize() : 1;
+  }
+
+  /** A max test (For Quality › Max): one attempt or a few, the score is the quantity. */
+  private static boolean isMaxTest(Wod wod) {
+    return wod.getWodType() == WodType.FOR_QUALITY && wod.getStructure() == WodStructure.MAX;
+  }
+
+  /** The unit of a max test's score: a held time, a distance, else reps. */
+  private static Measure scoreMeasure(Wod wod) {
+    if (wod.getScoreType() == ScoreType.TIME) {
+      return Measure.SECONDS;
+    }
+    return wod.getScoreType() == ScoreType.DISTANCE ? Measure.METERS : Measure.REPS;
+  }
+
+  /**
+   * Sets of a max test line read from its score (D121 rule 3): the time held, the distance or the
+   * reps over the value of one set; without that value in the score, one set per attempt.
+   */
+  private static double maxTestSets(Wod wod, Line l, @Nullable Score score) {
+    Double amount =
+        score == null
+            ? null
+            : switch (l.prescription().measure()) {
+              case SECONDS -> score.getTimeSeconds() == null ? null : score.getTimeSeconds().doubleValue();
+              case METERS -> score.getTotalDistanceMeters();
+              default -> {
+                Integer reps = scoreReps(score);
+                yield reps == null ? null : reps.doubleValue();
+              }
+            };
+    if (amount != null && amount > 0 && l.prescription().measure().of(l.perSet()) != null) {
+      return l.sets(amount * teamPart(wod, l.line()));
+    }
+    Integer attempts = wod.getRules().getAttemptsPerLift();
+    return attempts != null && attempts > 0 ? attempts : 1;
   }
 
   /**

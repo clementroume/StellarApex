@@ -1514,7 +1514,7 @@
       "LOAD_ERROR": "The control could not be loaded. Try again later.",
       "ALL_COUNTED": "Every WOD line counts in the balance.",
       "FILTER": "Filter by reason",
-      "HINT": "A line text reads in six forms: 21, 21-15-9, max, 1 min, 3-6-9-..., 5 x 5; without text, its distance, calories or duration.",
+      "HINT": "A line text reads in six forms: 21, 21-15-9, max, 1 min, 3-6-9-..., 5 x 5, or the Max box. Without text: the reps shared by the WOD (scheme, ladder), its distance, calories or duration, the score of a max test. A Tabata line counts its work time, a partner's hold no volume.",
       "SESSION_WOD": "Session WOD",
       "PUBLIC": "Public",
       "LINE": "Line {{index}}: {{movement}}",

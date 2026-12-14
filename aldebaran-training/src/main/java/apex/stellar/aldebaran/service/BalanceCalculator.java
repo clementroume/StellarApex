@@ -52,9 +52,10 @@ public final class BalanceCalculator {
 
   /**
    * Version of these rules: a stored week of another version is rebuilt (D120; 6: women's distance,
-   * D242; 7: Death by windows, D253).
+   * D242; 7: Death by windows, D253; 8: the WOD's shared reps, the "Max" box, max tests, timed lines
+   * in strength, a women's value alone).
    */
-  public static final int RULES_VERSION = 7;
+  public static final int RULES_VERSION = 8;
 
   /** A set at or above this share of the 1RM is near the record (D124). */
   public static final double NEAR_RECORD = 0.8;
@@ -116,9 +117,18 @@ public final class BalanceCalculator {
   private static boolean readable(Wod wod, WodMovement line) {
     if (isStrength(wod, null)) {
       LinePrescription p = LinePrescription.of(line, null);
-      return (p.readable() && p.measure() == Measure.REPS) || wod.getRepMax() != null;
+      return (p.readable() && p.measure() == Measure.REPS) || timed(line) || wod.getRepMax() != null;
+    }
+    if (wod.getWodType() == WodType.TABATA) {
+      return true; // a Tabata counts its work time, whatever the text says
     }
     return MetconVolume.prescription(wod, line, null).readable();
+  }
+
+  /** A line held for a time (a plank in a strength session): it counts its sets, never a lift. */
+  private static boolean timed(WodMovement line) {
+    LinePrescription p = LinePrescription.of(line, null);
+    return p.kind() == LinePrescription.Kind.FIXED && p.measure() == Measure.SECONDS;
   }
 
   /**
@@ -130,14 +140,27 @@ public final class BalanceCalculator {
    * @return The reason, or null when the line counts.
    */
   public static @Nullable UncountedReason uncounted(Wod wod, WodMovement line) {
+    if (partnerHold(wod, line)) {
+      return null; // held while the partner works: no volume by design (D198)
+    }
     if (!readable(wod, line)) {
       return UncountedReason.UNREADABLE;
     }
     if (isStrength(wod, null)) {
       return null; // strength counts sets, never the value of one set
     }
-    LinePrescription p = MetconVolume.prescription(wod, line, null);
-    return p.measure().of(CatalogRules.perSet(line)) == null ? UncountedReason.NO_SET_VALUE : null;
+    Measure measure =
+        wod.getWodType() == WodType.TABATA
+            ? Measure.SECONDS
+            : MetconVolume.prescription(wod, line, null).measure();
+    return measure.of(CatalogRules.perSet(line)) == null ? UncountedReason.NO_SET_VALUE : null;
+  }
+
+  /** Whether another line of the WOD is done while a partner holds this one (D198). */
+  private static boolean partnerHold(Wod wod, WodMovement line) {
+    return line.getOrderIndex() != null
+        && wod.getMovements().stream()
+            .anyMatch(other -> line.getOrderIndex().equals(other.getRules().getPartnerHoldLine()));
   }
 
   /**
@@ -371,6 +394,15 @@ public final class BalanceCalculator {
       return sets;
     }
     LinePrescription p = LinePrescription.of(first, workout.division());
+    if (timed(first)) {
+      // A hold: each set a full set, whatever its time
+      int count =
+          first.getSets() != null && first.getSets() > 0 ? first.getSets() : LinePrescription.textSets(first);
+      for (int i = 0; i < count; i++) {
+        sets.add(new StrengthSet(null, null));
+      }
+      return sets;
+    }
     List<Double> values = p.readable() && p.measure() == Measure.REPS ? p.values() : List.of();
     if (values.isEmpty() && workout.wod().getRepMax() != null) {
       values = List.of((double) workout.wod().getRepMax());
@@ -392,7 +424,9 @@ public final class BalanceCalculator {
     if (group.size() == 1) {
       WodMovement line = group.getFirst();
       addLine(line, sets, totals);
-      totals.addLift(line.getMovement().getName(), line.getMovement().getId(), sets, near);
+      if (!timed(line)) {
+        totals.addLift(line.getMovement().getName(), line.getMovement().getId(), sets, near);
+      }
       return;
     }
     Map<Muscle, MuscleRole> roles = new HashMap<>();
