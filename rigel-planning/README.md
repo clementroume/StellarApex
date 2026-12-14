@@ -38,7 +38,9 @@ Docker image (root context): `docker compose build rigel-planning`. Port 8082, b
 | `recurring_slots` | The recurring week in the box's local time: day, start, duration, capacity, coach, `valid_from` / `valid_until` |
 | `slots` | Dated classes: local day and time, instants, capacity, coach, status, note, linked session, `started_at` |
 | `bookings` | One row per member and class (booking again reactivates it): status (`BOOKED`, `WAITLISTED`, `CANCELLED`, `EXPIRED`), cancel reason, source, attendance, `waitlisted_at`, `promoted_at`, `late_cancel`, `excused` |
-| `gym_planning_settings` | Booking window (default 14 days, 1-60), cancellation deadline (minutes, 0 = none), promotion margin (default 30 min), missed-class limit (null = off) and period (default 30 days) |
+| `gym_planning_settings` | Booking window (default 14 days, 1-60), cancellation deadline (minutes, 0 = none), promotion margin (default 30 min), missed-class limit (null = off) and period (default 30 days), `plans_required` |
+| `plans`, `plan_tracks` | Plans of a box (lot G, D294): name, kind (`UNLIMITED`, `WEEKLY`, `MONTHLY`, `PACK`), classes per period (null for unlimited), tracks opened (none = all), order, `archived_at` |
+| `member_plans` | A plan given to a member over local days `valid_from` / `valid_until` (included, null = no end; required for a pack), never two overlapping |
 | `session_refs` | Projection of the boxes' Aldebaran sessions, from their events |
 | `outbox_events`, `processed_events` | sol-commons events |
 
@@ -79,6 +81,13 @@ Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a fore
   last `no_show_period_days` cannot book nor wait for themselves (`BOOKING_BLOCKED`, `blockedUntil` in
   the ProblemDetail) until the oldest counted one leaves the period; computed, never stored
   (`PenaltyRules`). Staff can still add them.
+- **Plans (D294-D295)**: optional. A member's plan of the class's day opens its tracks (`TRACK_NOT_IN_PLAN`)
+  and counts their booked classes of its period (Monday-Sunday week, calendar month, or the whole pack,
+  always within the plan's days): at the limit, self-booking and joining the waitlist are refused
+  (`QUOTA_REACHED`, 409) and the waitlist skips them. Without a plan a member books freely, unless the box
+  sets `plans_required` (`NO_PLAN`); staff of any role are exempt from that rule. Staff still add a member
+  beyond the plan (counted). A plan given is archived, not deleted, and its kind no longer changes. A
+  membership ended closes the member's plans the same day (coming ones deleted). Pure rules: `PlanRules`.
 - **Attendance (D266)**: when a class starts, a task (every minute, one instance at a time) opens it:
   the booked members are presumed present and, if the class is linked, their journal is pushed to
   Aldebaran (`rigel.participation.confirmed`). Staff mark absent (journal withdrawn when the member
@@ -105,12 +114,16 @@ Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a fore
 | See who is booked (`GET /slots/{id}` → `bookings`) | Staff of any role (D282), admin |
 | Book / cancel / join or leave the waitlist for oneself | Member of the box, any role (cancel: before the start) |
 | Add / remove a member, remove from the waitlist, attendance, excuse a missed class | Staff of any role |
-| Tracks, recurring week, one-off classes, exceptions, cancellation, settings | `MANAGE_SCHEDULE` |
+| Tracks, recurring week, one-off classes, exceptions, cancellation, settings (`plansRequired` included) | `MANAGE_SCHEDULE` |
+| Read the plans of the box | Usable members |
+| Create, change, archive plans | `MANAGE_SETTINGS` |
+| Give, change, delete a member's plan | `MANAGE_MEMBERSHIPS` |
+| Read a member's plans | Staff of any role, the member |
 | Link a class to a session by hand | `WOD_WRITE` |
 
 `SlotResponse.capabilities {canBook, canCancelBooking, canJoinWaitlist, canLeaveWaitlist, cancelIsLate,
 canManage, canTakeAttendance, canLink}` (and `bookingRefusal`, the code a booking would get),
-`TrackResponse.capabilities {canModify}`. A resource that does not exist answers 404, never 403.
+`TrackResponse.capabilities {canModify}`, `PlanResponse.capabilities {canModify}`, `MemberPlanResponse.capabilities {canModify}`. A resource that does not exist answers 404, never 403.
 
 ## API Endpoints (`/rigel`)
 
@@ -136,6 +149,12 @@ GET    /bookings/me?from&to                        the caller's classes, every b
 GET    /bookings/me/next                           next booked class, else next wait (204 when none)
 GET    /bookings/me/missed                         missed classes and blocking, per box
 GET|PUT /gyms/{gymId}/settings                     booking rules (MANAGE_SCHEDULE); zone read-only
+GET    /gyms/{gymId}/plans                         POST (MANAGE_SETTINGS)
+PUT    /plans/{id}                                 DELETE = archive once given, else delete
+GET    /gyms/{gymId}/member-plans                  plans holding today (staff)
+GET    /gyms/{gymId}/members/{userId}/plans        POST (MANAGE_MEMBERSHIPS)
+PUT    /member-plans/{id}                          new days; DELETE
+GET    /me/plans                                   the caller's plan per box, used and period
 ```
 
 Users are ids: names come from Antares `POST /antares/users/display-names`.
@@ -163,4 +182,7 @@ and attendance of the demo athletes, and bookings in the coming days. Box and ac
 Antares schema; links to the Sparta program and journals come through the events. Seeds once (a box
 with tracks is left as is). Lot G complement, once (no settings row yet, so an older base gets it too):
 cancellation deadline 2 h, missed-class limit 4 over 30 days, a 12:15 class in two days of one place
-with two athletes waiting, a late cancellation last week. Deleting the package retires it.
+with two athletes waiting, a late cancellation last week. Plans, once (no plan yet): Illimité, 3 cours /
+semaine, Carte 10 cours, Haltéro (Haltéro track, 2 a week); the athlete holds the pack from today, the
+multi-box account the unlimited plan, the hybrid account (a Coach) the Haltéro plan; plans stay optional.
+Deleting the package retires it.

@@ -1,5 +1,9 @@
 package apex.stellar.rigel.mapper;
 
+import apex.stellar.rigel.model.entities.MemberPlan;
+import apex.stellar.rigel.model.entities.Plan;
+import apex.stellar.rigel.dto.MemberPlanResponse;
+import apex.stellar.rigel.dto.PlanResponse;
 import apex.stellar.rigel.dto.MissedClassResponse;
 import apex.stellar.rigel.model.enums.MissedKind;
 
@@ -98,5 +102,39 @@ public final class PlanningMapper {
         slot.getTrack().getName(),
         booking.isLateCancel() && !booking.isBooked() ? MissedKind.LATE_CANCEL : MissedKind.ABSENT,
         booking.isExcused());
+  }
+
+  /**
+   * @param plan A plan.
+   * @param manage Whether the caller manages the plans.
+   * @return Its response.
+   */
+  public static PlanResponse toResponse(Plan plan, boolean manage) {
+    return new PlanResponse(
+        plan.getId(),
+        plan.getGymId(),
+        plan.getName(),
+        plan.getKind(),
+        plan.getMaxBookings(),
+        plan.getTrackIds().stream().sorted().toList(),
+        plan.getSortOrder(),
+        plan.getArchivedAt() != null,
+        new PlanResponse.Capabilities(manage));
+  }
+
+  /**
+   * @param given A plan given (with its plan).
+   * @param give Whether the caller gives plans.
+   * @return Its response.
+   */
+  public static MemberPlanResponse toResponse(MemberPlan given, boolean give) {
+    return new MemberPlanResponse(
+        given.getId(),
+        given.getGymId(),
+        given.getUserId(),
+        toResponse(given.getPlan(), false),
+        given.getValidFrom(),
+        given.getValidUntil(),
+        new MemberPlanResponse.Capabilities(give));
   }
 }

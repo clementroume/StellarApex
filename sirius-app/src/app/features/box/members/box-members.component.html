@@ -25,6 +25,9 @@
           @if (m.status !== 'ACTIVE') {
             <span hlmBadge>{{ 'GYM.STATUS.' + m.status | translate }}</span>
           }
+          @if (currentPlans().get(m.user.id); as given) {
+            <span hlmBadge data-slot="member-plan-badge">{{ given.plan.name }}</span>
+          }
           @if (m.gymRole === 'COACH') {
             @for (permission of m.permissions; track permission) {
               <span hlmBadge [title]="'GYM.PERMISSIONS.' + permission + '.DESCRIPTION' | translate">
@@ -102,6 +105,13 @@
                 {{ 'BOX.MEMBERS.EDIT' | translate }}
               </button>
             }
+            @if (m.status === 'ACTIVE' && physical() && plans().length > 0) {
+              <button type="button" hlmBtn variant="outline" [attr.aria-pressed]="planMemberId() === m.user.id"
+                      (click)="togglePlans(m)" data-slot="member-plans-toggle">
+                <ng-icon name="heroCreditCard" size="1rem" aria-hidden="true"/>
+                {{ 'PLANNING.PLANS.MEMBER_ACTION' | translate }}
+              </button>
+            }
             @if (m.status === 'ACTIVE' && caps.canRemove) {
               <button type="button" hlmBtn variant="outline" [disabled]="busyId() === m.id" (click)="ask('remove', m)">
                 <ng-icon name="heroUserMinus" size="1rem" aria-hidden="true"/>
@@ -122,6 +132,9 @@
             }
           </div>
         }
+      }
+      @if (planMemberId() === m.user.id && staffGym.gymId(); as gymId) {
+        <app-member-plan-editor [gymId]="gymId" [userId]="m.user.id" [plans]="plans()" (changed)="loadPlans()"/>
       }
     </li>
   </ng-template>

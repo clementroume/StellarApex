@@ -63,6 +63,45 @@ public class PlanningSecurity {
   }
 
   /**
+   * {@code MANAGE_SETTINGS} (and admins): the box's plans, its commercial offer (D295).
+   *
+   * @param gymId The box.
+   * @param principal The caller.
+   * @return Whether they manage the plans.
+   */
+  public boolean canManagePlans(Long gymId, StellarPrincipal principal) {
+    return isAdmin(principal)
+        || (principal != null
+            && principal.hasGymPermission(gymId, Permission.MANAGE_SETTINGS.name()));
+  }
+
+  /**
+   * {@code MANAGE_MEMBERSHIPS} (and admins): giving and closing the members' plans (D295).
+   *
+   * @param gymId The box.
+   * @param principal The caller.
+   * @return Whether they give plans.
+   */
+  public boolean canGivePlans(Long gymId, StellarPrincipal principal) {
+    return isAdmin(principal)
+        || (principal != null
+            && principal.hasGymPermission(gymId, Permission.MANAGE_MEMBERSHIPS.name()));
+  }
+
+  /**
+   * A member's plans: the member, staff of any role (D295, as who is booked) and admins.
+   *
+   * @param gymId The box.
+   * @param userId The member.
+   * @param principal The caller.
+   * @return Whether they read them.
+   */
+  public boolean canReadMemberPlans(Long gymId, Long userId, StellarPrincipal principal) {
+    return isStaff(gymId, principal)
+        || (principal != null && userId.equals(principal.getId()) && principal.isMemberOf(gymId));
+  }
+
+  /**
    * {@code WOD_WRITE} (and admins): linking a class to a session by hand, since it changes who reads
    * the session's content.
    *

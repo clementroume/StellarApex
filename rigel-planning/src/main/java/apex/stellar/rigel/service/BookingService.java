@@ -57,6 +57,7 @@ public class BookingService {
   private final SlotService slotService;
   private final SlotViewService slotViewService;
   private final StrikeService strikeService;
+  private final PlanService planService;
   private final ApplicationEventPublisher events;
   private final PlanningSecurity security;
   private final Clock clock;
@@ -108,6 +109,7 @@ public class BookingService {
       throw refused(refusal);
     }
     strikeService.requireNotBlocked(gymId, userId, settings, today);
+    planService.requireAllowed(slot, userId, settings, security.isStaff(gymId, principal));
     if (bookingRepository.existsOverlapping(
         userId, slot.getStartsAt(), slot.getEndsAt(), slotId)) {
       throw new BookingRefusedException("CLASS_OVERLAP", "error.booking.overlap");

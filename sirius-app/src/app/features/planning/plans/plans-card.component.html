@@ -1,0 +1,85 @@
+<section hlmCard id="plans" aria-labelledby="plans-title" data-slot="plans">
+  <div hlmCardHeader>
+    <h2 hlmCardTitle id="plans-title" class="text-lg">{{ 'PLANNING.PLANS.TITLE' | translate }}</h2>
+    <p hlmCardDescription>{{ 'PLANNING.PLANS.DESC' | translate }}</p>
+  </div>
+  <div hlmCardContent class="flex flex-col gap-4">
+    @if (hasError()) {
+      <p class="text-sm text-destructive">{{ 'PLANNING.PLANS.LOAD_ERROR' | translate }}</p>
+    } @else {
+      @if (plans().length > 0) {
+        <ul class="flex flex-col divide-y divide-foreground/10 rounded-2xl bg-sunken">
+          @for (plan of plans(); track plan.id) {
+            <li class="flex items-center gap-3 p-3" data-slot="plan">
+              <span class="flex min-w-0 flex-1 flex-col">
+                <span class="truncate font-bold">{{ plan.name }}</span>
+                <span class="text-sm text-muted-foreground">
+                  {{ limit(plan).key | translate: limit(plan).params }} · {{ trackNames(plan) }}
+                </span>
+              </span>
+              @if (plan.capabilities.canModify) {
+                <button type="button" hlmBtn variant="ghost" size="icon" [attr.aria-label]="'GLOBAL.EDIT' | translate"
+                        (click)="startEdit(plan)">
+                  <ng-icon name="heroPencilSquare" aria-hidden="true"/>
+                </button>
+                <button type="button" hlmBtn variant="ghost" size="icon" [attr.aria-label]="'GLOBAL.DELETE' | translate"
+                        (click)="toDelete.set(plan)">
+                  <ng-icon name="heroTrash" aria-hidden="true"/>
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="text-sm text-muted-foreground">{{ 'PLANNING.PLANS.NONE' | translate }}</p>
+      }
+
+      @if (editing() !== undefined) {
+        <form class="flex flex-col gap-4 rounded-2xl bg-sunken p-4" [formGroup]="form" (ngSubmit)="save()" data-slot="plan-form">
+          <label class="flex flex-col gap-1.5">
+            <span hlmLabel>{{ 'PLANNING.PLANS.NAME' | translate }}</span>
+            <input hlmInput formControlName="name" maxlength="40" data-slot="plan-name"/>
+          </label>
+          <div class="flex flex-col gap-1.5">
+            <span hlmLabel id="plan-kind-label">{{ 'PLANNING.PLANS.KIND' | translate }}</span>
+            <div class="choice-track grid grid-cols-2 md:grid-cols-4" role="group" aria-labelledby="plan-kind-label">
+              @for (kind of kinds; track kind) {
+                <button type="button" hlmBtn variant="choice" size="sm" [attr.aria-pressed]="form.controls.kind.value === kind"
+                        (click)="setKind(kind)">{{ 'PLANNING.PLANS.KINDS.' + kind | translate }}</button>
+              }
+            </div>
+          </div>
+          @if (form.controls.kind.value !== 'UNLIMITED') {
+            <label class="flex flex-col gap-1.5 md:w-48">
+              <span hlmLabel>{{ 'PLANNING.PLANS.MAX.' + form.controls.kind.value | translate }}</span>
+              <input hlmInput type="number" formControlName="maxBookings" min="1" max="500" data-slot="plan-max"/>
+            </label>
+          }
+          <div class="flex flex-col gap-1.5">
+            <span hlmLabel id="plan-tracks-label">{{ 'PLANNING.PLANS.TRACKS' | translate }}</span>
+            <div class="flex flex-wrap gap-2" role="group" aria-labelledby="plan-tracks-label">
+              @for (t of tracks(); track t.id) {
+                <button type="button" hlmBtn variant="chip" size="sm" [attr.aria-pressed]="selectedTracks().includes(t.id)"
+                        (click)="toggleTrack(t.id)">{{ t.name }}</button>
+              }
+            </div>
+            <span class="text-xs text-muted-foreground">{{ 'PLANNING.PLANS.TRACKS_HINT' | translate }}</span>
+          </div>
+          <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" hlmBtn variant="ghost" (click)="editing.set(undefined)">{{ 'GLOBAL.CANCEL' | translate }}</button>
+            <button type="submit" hlmBtn [disabled]="isSaving() || form.invalid" data-slot="plan-save">{{ 'GLOBAL.SAVE' | translate }}</button>
+          </div>
+        </form>
+      } @else {
+        <button type="button" hlmBtn variant="outline" class="sm:self-start" (click)="startNew()" data-slot="new-plan">
+          <ng-icon name="heroPlus" aria-hidden="true"/>
+          {{ 'PLANNING.PLANS.NEW' | translate }}
+        </button>
+      }
+    }
+  </div>
+</section>
+
+<app-confirm-dialog [open]="toDelete() !== null" [destructive]="true" [title]="'PLANNING.PLANS.DELETE_TITLE' | translate"
+                    [description]="'PLANNING.PLANS.DELETE_DESC' | translate: {name: toDelete()?.name}"
+                    [confirmLabel]="'GLOBAL.DELETE' | translate" (confirmed)="confirmDelete()" (closed)="toDelete.set(null)"/>

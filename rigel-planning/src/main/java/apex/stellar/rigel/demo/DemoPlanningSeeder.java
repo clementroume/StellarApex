@@ -3,6 +3,8 @@ package apex.stellar.rigel.demo;
 import apex.stellar.rigel.client.AntaresClient.GymFacts;
 import apex.stellar.rigel.model.entities.Booking;
 import apex.stellar.rigel.model.entities.GymPlanningSettings;
+import apex.stellar.rigel.model.entities.MemberPlan;
+import apex.stellar.rigel.model.entities.Plan;
 import apex.stellar.rigel.model.entities.RecurringSlot;
 import apex.stellar.rigel.model.entities.Slot;
 import apex.stellar.rigel.model.entities.Track;
@@ -11,10 +13,13 @@ import apex.stellar.rigel.model.enums.BookingSource;
 import apex.stellar.rigel.model.enums.BookingStatus;
 import apex.stellar.rigel.model.enums.CancelReason;
 import apex.stellar.rigel.model.enums.Discipline;
+import apex.stellar.rigel.model.enums.PlanKind;
 import apex.stellar.rigel.model.enums.SessionType;
 import apex.stellar.rigel.model.enums.TrackColor;
 import apex.stellar.rigel.repository.BookingRepository;
 import apex.stellar.rigel.repository.GymPlanningSettingsRepository;
+import apex.stellar.rigel.repository.MemberPlanRepository;
+import apex.stellar.rigel.repository.PlanRepository;
 import apex.stellar.rigel.repository.RecurringSlotRepository;
 import apex.stellar.rigel.repository.SessionRefRepository;
 import apex.stellar.rigel.repository.SlotRepository;
@@ -77,6 +82,8 @@ public class DemoPlanningSeeder implements ApplicationRunner {
   private final SlotRepository slotRepository;
   private final BookingRepository bookingRepository;
   private final GymPlanningSettingsRepository settingsRepository;
+  private final PlanRepository planRepository;
+  private final MemberPlanRepository memberPlanRepository;
   private final GymFactsService gymFactsService;
   private final ScheduleService scheduleService;
   private final SessionRefRepository sessionRefRepository;
@@ -96,6 +103,8 @@ public class DemoPlanningSeeder implements ApplicationRunner {
    * @param slotRepository Classes.
    * @param bookingRepository Bookings.
    * @param settingsRepository Booking settings of the boxes.
+   * @param planRepository Plans of the boxes.
+   * @param memberPlanRepository Plans given to the members.
    * @param gymFactsService The box's zone.
    * @param scheduleService Writes the coming classes.
    * @param sessionRefRepository Sessions known from Aldebaran.
@@ -114,6 +123,8 @@ public class DemoPlanningSeeder implements ApplicationRunner {
       SlotRepository slotRepository,
       BookingRepository bookingRepository,
       GymPlanningSettingsRepository settingsRepository,
+      PlanRepository planRepository,
+      MemberPlanRepository memberPlanRepository,
       GymFactsService gymFactsService,
       ScheduleService scheduleService,
       SessionRefRepository sessionRefRepository,
@@ -129,6 +140,8 @@ public class DemoPlanningSeeder implements ApplicationRunner {
     this.slotRepository = slotRepository;
     this.bookingRepository = bookingRepository;
     this.settingsRepository = settingsRepository;
+    this.planRepository = planRepository;
+    this.memberPlanRepository = memberPlanRepository;
     this.gymFactsService = gymFactsService;
     this.scheduleService = scheduleService;
     this.sessionRefRepository = sessionRefRepository;
@@ -156,6 +169,7 @@ public class DemoPlanningSeeder implements ApplicationRunner {
               tx -> {
                 seed(ids, facts);
                 seedBookingRules(ids, facts);
+                seedPlans(ids, facts);
               });
           return;
         }
@@ -311,6 +325,63 @@ public class DemoPlanningSeeder implements ApplicationRunner {
               bookingRepository.save(late);
             });
     log.info("Demo planning: booking rules, waitlist and a late cancellation for '{}'", SPARTA_GYM);
+  }
+
+  /**
+   * Lot G (D294-D295), once per box (no plan yet marks it): four plans, three given. The athlete holds a
+   * pack from today (its coming bookings count), the multi-box account an unlimited plan, the hybrid
+   * athlete a weekly Haltéro plan (the WOD classes are refused to them). Plans stay optional.
+   */
+  private void seedPlans(Ids ids, GymFacts facts) {
+    if (!planRepository.findByGymIdAndArchivedAtIsNullOrderBySortOrderAscNameAsc(ids.gym()).isEmpty()) {
+      return;
+    }
+    Long halteroTrack =
+        trackRepository.findByGymIdAndArchivedAtIsNullOrderBySortOrderAscNameAsc(ids.gym()).stream()
+            .filter(t -> t.getSessionType() == SessionType.SPECIALTY)
+            .map(Track::getId)
+            .findFirst()
+            .orElse(null);
+    Plan unlimited = plan(ids.gym(), "Illimité", PlanKind.UNLIMITED, null, 0, null);
+    plan(ids.gym(), "3 cours / semaine", PlanKind.WEEKLY, 3, 1, null);
+    Plan pack = plan(ids.gym(), "Carte 10 cours", PlanKind.PACK, 10, 2, null);
+    Plan haltero = plan(ids.gym(), "Haltéro", PlanKind.WEEKLY, 2, 3, halteroTrack);
+    LocalDate today = GymFactsService.today(facts, clock);
+    Instant now = clock.instant();
+    List<Long> athletes = ids.athletes();
+    give(ids, athletes.getFirst(), pack, today, today.plusDays(90), now);
+    give(ids, athletes.get(1), unlimited, today.minusDays(30), null, now);
+    if (halteroTrack != null) {
+      give(ids, athletes.getLast(), haltero, today, null, now);
+    }
+    log.info("Demo planning: plans for '{}'", SPARTA_GYM);
+  }
+
+  private Plan plan(Long gymId, String name, PlanKind kind, Integer max, int order, Long trackId) {
+    return planRepository.save(
+        Plan.builder()
+            .gymId(gymId)
+            .name(name)
+            .kind(kind)
+            .maxBookings(max)
+            .sortOrder(order)
+            .trackIds(trackId == null ? new HashSet<>() : new HashSet<>(Set.of(trackId)))
+            .build());
+  }
+
+  private void give(Ids ids, Long userId, Plan plan, LocalDate from, LocalDate until, Instant now) {
+    memberPlanRepository.save(
+        MemberPlan.builder()
+            .gymId(ids.gym())
+            .userId(userId)
+            .plan(plan)
+            .validFrom(from)
+            .validUntil(until)
+            .createdBy(ids.owner())
+            .createdAt(now)
+            .updatedBy(ids.owner())
+            .updatedAt(now)
+            .build());
   }
 
   /** Books the demo athletes in some past classes, one of them absent now and then. */

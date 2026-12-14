@@ -14,6 +14,7 @@ import jakarta.validation.constraints.NotNull;
  *     deadline, 0 to 240.
  * @param noShowLimit Missed classes that block self-booking, 1 to 10, 0 = off.
  * @param noShowPeriodDays Sliding window of the missed classes, 7 to 90 days.
+ * @param plansRequired Whether a member needs a plan to book for themselves.
  */
 public record PlanningSettingsRequest(
     @NotNull(message = "{validation.settings.bookingWindow.range}")
@@ -31,4 +32,5 @@ public record PlanningSettingsRequest(
         Integer noShowLimit,
     @Min(value = 7, message = "{validation.settings.noShowPeriod.range}")
         @Max(value = 90, message = "{validation.settings.noShowPeriod.range}")
-        Integer noShowPeriodDays) {}
+        Integer noShowPeriodDays,
+    Boolean plansRequired) {}

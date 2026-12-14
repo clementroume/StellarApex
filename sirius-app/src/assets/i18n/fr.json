@@ -1922,7 +1922,9 @@
       "CANCELLATION_DEADLINE": "Délai d'annulation (minutes avant le cours, 0 = aucun)",
       "PROMOTION_MARGIN": "Marge de la liste d'attente (minutes avant le délai)",
       "NO_SHOW_LIMIT": "Cours manqués avant blocage (0 = désactivé)",
-      "NO_SHOW_PERIOD": "Période comptée (jours)"
+      "NO_SHOW_PERIOD": "Période comptée (jours)",
+      "PLANS_REQUIRED": "Formule obligatoire pour réserver",
+      "PLANS_REQUIRED_HINT": "Un membre sans formule ne peut pas réserver lui-même ; le staff peut toujours l'ajouter."
     },
     "COLORS": {
       "BLUE": "Bleu",
@@ -2020,6 +2022,76 @@
       "EXCUSE": "Excuser",
       "UNEXCUSE": "Ne plus excuser",
       "SEE": "Mes cours manqués"
+    },
+    "PLANS": {
+      "TITLE": "Formules",
+      "DESC": "Ce que tes membres peuvent réserver : illimité, un nombre de cours par semaine ou par mois, ou une carte. Une formule déjà attribuée est archivée, ses membres la gardent.",
+      "NONE": "Aucune formule : les membres réservent librement.",
+      "NEW": "Nouvelle formule",
+      "NAME": "Nom",
+      "KIND": "Type",
+      "KINDS": {
+        "UNLIMITED": "Illimitée",
+        "WEEKLY": "Par semaine",
+        "MONTHLY": "Par mois",
+        "PACK": "Carte"
+      },
+      "MAX": {
+        "WEEKLY": "Cours par semaine",
+        "MONTHLY": "Cours par mois",
+        "PACK": "Cours sur la carte"
+      },
+      "LIMIT": {
+        "UNLIMITED": "Illimitée",
+        "WEEKLY": "{{count}} cours / semaine",
+        "MONTHLY": "{{count}} cours / mois",
+        "PACK": "Carte de {{count}} cours"
+      },
+      "TRACKS": "Tracks",
+      "TRACKS_HINT": "Aucune sélection = toutes les tracks.",
+      "ALL_TRACKS": "toutes les tracks",
+      "SAVED": "Formule enregistrée.",
+      "DELETED": "Formule retirée.",
+      "LOAD_ERROR": "Impossible de charger les formules.",
+      "DELETE_TITLE": "Retirer cette formule ?",
+      "DELETE_DESC": "{{name}} ne sera plus proposée. Si des membres l'ont, elle est archivée et ils la gardent.",
+      "MEMBER_ACTION": "Formule",
+      "MEMBER_TITLE": "Formules de ce membre",
+      "MEMBER_NONE": "Aucune formule.",
+      "PLAN": "Formule",
+      "FROM": "Du",
+      "UNTIL": "Au (facultatif)",
+      "UNTIL_REQUIRED": "Au",
+      "GIVE": "Attribuer la formule",
+      "GIVEN": "Formule attribuée.",
+      "ENDED": "Formule terminée.",
+      "REMOVED": "Formule supprimée.",
+      "END_TODAY": "Terminer aujourd'hui",
+      "DAYS": "{{from}} → {{until}}",
+      "DAYS_OPEN": "Depuis le {{from}}",
+      "MINE": "Ma formule",
+      "MINE_NONE": "Aucune formule : demande à ta box.",
+      "USED": {
+        "WEEKLY": "{{used}} / {{max}} cours cette semaine",
+        "MONTHLY": "{{used}} / {{max}} cours ce mois-ci",
+        "PACK": "{{used}} / {{max}} cours utilisés"
+      },
+      "VALID_UNTIL": "Valable jusqu'au {{date}}",
+      "NEXT": "Ensuite : {{name}} à partir du {{date}}"
+    },
+    "PLAN_REFUSAL": {
+      "NO_PLAN": {
+        "SHORT": "Formule requise",
+        "LONG": "Ta box demande une formule pour réserver : demande au staff."
+      },
+      "TRACK_NOT_IN_PLAN": {
+        "SHORT": "Hors formule",
+        "LONG": "Ta formule ne comprend pas cette track."
+      },
+      "QUOTA_REACHED": {
+        "SHORT": "Formule épuisée",
+        "LONG": "Tu as utilisé tous les cours de ta formule sur cette période."
+      }
     }
   },
   "MY_GYMS": {

@@ -54,6 +54,7 @@ public class PlanningSettingsService {
         settings.promotionMarginMinutes(),
         settings.noShowLimit(),
         settings.noShowPeriodDays(),
+        settings.plansRequired(),
         gymFactsService.factsOf(gymId).timeZone(),
         new TrackResponse.Capabilities(security.canManage(gymId, principal)));
   }
@@ -82,6 +83,9 @@ public class PlanningSettingsService {
     }
     if (request.noShowPeriodDays() != null) {
       settings.setNoShowPeriodDays(request.noShowPeriodDays());
+    }
+    if (request.plansRequired() != null) {
+      settings.setPlansRequired(request.plansRequired());
     }
     repository.save(settings);
   }

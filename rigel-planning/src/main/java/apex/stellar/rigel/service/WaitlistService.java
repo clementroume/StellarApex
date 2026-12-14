@@ -49,6 +49,8 @@ public class WaitlistService {
   private final GymFactsService gymFactsService;
   private final PlanningSettingsService settingsService;
   private final StrikeService strikeService;
+  private final PlanService planService;
+  private final MemberCheckService memberCheckService;
   private final SlotService slotService;
   private final PlanningSecurity security;
   private final Clock clock;
@@ -62,6 +64,8 @@ public class WaitlistService {
    * @param gymFactsService Zone of the boxes.
    * @param settingsService Rules of the boxes.
    * @param strikeService Missed classes.
+   * @param planService Plans of the members.
+   * @param memberCheckService Roles of the members (Antares).
    * @param slotService Class responses.
    * @param security Rights.
    * @param clock Clock.
@@ -73,6 +77,8 @@ public class WaitlistService {
       GymFactsService gymFactsService,
       PlanningSettingsService settingsService,
       StrikeService strikeService,
+      PlanService planService,
+      MemberCheckService memberCheckService,
       SlotService slotService,
       PlanningSecurity security,
       Clock clock,
@@ -82,6 +88,8 @@ public class WaitlistService {
     this.gymFactsService = gymFactsService;
     this.settingsService = settingsService;
     this.strikeService = strikeService;
+    this.planService = planService;
+    this.memberCheckService = memberCheckService;
     this.slotService = slotService;
     this.security = security;
     this.clock = clock;
@@ -90,8 +98,8 @@ public class WaitlistService {
   }
 
   /**
-   * Joins the waitlist of a full class, for oneself: every booking check but the capacity, and a
-   * quota not already reached.
+   * Joins the waitlist of a full class, for oneself: every booking check but the capacity, the
+   * plan's track and a quota not already reached included (D292, D294).
    *
    * @param slotId The class.
    * @param principal The caller.
@@ -130,6 +138,7 @@ public class WaitlistService {
       throw BookingService.refused(refusal);
     }
     strikeService.requireNotBlocked(gymId, userId, settings, today);
+    planService.requireAllowed(slot, userId, settings, security.isStaff(gymId, principal));
     if (bookingRepository.existsOverlapping(
         userId, slot.getStartsAt(), slot.getEndsAt(), slotId)) {
       throw new BookingRefusedException("CLASS_OVERLAP", "error.booking.overlap");
@@ -266,6 +275,7 @@ public class WaitlistService {
     LocalDate today = GymFactsService.today(gymFactsService.factsOf(slot.getGymId()), clock);
     BookingSettings settings = settingsService.settingsOf(slot.getGymId());
     if (strikeService.blockedUntil(slot.getGymId(), userId, settings, today) != null
+        || !planAllows(slot, userId, settings)
         || bookingRepository.existsOverlapping(
             userId, slot.getStartsAt(), slot.getEndsAt(), slotId)) {
       return Outcome.SKIPPED;
@@ -285,6 +295,15 @@ public class WaitlistService {
     }
     log.debug("Class {}: member {} given a place from the waitlist", slotId, userId);
     return Outcome.PROMOTED;
+  }
+
+  /** The plan check of a promotion; staff need no plan (their role is asked only then). */
+  private boolean planAllows(Slot slot, Long userId, BookingSettings settings) {
+    PlanRules.Refusal refusal =
+        planService.checker(slot.getGymId(), userId, settings, false).refusal(slot);
+    return refusal == null
+        || (refusal == PlanRules.Refusal.NO_PLAN
+            && memberCheckService.isStaff(slot.getGymId(), userId));
   }
 
   private boolean promoting(Slot slot, Instant now) {

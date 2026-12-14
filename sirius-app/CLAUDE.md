@@ -297,7 +297,9 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   Antares display names); coaches = `GymAthlete.role` not ATHLETE (Rigel refuses the others). Times are the box's local
   times sent by Rigel (`date`, `startTime`), never converted; track colours are theme utilities (`trackDotClass`).
   Lot G: waitlist, cancellation deadline and missed classes follow `SlotResponse.capabilities` / `bookingRefusal`,
-  `next-class` (Today card, `GET /bookings/me/next`). Specs share `planning.testing.ts`.
+  `next-class` (Today card, `GET /bookings/me/next`). Plans (`features/planning/plans`): `plans-card` (My box ›
+  Settings, physical box), `member-plan-editor` (My box › Members, "Plan" action), the caller's plan in
+  "My bookings" (`GET /me/plans`); plan refusals shown from `bookingRefusal` (`planRefusal`). Specs share `planning.testing.ts`.
 
 ## Muscle model (3D)
 

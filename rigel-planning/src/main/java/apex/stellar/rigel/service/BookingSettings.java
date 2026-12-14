@@ -10,13 +10,15 @@ import apex.stellar.rigel.model.entities.GymPlanningSettings;
  * @param promotionMarginMinutes The waitlist stops this many minutes before the deadline.
  * @param noShowLimit Missed classes that block self-booking, or null when off.
  * @param noShowPeriodDays Sliding window of the missed classes, in days.
+ * @param plansRequired Whether a member needs a plan to book for themselves (D294).
  */
 public record BookingSettings(
     int bookingWindowDays,
     int cancellationDeadlineMinutes,
     int promotionMarginMinutes,
     Integer noShowLimit,
-    int noShowPeriodDays) {
+    int noShowPeriodDays,
+    boolean plansRequired) {
 
   /** Settings of a box that saved none. */
   public static final BookingSettings DEFAULTS =
@@ -25,7 +27,8 @@ public record BookingSettings(
           0,
           GymPlanningSettings.DEFAULT_PROMOTION_MARGIN_MINUTES,
           null,
-          GymPlanningSettings.DEFAULT_NO_SHOW_PERIOD_DAYS);
+          GymPlanningSettings.DEFAULT_NO_SHOW_PERIOD_DAYS,
+          false);
 
   /**
    * @param settings A box's row.
@@ -37,6 +40,7 @@ public record BookingSettings(
         settings.getCancellationDeadlineMinutes(),
         settings.getPromotionMarginMinutes(),
         settings.getNoShowLimit(),
-        settings.getNoShowPeriodDays());
+        settings.getNoShowPeriodDays(),
+        settings.isPlansRequired());
   }
 }

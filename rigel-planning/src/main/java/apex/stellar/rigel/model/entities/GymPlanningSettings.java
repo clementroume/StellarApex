@@ -54,4 +54,8 @@ public class GymPlanningSettings {
   @Column(name = "no_show_period_days", nullable = false)
   @Builder.Default
   private int noShowPeriodDays = DEFAULT_NO_SHOW_PERIOD_DAYS;
+
+  /** Without a plan a member cannot book for themselves (D294); false: free booking. */
+  @Column(name = "plans_required", nullable = false)
+  private boolean plansRequired;
 }

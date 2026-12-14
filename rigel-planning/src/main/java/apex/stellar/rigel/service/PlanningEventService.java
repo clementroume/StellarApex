@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -54,6 +55,7 @@ public class PlanningEventService {
   private final ParticipationService participationService;
   private final ApplicationEventPublisher events;
   private final GymFactsService gymFactsService;
+  private final PlanService planService;
   private final Clock clock;
 
   /**
@@ -162,6 +164,9 @@ public class PlanningEventService {
         recurringSlotRepository.findByGymIdAndCoachId(event.gymId(), event.userId())) {
       row.setCoachId(null);
     }
+    // The member's plans end (UTC day: the box may be gone, its zone unknown)
+    planService.endMemberPlans(
+        event.gymId(), event.userId(), LocalDate.now(clock.withZone(ZoneOffset.UTC)));
     log.info(
         "Membership ended (gym {}, user {}, {}): planning cleaned",
         event.gymId(),

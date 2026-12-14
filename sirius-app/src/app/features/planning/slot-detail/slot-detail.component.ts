@@ -25,7 +25,7 @@ import {PageComponent} from '../../../shared/component/page/page.component';
 import {ConfirmDialogComponent} from '../../../shared/component/confirm-dialog/confirm-dialog.component';
 import {NativeSelectDirective} from '../../../shared/component/native-select/native-select.directive';
 import {MemberNames} from '../member-names';
-import {deadlineTime, endTime, hhmm, trackDotClass} from '../planning.utils';
+import {deadlineTime, endTime, hhmm, planRefusal, trackDotClass} from '../planning.utils';
 import {heroArrowLeft, heroPencilSquare, heroPlus, heroXMark} from '@ng-icons/heroicons/outline';
 
 type Dialog = 'cancel-class' | 'delete-class' | 'late-cancel' | null;
@@ -315,6 +315,7 @@ export class SlotDetailComponent {
 
   // --- HELPERS ---
   protected readonly hhmm = hhmm;
+  protected readonly planRefusal = planRefusal;
   protected readonly endTime = endTime;
   protected readonly dotClass = trackDotClass;
 

@@ -8,7 +8,8 @@ import {HlmButton} from '@spartan-ng/helm/button';
 import {HlmBadge} from '@spartan-ng/helm/badge';
 import {HlmSpinner} from '@spartan-ng/helm/spinner';
 import {SlotService} from '../../../api/rigel/services/slot.service';
-import {MissedClassesResponse, SlotResponse} from '../../../api/rigel/models/planning.model';
+import {PlanService} from '../../../api/rigel/services/plan.service';
+import {MissedClassesResponse, MyPlanResponse, SlotResponse} from '../../../api/rigel/models/planning.model';
 import {AccessService} from '../../../core/services/access.service';
 import {NotificationService} from '../../../core/services/notification.service';
 import {BYPASS_LOADER} from '../../../core/interceptors/loading.interceptor';
@@ -19,7 +20,8 @@ import {StaffGymPickerComponent} from '../../box/staff-gym';
 import {addDays, localDate, mondayOf, weekRange} from '../../sessions/session.utils';
 import {planningGymSelection} from '../planning-gym';
 import {MemberNames} from '../member-names';
-import {endTime, hhmm, sortSlots, trackDotClass} from '../planning.utils';
+import {endTime, hhmm, planRefusal, sortSlots, trackDotClass} from '../planning.utils';
+import {planLimit} from '../plans/plan.utils';
 import {heroChevronLeft, heroChevronRight, heroCog6Tooth} from '@ng-icons/heroicons/outline';
 
 type Tab = 'planning' | 'mine';
@@ -42,6 +44,7 @@ type Tab = 'planning' | 'mine';
 export class ScheduleComponent {
   // --- INJECTIONS ---
   private readonly slotService = inject(SlotService);
+  private readonly planService = inject(PlanService);
   private readonly accessService = inject(AccessService);
   private readonly notificationService = inject(NotificationService);
   private readonly translate = inject(TranslateService);
@@ -57,6 +60,8 @@ export class ScheduleComponent {
   private readonly mine = signal<SlotResponse[]>([]);
   /** The caller's missed classes per box (D293), shown under their bookings. */
   protected readonly missed = signal<MissedClassesResponse[]>([]);
+  /** The caller's plan per box and what they used of its period (lot G, D294); boxes without plan nor rule left out. */
+  protected readonly myPlans = signal<MyPlanResponse[]>([]);
   /** Class whose late cancellation waits for a confirmation (D291). */
   protected readonly lateCancelSlot = signal<SlotResponse | null>(null);
   protected readonly isLoading = signal(false);
@@ -143,6 +148,10 @@ export class ScheduleComponent {
       next: missed => this.missed.set(missed),
       error: () => this.missed.set([])
     });
+    this.planService.getMyPlans(new HttpContext().set(BYPASS_LOADER, true)).subscribe({
+      next: plans => this.myPlans.set(plans.filter(p => p.current || p.next || p.plansRequired)),
+      error: () => this.myPlans.set([])
+    });
   }
 
   private reload(): void {
@@ -217,6 +226,7 @@ export class ScheduleComponent {
 
   // --- HELPERS ---
   protected readonly hhmm = hhmm;
+  protected readonly planRefusal = planRefusal;
   protected readonly endTime = endTime;
   protected readonly dotClass = trackDotClass;
 
@@ -272,6 +282,8 @@ export class ScheduleComponent {
     return slot.status === 'CANCELLED'
       || (booking?.status === 'CANCELLED' && booking.cancelReason !== 'ATHLETE' && booking.cancelReason !== 'PROMOTED_ELSEWHERE');
   }
+
+  protected readonly limit = planLimit;
 
   protected missedOf(gymId: number): MissedClassesResponse | undefined {
     return this.missed().find(m => m.gymId === gymId);

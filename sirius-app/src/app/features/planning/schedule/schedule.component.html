@@ -96,6 +96,8 @@
                         (click)="joinWaitlist(slot)">{{ 'PLANNING.ACTIONS.JOIN_WAITLIST' | translate }}</button>
               } @else if (slot.bookingRefusal === 'BOOKING_BLOCKED') {
                 <span class="text-xs text-destructive">{{ 'PLANNING.BLOCKED_SHORT' | translate }}</span>
+              } @else if (planRefusal(slot); as code) {
+                <span class="max-w-28 text-right text-xs text-muted-foreground" data-slot="plan-refusal">{{ 'PLANNING.PLAN_REFUSAL.' + code + '.SHORT' | translate }}</span>
               } @else if (slot.status === 'SCHEDULED' && !slot.started && isFull(slot)) {
                 <span hlmBadge>{{ 'PLANNING.FULL' | translate }}</span>
               } @else if (opensOn(slot); as opens) {
@@ -114,6 +116,35 @@
     } @else if (hasError()) {
       <p class="text-sm text-destructive">{{ 'PLANNING.MESSAGES.LOAD_ERROR' | translate }}</p>
     } @else {
+      @for (box of myPlans(); track box.gymId) {
+        <section class="mb-6 flex flex-col gap-1 rounded-3xl bg-card p-4 shadow-card" [attr.aria-labelledby]="'plan-title-' + box.gymId"
+                 data-slot="my-plan">
+          <h2 [id]="'plan-title-' + box.gymId" class="text-sm font-bold text-muted-foreground">
+            {{ 'PLANNING.PLANS.MINE' | translate }}@if (severalBoxes()) { · {{ gymName(box.gymId) }} }
+          </h2>
+          @if (box.current; as given) {
+            <span class="text-lg font-bold">{{ given.plan.name }}</span>
+            @if (box.used !== null && box.used !== undefined && given.plan.maxBookings) {
+              <span class="text-sm" data-slot="plan-usage">
+                {{ 'PLANNING.PLANS.USED.' + given.plan.kind | translate: {used: box.used, max: given.plan.maxBookings} }}
+              </span>
+            } @else {
+              <span class="text-sm text-muted-foreground">{{ limit(given.plan).key | translate: limit(given.plan).params }}</span>
+            }
+            @if (given.validUntil) {
+              <span class="text-xs text-muted-foreground">{{ 'PLANNING.PLANS.VALID_UNTIL' | translate: {date: shortDate(given.validUntil)} }}</span>
+            }
+          } @else {
+            <span class="text-sm text-muted-foreground">{{ 'PLANNING.PLANS.MINE_NONE' | translate }}</span>
+          }
+          @if (box.next; as next) {
+            <span class="text-xs text-muted-foreground">
+              {{ 'PLANNING.PLANS.NEXT' | translate: {name: next.plan.name, date: shortDate(next.validFrom)} }}
+            </span>
+          }
+        </section>
+      }
+
       <section class="mb-6 flex flex-col gap-2" aria-labelledby="upcoming-title">
         <h2 id="upcoming-title" class="text-lg font-bold">{{ 'PLANNING.MINE.UPCOMING' | translate }}</h2>
         <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="upcoming">

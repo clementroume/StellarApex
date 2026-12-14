@@ -274,6 +274,47 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
       Limit limit);
 
   /**
+   * A member's places in a box's classes over local days, whatever the source or the attendance
+   * (D294: an absence uses its place).
+   *
+   * @param gymId The box.
+   * @param userId The member.
+   * @param from First day.
+   * @param to Last day.
+   * @return Classes booked.
+   */
+  @Query(
+      "select count(b) from Booking b join b.slot s where s.gymId = :gymId and b.userId = :userId"
+          + " and b.status = apex.stellar.rigel.model.enums.BookingStatus.BOOKED"
+          + " and s.localDate between :from and :to")
+  long countBookedBetween(
+      @Param("gymId") Long gymId,
+      @Param("userId") Long userId,
+      @Param("from") LocalDate from,
+      @Param("to") LocalDate to);
+
+  /**
+   * Same as {@link #countBookedBetween}, on some tracks only (a plan that opens some tracks counts them alone).
+   *
+   * @param gymId The box.
+   * @param userId The member.
+   * @param from First day.
+   * @param to Last day.
+   * @param trackIds The tracks counted, not empty.
+   * @return Classes booked on those tracks.
+   */
+  @Query(
+      "select count(b) from Booking b join b.slot s where s.gymId = :gymId and b.userId = :userId"
+          + " and b.status = apex.stellar.rigel.model.enums.BookingStatus.BOOKED"
+          + " and s.localDate between :from and :to and s.track.id in :trackIds")
+  long countBookedBetweenOnTracks(
+      @Param("gymId") Long gymId,
+      @Param("userId") Long userId,
+      @Param("from") LocalDate from,
+      @Param("to") LocalDate to,
+      @Param("trackIds") Collection<Long> trackIds);
+
+  /**
    * Serializes a member's own bookings (overlap check, D265).
    *
    * @param userId The member.

@@ -12,7 +12,7 @@ export type Attendance = 'PRESENT' | 'ABSENT';
 
 /** Codes of a refused booking (409 ProblemDetail `code`). */
 export type BookingRefusal = 'CLASS_FULL' | 'BOOKING_NOT_OPEN' | 'CLASS_STARTED' | 'CLASS_CANCELLED' | 'CLASS_OVERLAP'
-  | 'CLASS_NOT_STARTED' | 'BOOKING_BLOCKED' | 'CLASS_NOT_FULL';
+  | 'CLASS_NOT_STARTED' | 'BOOKING_BLOCKED' | 'CLASS_NOT_FULL' | 'NO_PLAN' | 'TRACK_NOT_IN_PLAN' | 'QUOTA_REACHED';
 export type MissedKind = 'ABSENT' | 'LATE_CANCEL';
 
 export const TRACK_COLORS: TrackColor[] = ['BLUE', 'GREEN', 'AMBER', 'RED', 'VIOLET', 'TEAL'];
@@ -169,6 +169,8 @@ export interface PlanningSettingsResponse {
   // Missed classes that block self-booking, null = off (D293)
   noShowLimit?: number | null;
   noShowPeriodDays: number;
+  // Without a plan a member cannot book for themselves (D294)
+  plansRequired: boolean;
   // Read-only here: changed in the box settings (Antares)
   timeZone: string;
   capabilities: {canModify: boolean};
@@ -181,6 +183,7 @@ export interface PlanningSettingsRequest {
   promotionMarginMinutes?: number | null;
   noShowLimit?: number | null;
   noShowPeriodDays?: number | null;
+  plansRequired?: boolean | null;
 }
 
 /** A missed class of the caller (D293). */
@@ -202,4 +205,62 @@ export interface MissedClassesResponse {
   // First day the member books again, when blocked
   blockedUntil?: string | null;
   missed: MissedClassResponse[];
+}
+
+// --- Plans (lot G, D294-D295) ---
+
+export type PlanKind = 'UNLIMITED' | 'WEEKLY' | 'MONTHLY' | 'PACK';
+export const PLAN_KINDS: PlanKind[] = ['UNLIMITED', 'WEEKLY', 'MONTHLY', 'PACK'];
+
+/** A plan of a box ("3 cours / semaine", "Carte 10 cours"...). */
+export interface PlanResponse {
+  id: number;
+  gymId: number;
+  name: string;
+  kind: PlanKind;
+  // Classes per period, null for unlimited
+  maxBookings?: number | null;
+  // Tracks it opens, empty = every track
+  trackIds: number[];
+  sortOrder: number;
+  archived: boolean;
+  capabilities: {canModify: boolean};
+}
+
+export interface PlanRequest {
+  name: string;
+  kind: PlanKind;
+  maxBookings?: number | null;
+  trackIds: number[];
+  sortOrder?: number | null;
+}
+
+/** A plan given to a member over local days (yyyy-MM-dd, last day included, null = no end). */
+export interface MemberPlanResponse {
+  id: number;
+  gymId: number;
+  userId: number;
+  plan: PlanResponse;
+  validFrom: string;
+  validUntil?: string | null;
+  capabilities: {canModify: boolean};
+}
+
+export interface MemberPlanRequest {
+  // Ignored when changing the days
+  planId?: number | null;
+  validFrom: string;
+  validUntil?: string | null;
+}
+
+/** The caller's plan in a box and what they used of today's period. */
+export interface MyPlanResponse {
+  gymId: number;
+  plansRequired: boolean;
+  current?: MemberPlanResponse | null;
+  // Null without limit
+  used?: number | null;
+  periodFrom?: string | null;
+  periodTo?: string | null;
+  next?: MemberPlanResponse | null;
 }

@@ -83,7 +83,8 @@ export class ScheduleManageComponent {
     cancellationDeadlineMinutes: [0, [Validators.required, Validators.min(0), Validators.max(1440)]],
     promotionMarginMinutes: [30, [Validators.required, Validators.min(0), Validators.max(240)]],
     noShowLimit: [0, [Validators.required, Validators.min(0), Validators.max(10)]],
-    noShowPeriodDays: [30, [Validators.required, Validators.min(7), Validators.max(90)]]
+    noShowPeriodDays: [30, [Validators.required, Validators.min(7), Validators.max(90)]],
+    plansRequired: [false]
   });
   protected readonly trackForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(40)]],
@@ -146,7 +147,8 @@ export class ScheduleManageComponent {
           cancellationDeadlineMinutes: settings.cancellationDeadlineMinutes,
           promotionMarginMinutes: settings.promotionMarginMinutes,
           noShowLimit: settings.noShowLimit ?? 0,
-          noShowPeriodDays: settings.noShowPeriodDays
+          noShowPeriodDays: settings.noShowPeriodDays,
+          plansRequired: settings.plansRequired
         });
         this.isLoading.set(false);
       },

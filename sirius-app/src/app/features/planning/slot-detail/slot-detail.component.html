@@ -70,7 +70,8 @@
         }
 
         <!-- The caller's own booking -->
-        @if (isBooked() || isWaiting() || s.capabilities.canBook || s.capabilities.canJoinWaitlist || s.bookingRefusal === 'BOOKING_BLOCKED') {
+        @if (isBooked() || isWaiting() || s.capabilities.canBook || s.capabilities.canJoinWaitlist || s.bookingRefusal === 'BOOKING_BLOCKED'
+          || planRefusal(s)) {
           <div class="flex items-center justify-between gap-2 border-t border-foreground/10 pt-3" data-slot="my-booking">
             @if (isBooked()) {
               <span class="flex flex-col gap-0.5">
@@ -99,6 +100,8 @@
               <button type="button" hlmBtn variant="outline" [disabled]="isBusy()" (click)="joinWaitlist()" data-slot="join-waitlist">
                 {{ 'PLANNING.ACTIONS.JOIN_WAITLIST' | translate }}
               </button>
+            } @else if (planRefusal(s); as code) {
+              <span class="text-sm text-muted-foreground" data-slot="plan-refusal">{{ 'PLANNING.PLAN_REFUSAL.' + code + '.LONG' | translate }}</span>
             } @else {
               <span class="text-sm text-destructive">{{ 'PLANNING.BLOCKED' | translate }}</span>
               <a routerLink="/box/schedule" class="text-sm text-primary hover:underline">{{ 'PLANNING.MISSED.SEE' | translate }}</a>

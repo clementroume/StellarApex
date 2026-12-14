@@ -1,6 +1,6 @@
 import {MembershipSummary} from '../../api/antares/models/membership.model';
 import {Discipline} from '../../api/aldebaran/models/session.model';
-import {SlotResponse, TrackColor} from '../../api/rigel/models/planning.model';
+import {BookingRefusal, SlotResponse, TrackColor} from '../../api/rigel/models/planning.model';
 
 /** Theme utility drawing each track colour (no hard-coded colour: the palette decides). */
 const TRACK_DOT: Record<TrackColor, string> = {
@@ -45,6 +45,14 @@ export function deadlineTime(slot: Pick<SlotResponse, 'startTime' | 'startsAt' |
     dayBefore = true;
   }
   return {time: `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`, dayBefore};
+}
+
+/** Refusals of a member's plan (lot G, D294), shown with their own message. */
+export const PLAN_REFUSALS: BookingRefusal[] = ['NO_PLAN', 'TRACK_NOT_IN_PLAN', 'QUOTA_REACHED'];
+
+/** The plan refusal of a class for the caller, or null. */
+export function planRefusal(slot: Pick<SlotResponse, 'bookingRefusal'>): BookingRefusal | null {
+  return slot.bookingRefusal && PLAN_REFUSALS.includes(slot.bookingRefusal) ? slot.bookingRefusal : null;
 }
 
 export function planningBoxes(memberships: MembershipSummary[]): MembershipSummary[] {

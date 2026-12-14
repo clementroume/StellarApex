@@ -41,6 +41,7 @@ public class SlotViewService {
   private final PlanningSettingsService settingsService;
   private final GymFactsService gymFactsService;
   private final StrikeService strikeService;
+  private final PlanService planService;
   private final PlanningSecurity security;
   private final Clock clock;
 
@@ -106,15 +107,17 @@ public class SlotViewService {
     LocalDate today = GymFactsService.today(facts, clock);
     BookingSettings settings = settingsService.settingsOf(gymId);
     boolean member = principal.isMemberOf(gymId);
+    boolean staff = security.isStaff(gymId, principal);
     return new GymContext(
         today,
         ZoneId.of(facts.timeZone()),
         settings,
         member && strikeService.blockedUntil(gymId, principal.getId(), settings, today) != null,
         member,
-        security.isStaff(gymId, principal),
+        staff,
         security.canManage(gymId, principal),
-        security.canLink(gymId, principal));
+        security.canLink(gymId, principal),
+        member ? planService.checker(gymId, principal.getId(), settings, staff) : null);
   }
 
   private SlotResponse toResponse(
@@ -140,16 +143,24 @@ public class SlotViewService {
             booked,
             slot.getCapacity());
     String bookingRefusal = null;
+    // The plan's refusal (D294), counted once per period for the whole list
+    PlanRules.Refusal planRefusal =
+        ctx.member() && !myBooked && !myWaiting && slot.isScheduled() && !started
+            ? ctx.plans().refusal(slot)
+            : null;
     if (ctx.member() && !myBooked && !myWaiting) {
       if (refusal != null && refusal != Refusal.FULL) {
         bookingRefusal = BookingService.refused(refusal).getCode();
       } else if (ctx.blocked()) {
         bookingRefusal = "BOOKING_BLOCKED";
+      } else if (planRefusal != null) {
+        bookingRefusal = planRefusal.code();
       } else if (refusal == Refusal.FULL) {
         bookingRefusal = "CLASS_FULL";
       }
     }
-    boolean free = ctx.member() && !myBooked && !myWaiting && !ctx.blocked();
+    boolean free =
+        ctx.member() && !myBooked && !myWaiting && !ctx.blocked() && planRefusal == null;
     boolean canBook = free && refusal == null;
     boolean canJoinWaitlist = free && refusal == Refusal.FULL;
     boolean canCancelBooking = myBooked && (!started || ctx.staff());
@@ -206,5 +217,6 @@ public class SlotViewService {
       boolean member,
       boolean staff,
       boolean manage,
-      boolean link) {}
+      boolean link,
+      PlanService.Checker plans) {}
 }

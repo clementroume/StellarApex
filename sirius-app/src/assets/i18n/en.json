@@ -1922,7 +1922,9 @@
       "CANCELLATION_DEADLINE": "Cancellation deadline (minutes before the class, 0 = none)",
       "PROMOTION_MARGIN": "Waitlist margin (minutes before the deadline)",
       "NO_SHOW_LIMIT": "Missed classes before blocking (0 = off)",
-      "NO_SHOW_PERIOD": "Window counted (days)"
+      "NO_SHOW_PERIOD": "Window counted (days)",
+      "PLANS_REQUIRED": "Plan required to book",
+      "PLANS_REQUIRED_HINT": "A member without a plan cannot book for themselves; staff still add them."
     },
     "COLORS": {
       "BLUE": "Blue",
@@ -2020,6 +2022,76 @@
       "EXCUSE": "Excuse",
       "UNEXCUSE": "Count again",
       "SEE": "My missed classes"
+    },
+    "PLANS": {
+      "TITLE": "Plans",
+      "DESC": "What your members can book: unlimited, a number of classes a week or a month, or a pack. A plan already given is archived, its members keep it.",
+      "NONE": "No plan yet: members book freely.",
+      "NEW": "New plan",
+      "NAME": "Name",
+      "KIND": "Kind",
+      "KINDS": {
+        "UNLIMITED": "Unlimited",
+        "WEEKLY": "Per week",
+        "MONTHLY": "Per month",
+        "PACK": "Pack"
+      },
+      "MAX": {
+        "WEEKLY": "Classes a week",
+        "MONTHLY": "Classes a month",
+        "PACK": "Classes in the pack"
+      },
+      "LIMIT": {
+        "UNLIMITED": "Unlimited",
+        "WEEKLY": "{{count}} per week",
+        "MONTHLY": "{{count}} per month",
+        "PACK": "Pack of {{count}}"
+      },
+      "TRACKS": "Tracks",
+      "TRACKS_HINT": "None selected = every track.",
+      "ALL_TRACKS": "every track",
+      "SAVED": "Plan saved.",
+      "DELETED": "Plan removed.",
+      "LOAD_ERROR": "Could not load the plans.",
+      "DELETE_TITLE": "Remove this plan?",
+      "DELETE_DESC": "{{name}} will no longer be offered. If members have it, it is archived and they keep it.",
+      "MEMBER_ACTION": "Plan",
+      "MEMBER_TITLE": "Plans of this member",
+      "MEMBER_NONE": "No plan.",
+      "PLAN": "Plan",
+      "FROM": "From",
+      "UNTIL": "Until (optional)",
+      "UNTIL_REQUIRED": "Until",
+      "GIVE": "Give the plan",
+      "GIVEN": "Plan given.",
+      "ENDED": "Plan ended.",
+      "REMOVED": "Plan deleted.",
+      "END_TODAY": "End today",
+      "DAYS": "{{from}} → {{until}}",
+      "DAYS_OPEN": "From {{from}}",
+      "MINE": "My plan",
+      "MINE_NONE": "No plan: ask your box.",
+      "USED": {
+        "WEEKLY": "{{used}} / {{max}} classes this week",
+        "MONTHLY": "{{used}} / {{max}} classes this month",
+        "PACK": "{{used}} / {{max}} classes used"
+      },
+      "VALID_UNTIL": "Valid until {{date}}",
+      "NEXT": "Next: {{name}} from {{date}}"
+    },
+    "PLAN_REFUSAL": {
+      "NO_PLAN": {
+        "SHORT": "Plan needed",
+        "LONG": "Your box asks for a plan to book: ask the staff."
+      },
+      "TRACK_NOT_IN_PLAN": {
+        "SHORT": "Not in your plan",
+        "LONG": "Your plan does not include this track."
+      },
+      "QUOTA_REACHED": {
+        "SHORT": "Plan used up",
+        "LONG": "You have used every class of your plan for this period."
+      }
     }
   },
   "MY_GYMS": {

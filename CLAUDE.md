@@ -189,6 +189,9 @@ and a virtual programming); there is no "active gym" in requests.
   class), a waitlist (the first eligible member waiting gets a freed place after the commit, until
   `promotion_margin_minutes` before the deadline), missed classes (absences + late cancellations, excused by staff)
   blocking self-booking over a sliding period when the box sets a limit (`BOOKING_BLOCKED`).
+  Plans (D294-D295): `MANAGE_SETTINGS` defines them (unlimited, N a week / a month, pack; tracks opened),
+  `MANAGE_MEMBERSHIPS` gives them over days; a member's plan bounds self-booking and the waitlist (`NO_PLAN`
+  when the box requires one, staff exempt; `TRACK_NOT_IN_PLAN`, `QUOTA_REACHED`).
   `SlotResponse.capabilities {canBook, canCancelBooking, canJoinWaitlist, canLeaveWaitlist, cancelIsLate, canManage,
   canTakeAttendance, canLink}`.
 - Gym settings: `MANAGE_SETTINGS`; deletion and ownership transfer: holder or admin (`@security.isGymHolder`);

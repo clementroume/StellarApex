@@ -84,7 +84,7 @@
         @if (e.kind === 'one-off') {
           <label class="flex flex-col gap-1.5">
             <span hlmLabel>{{ 'PLANNING.FIELDS.DATE' | translate }}</span>
-            <input hlmInput type="date" formControlName="date" [min]="today"/>
+            <input hlmInput type="date" formControlName="date" [min]="today" data-slot="slot-date"/>
           </label>
         } @else {
           <label class="flex flex-col gap-1.5">
@@ -246,6 +246,13 @@
                 <input hlmInput type="number" formControlName="noShowPeriodDays" min="7" max="90"/>
               </label>
             </div>
+            <label class="flex items-start gap-3 py-1">
+              <input type="checkbox" role="switch" class="switch mt-0.5" formControlName="plansRequired" data-slot="plans-required"/>
+              <span class="flex flex-col">
+                <span class="text-sm font-bold">{{ 'PLANNING.FIELDS.PLANS_REQUIRED' | translate }}</span>
+                <span class="text-xs text-muted-foreground">{{ 'PLANNING.FIELDS.PLANS_REQUIRED_HINT' | translate }}</span>
+              </span>
+            </label>
             <p class="text-xs text-muted-foreground">{{ 'PLANNING.MANAGE.SETTINGS_HINT' | translate }}</p>
             <p class="text-xs text-muted-foreground">{{ 'PLANNING.MANAGE.ZONE' | translate: {zone: st.timeZone} }}</p>
           </div>
