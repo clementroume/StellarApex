@@ -22,7 +22,8 @@ import {planningGymSelection} from '../planning-gym';
 import {MemberNames} from '../member-names';
 import {endTime, hhmm, planRefusal, sortSlots, trackDotClass} from '../planning.utils';
 import {planLimit} from '../plans/plan.utils';
-import {heroChevronLeft, heroChevronRight, heroCog6Tooth} from '@ng-icons/heroicons/outline';
+import {heroChartBar, heroChevronLeft, heroChevronRight, heroCog6Tooth} from '@ng-icons/heroicons/outline';
+import {MyAttendanceComponent} from '../attendance/my-attendance.component';
 
 type Tab = 'planning' | 'mine';
 
@@ -32,12 +33,12 @@ type Tab = 'planning' | 'mine';
  * `capabilities` and `bookingRefusal`; Rigel decides.
  */
 @Component({
-  viewProviders: [provideIcons({heroChevronLeft, heroChevronRight, heroCog6Tooth})],
+  viewProviders: [provideIcons({heroChartBar, heroChevronLeft, heroChevronRight, heroCog6Tooth})],
   providers: [MemberNames],
   selector: 'app-schedule',
   standalone: true,
   imports: [RouterLink, TranslatePipe, NgIcon, HlmButton, HlmBadge, HlmSpinner, PageComponent, StaffGymPickerComponent,
-    ConfirmDialogComponent],
+    ConfirmDialogComponent, MyAttendanceComponent],
   templateUrl: './schedule.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
@@ -94,6 +95,13 @@ export class ScheduleComponent {
     const id = this.gym.gymId();
     return id !== null && this.accessService.hasGymPermission(id, 'MANAGE_SCHEDULE');
   });
+  /** Staff of any role see the attendance of the box (D298). */
+  protected readonly isStaff = computed(() => {
+    const id = this.gym.gymId();
+    return id !== null && this.accessService.staffGyms().some(m => m.gymId === id);
+  });
+  /** Box name of a summary, only when the user belongs to several boxes. */
+  protected readonly boxName = (gymId: number): string | null => this.severalBoxes() ? this.gymName(gymId) : null;
   /** Box name of a booking, shown when the user belongs to several boxes. */
   protected readonly severalBoxes = computed(() => this.gym.candidates().length > 1);
 

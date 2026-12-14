@@ -323,4 +323,61 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
       value = "SELECT pg_advisory_xact_lock(hashtextextended('rigel.booking', :userId))",
       nativeQuery = true)
   Object lockMember(@Param("userId") Long userId);
+
+  /**
+   * Every booking row of some classes (attendance statistics, D298).
+   *
+   * @param slotIds The classes.
+   * @return Their rows.
+   */
+  @Query("select b from Booking b where b.slot.id in :slotIds")
+  List<Booking> findBySlotIds(@Param("slotIds") Collection<Long> slotIds);
+
+  /**
+   * Each member's last class done in a box: booked, not marked absent, begun (D298).
+   *
+   * @param gymId The box.
+   * @param now The current instant.
+   * @return Pairs {@code [userId, LocalDate]}.
+   */
+  @Query(
+      "select b.userId, max(s.localDate) from Booking b join b.slot s where s.gymId = :gymId"
+          + " and b.status = apex.stellar.rigel.model.enums.BookingStatus.BOOKED"
+          + " and (b.attendance is null or b.attendance <> apex.stellar.rigel.model.enums.Attendance.ABSENT)"
+          + " and s.status = apex.stellar.rigel.model.enums.SlotStatus.SCHEDULED"
+          + " and s.startsAt < :now group by b.userId")
+  List<Object[]> findLastClassDays(@Param("gymId") Long gymId, @Param("now") Instant now);
+
+  /**
+   * A member's rows in a box between two days, with their class and track, latest first.
+   *
+   * @param gymId The box.
+   * @param userId The member.
+   * @param from First local day.
+   * @param to Last local day.
+   * @return The rows.
+   */
+  @Query(
+      "select b from Booking b join fetch b.slot s join fetch s.track where s.gymId = :gymId"
+          + " and b.userId = :userId and s.localDate between :from and :to"
+          + " order by s.startsAt desc")
+  List<Booking> findMemberBetween(
+      @Param("gymId") Long gymId,
+      @Param("userId") Long userId,
+      @Param("from") LocalDate from,
+      @Param("to") LocalDate to);
+
+  /**
+   * A member's rows in every box between two days, with their class (summary, D299).
+   *
+   * @param userId The member.
+   * @param from First local day.
+   * @param to Last local day.
+   * @return The rows.
+   */
+  @Query(
+      "select b from Booking b join fetch b.slot s where b.userId = :userId"
+          + " and s.localDate between :from and :to")
+  List<Booking> findMineBetween(
+      @Param("userId") Long userId, @Param("from") LocalDate from, @Param("to") LocalDate to);
 }

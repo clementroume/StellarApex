@@ -8,6 +8,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {ScheduleComponent} from './schedule.component';
 import {APP_ICONS} from '../../../app.config';
 import {SlotService} from '../../../api/rigel/services/slot.service';
+import {AttendanceService} from '../../../api/rigel/services/attendance.service';
 import {UserService} from '../../../api/antares/services/user.service';
 import {AccessService} from '../../../core/services/access.service';
 import {DisplayGymService} from '../../../core/services/display-gym.service';
@@ -31,6 +32,8 @@ describe('ScheduleComponent', () => {
     refreshNeeded$: EMPTY
   };
   const notifications = {showSuccess: vi.fn(), showError: vi.fn()};
+  const attendance = {getMySummary: vi.fn().mockName('AttendanceService.getMySummary')};
+  const staffGyms = signal<MembershipSummary[]>([]);
   const memberships = signal<MembershipSummary[]>([]);
 
   const init = () => {
@@ -56,10 +59,13 @@ describe('ScheduleComponent', () => {
     slotService.joinWaitlist.mockReturnValue(of({}));
     slotService.leaveWaitlist.mockReturnValue(of({}));
     slotService.getMissed.mockReturnValue(of([]));
+    attendance.getMySummary.mockReturnValue(of([]));
+    staffGyms.set([]);
     await TestBed.configureTestingModule({
       imports: [ScheduleComponent],
       providers: [provideRouter([]), provideTranslateService(), provideIcons(APP_ICONS),
         {provide: SlotService, useValue: slotService},
+        {provide: AttendanceService, useValue: attendance},
         {provide: UserService, useValue: {getDisplayNames: vi.fn().mockReturnValue(of([{id: 8, displayName: 'Léa C.'}]))}},
         {provide: NotificationService, useValue: notifications},
         {provide: DisplayGymService, useValue: {gymId: signal(null)}},
@@ -67,6 +73,7 @@ describe('ScheduleComponent', () => {
           provide: AccessService, useValue: {
             memberships, userId: signal(3),
             gymsWithPermission: () => [],
+            staffGyms: () => staffGyms(),
             hasGymPermission: () => false
           }
         }]
@@ -121,7 +128,7 @@ describe('ScheduleComponent', () => {
 
   it('offers the recurring week to MANAGE_SCHEDULE staff', async () => {
     TestBed.overrideProvider(AccessService, {useValue: {
-      memberships, userId: signal(3), gymsWithPermission: () => [], hasGymPermission: () => true
+      memberships, userId: signal(3), gymsWithPermission: () => [], staffGyms: () => [], hasGymPermission: () => true
     }});
     init();
     expect(text()).toContain('PLANNING.MANAGE.TITLE');
@@ -185,5 +192,26 @@ describe('ScheduleComponent', () => {
     expect(missed).toContain('PLANNING.MISSED.BLOCKED');
     expect(missed).toContain('PLANNING.MISSED.ABSENT');
     expect(missed).toContain('PLANNING.MISSED.EXCUSED');
+  });
+
+  it('opens the attendance to the staff only (D298)', () => {
+    init();
+    expect(fixture.nativeElement.querySelector('[data-slot="stats-link"]')).toBeNull();
+    staffGyms.set([box({gymRole: 'COACH'})]);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-slot="stats-link"]')).not.toBeNull();
+  });
+
+  it("shows the athlete's attendance weeks in My bookings (D299)", () => {
+    attendance.getMySummary.mockReturnValue(of([
+      {gymId: 4, weeks: [{monday: mondayOf(today), booked: 3, present: 2, absent: 1, lateCancels: 0}]},
+      {gymId: 5, weeks: [{monday: mondayOf(today), booked: 0, present: 0, absent: 0, lateCancels: 0}]}
+    ]));
+    init();
+    (fixture.nativeElement.querySelector('[data-slot="tab-mine"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const sections = fixture.nativeElement.querySelectorAll('[data-slot="my-attendance"]');
+    expect(sections.length).toBe(1);
+    expect(sections[0].textContent).toContain('PLANNING.SUMMARY.TOTAL');
   });
 });

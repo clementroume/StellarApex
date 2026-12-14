@@ -1,4 +1,10 @@
 <app-page [title]="'PLANNING.TITLE' | translate" [subtitle]="'PLANNING.SUBTITLE' | translate">
+  @if (isStaff()) {
+    <a pageActions hlmBtn variant="outline" routerLink="/box/schedule/stats" data-slot="stats-link">
+      <ng-icon name="heroChartBar" aria-hidden="true"/>
+      {{ 'PLANNING.STATS.TITLE' | translate }}
+    </a>
+  }
   @if (canManage()) {
     <a pageActions hlmBtn variant="outline" routerLink="/box/schedule/manage">
       <ng-icon name="heroCog6Tooth" aria-hidden="true"/>
@@ -245,6 +251,8 @@
           </ul>
         </section>
       }
+
+      <app-my-attendance [boxName]="boxName"/>
     }
   }
 

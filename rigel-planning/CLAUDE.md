@@ -17,7 +17,7 @@ RabbitMQ, Docker required; `BaseIntegrationTest.as(request, userId, memberships)
 - Facts Rigel cannot know come from Antares (`client/AntaresClient`: gym type and zone, member role; 503 on failure,
   never allowed by default). Zone and type through `GymFactsService` (Redis cache, evicted on `antares.gym.zone-changed`).
   Every "today" goes through the `Clock` and the box's zone (`GymFactsService.today`).
-- Pure rules: `Recurrence` (days, instants, horizon), `BookingRules` (self booking, deadline), `WaitlistRules`, `PenaltyRules` (missed classes, lot G), `PlanRules`
+- Pure rules: `Recurrence` (days, instants, horizon), `BookingRules` (self booking, deadline), `WaitlistRules`, `PenaltyRules` (missed classes, lot G), `AttendanceStats` (attendance figures, computed when read), `PlanRules`
   (plan periods, quota, tracks; `PlanService.checker` for a view of many classes). Linking: `SessionLinkService`
   (`autoTarget`, `relink` moves the participants of a started class). Events out only through `ParticipationService`
   (`confirm` / `revoke` / `slotsChanged`) and `MemberNoticeService` (notices to members through Antares:

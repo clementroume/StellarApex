@@ -301,28 +301,40 @@ public class BookingService {
             .collect(
                 Collectors.groupingBy(
                     b -> b.getSlot().getGymId(), LinkedHashMap::new, Collectors.toList()));
-    return byGym.entrySet().stream()
-        .map(
-            e -> {
-              Long gymId = e.getKey();
-              BookingSettings settings = settingsService.settingsOf(gymId);
-              LocalDate today = GymFactsService.today(gymFactsService.factsOf(gymId), clock);
-              LocalDate windowStart = PenaltyRules.windowStart(today, settings.noShowPeriodDays());
-              List<LocalDate> counted =
-                  e.getValue().stream()
-                      .filter(b -> !b.isExcused())
-                      .map(b -> b.getSlot().getLocalDate())
-                      .toList();
-              return new MissedClassesResponse(
-                  gymId,
-                  settings.noShowLimit(),
-                  settings.noShowPeriodDays(),
-                  counted.stream().filter(d -> !d.isBefore(windowStart)).count(),
-                  PenaltyRules.blockedUntil(
-                      counted, settings.noShowLimit(), settings.noShowPeriodDays(), today),
-                  e.getValue().stream().map(PlanningMapper::toMissed).toList());
-            })
-        .toList();
+    return byGym.entrySet().stream().map(e -> missedOf(e.getKey(), e.getValue())).toList();
+  }
+
+  /**
+   * A member's missed classes of the last {@value #MISSED_DAYS} days in one box (staff sheet).
+   *
+   * @param gymId The box.
+   * @param userId The member.
+   * @return Their missed classes and whether they are blocked.
+   */
+  @Transactional(readOnly = true)
+  public MissedClassesResponse missedInGym(Long gymId, Long userId) {
+    LocalDate from = LocalDate.now(clock.withZone(ZoneOffset.UTC)).minusDays(MISSED_DAYS);
+    return missedOf(
+        gymId,
+        bookingRepository.findMissed(userId, from).stream()
+            .filter(b -> b.getSlot().getGymId().equals(gymId))
+            .toList());
+  }
+
+  private MissedClassesResponse missedOf(Long gymId, List<Booking> rows) {
+    BookingSettings settings = settingsService.settingsOf(gymId);
+    LocalDate today = GymFactsService.today(gymFactsService.factsOf(gymId), clock);
+    LocalDate windowStart = PenaltyRules.windowStart(today, settings.noShowPeriodDays());
+    List<LocalDate> counted =
+        rows.stream().filter(b -> !b.isExcused()).map(b -> b.getSlot().getLocalDate()).toList();
+    return new MissedClassesResponse(
+        gymId,
+        settings.noShowLimit(),
+        settings.noShowPeriodDays(),
+        counted.stream().filter(d -> !d.isBefore(windowStart)).count(),
+        PenaltyRules.blockedUntil(
+            counted, settings.noShowLimit(), settings.noShowPeriodDays(), today),
+        rows.stream().map(PlanningMapper::toMissed).toList());
   }
 
   /**

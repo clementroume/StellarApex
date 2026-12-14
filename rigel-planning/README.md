@@ -105,6 +105,10 @@ Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a fore
 - **Membership ended** (Antares event): the member's coming bookings are cancelled
   (`MEMBERSHIP_ENDED`), they no longer coach coming classes nor the recurring week.
 - **Programs**: no planning for a virtual program in v1 (D261, 400 on writes).
+- **Attendance (D298-D299)**: computed when read (`AttendanceService`, pure figures in `AttendanceStats`),
+  nothing stored, over the classes held (begun, not cancelled): booked = present + absent, present = booked and
+  not marked absent (presumed present, D266), fill rate = booked / places, presence rate = present / booked,
+  unserved = waits never promoted (`EXPIRED`). Facts only, never an alert.
 
 ## Rights (D264)
 
@@ -119,6 +123,7 @@ Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a fore
 | Create, change, archive plans | `MANAGE_SETTINGS` |
 | Give, change, delete a member's plan | `MANAGE_MEMBERSHIPS` |
 | Read a member's plans | Staff of any role, the member |
+| Attendance of the box, of each member, a member's planning sheet | Staff of any role (D298) |
 | Link a class to a session by hand | `WOD_WRITE` |
 
 `SlotResponse.capabilities {canBook, canCancelBooking, canJoinWaitlist, canLeaveWaitlist, cancelIsLate,
@@ -155,6 +160,12 @@ GET    /gyms/{gymId}/member-plans                  plans holding today (staff)
 GET    /gyms/{gymId}/members/{userId}/plans        POST (MANAGE_MEMBERSHIPS)
 PUT    /member-plans/{id}                          new days; DELETE
 GET    /me/plans                                   the caller's plan per box, used and period
+GET    /gyms/{gymId}/stats?from&to                 attendance (staff, 92 days at most): totals, per track,
+                                                   per class time of the week, per week
+GET    /gyms/{gymId}/stats/members?from&to         each usable member (Antares list): classes done, absences,
+                                                   late cancellations, last class, plan; longest away first
+GET    /gyms/{gymId}/members/{userId}/planning     a member's sheet (staff): 8 weeks back, 14 days ahead, missed
+GET    /bookings/me/summary?weeks=8                the caller's weeks per box: booked, done, absent, late (1-26)
 ```
 
 Users are ids: names come from Antares `POST /antares/users/display-names`.

@@ -16,14 +16,15 @@ export interface PlanningGymSelection {
  * Which box a planning page shows (physical boxes only, D261). Follows the display selector
  * (D7); never sent as an "active gym": the gym id is part of each request. Call in an injection context.
  *
- * @param permission Permission the page needs on the box, or none for every member.
+ * @param permission Permission the page needs on the box ('STAFF': any staff role), or none for every member.
  */
-export function planningGymSelection(permission?: Permission): PlanningGymSelection {
+export function planningGymSelection(permission?: Permission | 'STAFF'): PlanningGymSelection {
   const accessService = inject(AccessService);
   const displayGymService = inject(DisplayGymService);
   const picked = signal<number | null>(null);
   const candidates = computed(() => planningBoxes(
-    permission ? accessService.gymsWithPermission(permission) : accessService.memberships()));
+    permission === 'STAFF' ? accessService.staffGyms()
+      : permission ? accessService.gymsWithPermission(permission) : accessService.memberships()));
   const gymId = computed(() => {
     const ids = candidates().map(m => m.gymId);
     const choice = picked();

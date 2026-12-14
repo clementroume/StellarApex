@@ -299,7 +299,10 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   Lot G: waitlist, cancellation deadline and missed classes follow `SlotResponse.capabilities` / `bookingRefusal`,
   `next-class` (Today card, `GET /bookings/me/next`). Plans (`features/planning/plans`): `plans-card` (My box ›
   Settings, physical box), `member-plan-editor` (My box › Members, "Plan" action), the caller's plan in
-  "My bookings" (`GET /me/plans`); plan refusals shown from `bookingRefusal` (`planRefusal`). Specs share `planning.testing.ts`.
+  "My bookings" (`GET /me/plans`); plan refusals shown from `bookingRefusal` (`planRefusal`).
+  Attendance (`features/planning/attendance`, D298-D299, `AttendanceService`): `attendance-stats` (`/box/schedule/stats`,
+  `gymPermissionGuard('STAFF')`, `planningGymSelection('STAFF')`), `member-sheet` (`/box/schedule/members/:userId?gym=`),
+  `my-attendance` (in "My bookings"); figures come from Rigel, facts only. Specs share `planning.testing.ts`.
 - Notifications (lot G, D296-D307, Antares centre): `core/layout/notification-bell` (in the navbar under
   `@defer (on idle)`, its icon in its own `viewProviders`, `data-slot="notification-bell"`; the panel is a second
   lazy chunk opened on click: Escape / outside click close it), `core/services/unread-notifications.service.ts`

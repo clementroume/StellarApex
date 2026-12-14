@@ -2096,6 +2096,55 @@
         "SHORT": "Formule épuisée",
         "LONG": "Tu as utilisé tous les cours de ta formule sur cette période."
       }
+    },
+    "STATS": {
+      "TITLE": "Fréquentation",
+      "SUBTITLE": "Prévu (réservés) et réalisé (présents) sur les cours passés.",
+      "BACK": "Retour à la fréquentation",
+      "PERIOD": "Période",
+      "WEEKS": "{{count}} dernières semaines",
+      "EMPTY": "Aucun cours passé sur la période.",
+      "TOTALS": "Totaux de la période",
+      "CLASSES": "Cours",
+      "FILL": "Remplissage",
+      "BOOKED_OF": "{{booked}} réservés / {{places}} places",
+      "PRESENCE": "Présence",
+      "PRESENT_OF": "{{present}} présents / {{booked}} réservés",
+      "MISSED": "Manqués",
+      "MISSED_DETAIL": "{{absent}} absences, {{late}} annulations tardives",
+      "UNSERVED": "{{count}} place(s) demandée(s) en liste d'attente jamais obtenue(s).",
+      "BY_WEEK": "Par semaine",
+      "WEEK_OF": "Semaine du {{date}}",
+      "BOOKED": "Réservés",
+      "PRESENT": "Présents",
+      "BY_TRACK": "Par track",
+      "TRACK_LINE": "{{classes}} cours · {{booked}} / {{places}} places · présence {{presence}}",
+      "BY_TIME": "Par créneau",
+      "BY_TIME_HINT": "Les créneaux les moins remplis en premier.",
+      "MEMBERS": "Membres",
+      "MEMBERS_HINT": "Ceux qui ne sont pas venus depuis le plus longtemps en premier.",
+      "MEMBER_LINE": "{{present}} cours · {{absent}} absences · {{late}} annulations tardives",
+      "DAYS_AWAY": "Il y a {{count}} j",
+      "TODAY": "Aujourd'hui",
+      "NEVER": "Jamais venu",
+      "NO_MEMBER": "Aucun membre."
+    },
+    "SHEET": {
+      "SUBTITLE": "Fiche planning du membre",
+      "NO_PLAN": "Aucune formule en cours.",
+      "BLOCKED": "Réservation bloquée jusqu'au {{date}}.",
+      "NO_MISSED": "Aucun cours manqué sur les 90 derniers jours.",
+      "EXCUSE_HINT": "Pour excuser un cours manqué, ouvre le cours.",
+      "COMING": "À venir",
+      "PAST": "8 dernières semaines",
+      "NONE": "Aucun cours.",
+      "WAITING": "En liste d'attente",
+      "EXPIRED": "Attente non servie",
+      "CANCELLED": "Annulé à temps"
+    },
+    "SUMMARY": {
+      "TITLE": "Mon assiduité",
+      "TOTAL": "{{present}} cours faits sur {{booked}} réservés ces 8 dernières semaines."
     }
   },
   "MY_GYMS": {

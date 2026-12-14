@@ -264,3 +264,87 @@ export interface MyPlanResponse {
   periodTo?: string | null;
   next?: MemberPlanResponse | null;
 }
+
+// --- Attendance (lot G, D298-D299): facts computed by Rigel from the past classes ---
+
+/** Planned (booked) against done (present) over some past classes. */
+export interface AttendanceFigures {
+  classes: number;
+  places: number;
+  booked: number;
+  present: number;
+  absent: number;
+  lateCancels: number;
+  // Waits that never got a place
+  unserved: number;
+  fillRate?: number | null;
+  presenceRate?: number | null;
+}
+
+export interface TrackAttendance {
+  trackId: number;
+  trackName: string;
+  color: TrackColor;
+  figures: AttendanceFigures;
+}
+
+/** One class time of the week ("the Tuesday 7:00 WOD"). */
+export interface SlotTimeAttendance {
+  day: 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
+  startTime: string;
+  trackId: number;
+  trackName: string;
+  figures: AttendanceFigures;
+}
+
+export interface WeekAttendance {
+  monday: string;
+  figures: AttendanceFigures;
+}
+
+/** A box's attendance over a period (staff of any role). */
+export interface AttendanceStatsResponse {
+  from: string;
+  to: string;
+  totals: AttendanceFigures;
+  tracks: TrackAttendance[];
+  slotTimes: SlotTimeAttendance[];
+  weeks: WeekAttendance[];
+}
+
+/** One usable member's attendance over the period; the longest without a class first. */
+export interface MemberAttendanceResponse {
+  userId: number;
+  present: number;
+  absent: number;
+  lateCancels: number;
+  // Last class done in the box, ever
+  lastClass?: string | null;
+  planName?: string | null;
+}
+
+export interface MemberClassResponse {
+  slotId: number;
+  date: string;
+  startTime: string;
+  trackName: string;
+  status: BookingStatus;
+  attendance?: Attendance | null;
+  cancelReason?: CancelReason | null;
+  lateCancel: boolean;
+  excused: boolean;
+  started: boolean;
+}
+
+/** A member's planning sheet (staff): recent and coming classes, missed classes. */
+export interface MemberPlanningResponse {
+  userId: number;
+  classes: MemberClassResponse[];
+  missed: MissedClassesResponse;
+}
+
+/** The caller's attendance in one box, week by week (oldest first). */
+export interface MyAttendanceResponse {
+  gymId: number;
+  weeks: {monday: string; booked: number; present: number; absent: number; lateCancels: number}[];
+}

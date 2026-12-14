@@ -2096,6 +2096,55 @@
         "SHORT": "Plan used up",
         "LONG": "You have used every class of your plan for this period."
       }
+    },
+    "STATS": {
+      "TITLE": "Attendance",
+      "SUBTITLE": "Planned (booked) and done (present) over the past classes.",
+      "BACK": "Back to attendance",
+      "PERIOD": "Period",
+      "WEEKS": "Last {{count}} weeks",
+      "EMPTY": "No past class over the period.",
+      "TOTALS": "Totals of the period",
+      "CLASSES": "Classes",
+      "FILL": "Fill rate",
+      "BOOKED_OF": "{{booked}} booked / {{places}} spots",
+      "PRESENCE": "Attendance",
+      "PRESENT_OF": "{{present}} present / {{booked}} booked",
+      "MISSED": "Missed",
+      "MISSED_DETAIL": "{{absent}} absences, {{late}} late cancellations",
+      "UNSERVED": "{{count}} waitlist request(s) never got a spot.",
+      "BY_WEEK": "Per week",
+      "WEEK_OF": "Week of {{date}}",
+      "BOOKED": "Booked",
+      "PRESENT": "Present",
+      "BY_TRACK": "Per track",
+      "TRACK_LINE": "{{classes}} classes · {{booked}} / {{places}} spots · attendance {{presence}}",
+      "BY_TIME": "Per class time",
+      "BY_TIME_HINT": "The least filled class times first.",
+      "MEMBERS": "Members",
+      "MEMBERS_HINT": "Those who have not come for the longest first.",
+      "MEMBER_LINE": "{{present}} classes · {{absent}} absences · {{late}} late cancellations",
+      "DAYS_AWAY": "{{count}} days ago",
+      "TODAY": "Today",
+      "NEVER": "Never came",
+      "NO_MEMBER": "No member."
+    },
+    "SHEET": {
+      "SUBTITLE": "Member's planning sheet",
+      "NO_PLAN": "No current plan.",
+      "BLOCKED": "Booking blocked until {{date}}.",
+      "NO_MISSED": "No missed class over the last 90 days.",
+      "EXCUSE_HINT": "To excuse a missed class, open the class.",
+      "COMING": "Coming",
+      "PAST": "Last 8 weeks",
+      "NONE": "No class.",
+      "WAITING": "On the waitlist",
+      "EXPIRED": "Wait not served",
+      "CANCELLED": "Cancelled in time"
+    },
+    "SUMMARY": {
+      "TITLE": "My attendance",
+      "TOTAL": "{{present}} classes done out of {{booked}} booked over the last 8 weeks."
     }
   },
   "MY_GYMS": {

@@ -26,6 +26,15 @@ export const BOX_ROUTES: Routes = [
     path: 'schedule/manage', canActivate: [gymPermissionGuard('MANAGE_SCHEDULE')],
     loadComponent: () => import('../planning/schedule-manage/schedule-manage.component').then(c => c.ScheduleManageComponent)
   },
+  // Attendance of the box and member sheets (lot G, D298): staff of any role
+  {
+    path: 'schedule/stats', canActivate: [gymPermissionGuard('STAFF')],
+    loadComponent: () => import('../planning/attendance/attendance-stats.component').then(c => c.AttendanceStatsComponent)
+  },
+  {
+    path: 'schedule/members/:userId', canActivate: [gymPermissionGuard('STAFF')],
+    loadComponent: () => import('../planning/attendance/member-sheet.component').then(c => c.MemberSheetComponent)
+  },
   {
     path: 'schedule/classes/:id',
     loadComponent: () => import('../planning/slot-detail/slot-detail.component').then(c => c.SlotDetailComponent)

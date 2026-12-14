@@ -197,6 +197,9 @@ and a virtual programming); there is no "active gym" in requests.
   Plans (D294-D295): `MANAGE_SETTINGS` defines them (unlimited, N a week / a month, pack; tracks opened),
   `MANAGE_MEMBERSHIPS` gives them over days; a member's plan bounds self-booking and the waitlist (`NO_PLAN`
   when the box requires one, staff exempt; `TRACK_NOT_IN_PLAN`, `QUOTA_REACHED`).
+  Attendance (D298-D299): staff of any role read the box's attendance (`GET /rigel/gyms/{id}/stats`, per track, class
+  time and week; `.../stats/members`, longest away first; a member's sheet), the athlete their own weeks
+  (`GET /rigel/bookings/me/summary`); computed when read from the classes held, facts only.
   `SlotResponse.capabilities {canBook, canCancelBooking, canJoinWaitlist, canLeaveWaitlist, cancelIsLate, canManage,
   canTakeAttendance, canLink}`.
 - Gym settings: `MANAGE_SETTINGS`; deletion and ownership transfer: holder or admin (`@security.isGymHolder`);

@@ -1,0 +1,148 @@
+<app-page [title]="'PLANNING.STATS.TITLE' | translate" [subtitle]="'PLANNING.STATS.SUBTITLE' | translate">
+  <a pageBack routerLink="/box/schedule" hlmBtn variant="outline" size="icon" class="shrink-0"
+     [attr.aria-label]="'PLANNING.BACK' | translate">
+    <ng-icon name="heroArrowLeft"/>
+  </a>
+
+  <div class="mb-4 flex flex-col gap-3">
+    <app-staff-gym-picker [candidates]="gym.candidates()" [value]="gym.gymId()" label="PLANNING.BOX" (valueChange)="gym.select($event)"/>
+    <div class="choice-track grid grid-cols-2" role="group" [attr.aria-label]="'PLANNING.STATS.PERIOD' | translate">
+      @for (w of periods; track w) {
+        <button type="button" hlmBtn variant="choice" size="sm" [attr.aria-pressed]="weeks() === w" (click)="weeks.set(w)">
+          {{ 'PLANNING.STATS.WEEKS' | translate: {count: w} }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (gym.gymId() === null) {
+    <p class="text-sm text-muted-foreground">{{ 'PLANNING.NO_BOX' | translate }}</p>
+  } @else if (isLoading()) {
+    <div class="flex justify-center py-10"><hlm-spinner class="text-2xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
+  } @else if (hasError()) {
+    <p class="text-sm text-destructive">{{ 'PLANNING.MESSAGES.LOAD_ERROR' | translate }}</p>
+  } @else if (stats(); as s) {
+    @if (!held()) {
+      <p class="text-sm text-muted-foreground">{{ 'PLANNING.STATS.EMPTY' | translate }}</p>
+    } @else {
+      <!-- Totals: planned against done -->
+      <section class="grid grid-cols-2 gap-3 md:grid-cols-4" [attr.aria-label]="'PLANNING.STATS.TOTALS' | translate" data-slot="totals">
+        <div class="flex flex-col rounded-3xl bg-card p-4 shadow-card">
+          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'PLANNING.STATS.CLASSES' | translate }}</span>
+          <span class="text-2xl font-bold tabular-nums">{{ s.totals.classes }}</span>
+        </div>
+        <div class="flex flex-col rounded-3xl bg-card p-4 shadow-card">
+          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'PLANNING.STATS.FILL' | translate }}</span>
+          <span class="text-2xl font-bold tabular-nums">{{ percent(s.totals.fillRate) }}</span>
+          <span class="text-xs text-muted-foreground tabular-nums">{{ 'PLANNING.STATS.BOOKED_OF' | translate: {booked: s.totals.booked, places: s.totals.places} }}</span>
+        </div>
+        <div class="flex flex-col rounded-3xl bg-card p-4 shadow-card">
+          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'PLANNING.STATS.PRESENCE' | translate }}</span>
+          <span class="text-2xl font-bold tabular-nums">{{ percent(s.totals.presenceRate) }}</span>
+          <span class="text-xs text-muted-foreground tabular-nums">{{ 'PLANNING.STATS.PRESENT_OF' | translate: {present: s.totals.present, booked: s.totals.booked} }}</span>
+        </div>
+        <div class="flex flex-col rounded-3xl bg-card p-4 shadow-card">
+          <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'PLANNING.STATS.MISSED' | translate }}</span>
+          <span class="text-2xl font-bold tabular-nums">{{ s.totals.absent + s.totals.lateCancels }}</span>
+          <span class="text-xs text-muted-foreground tabular-nums">
+            {{ 'PLANNING.STATS.MISSED_DETAIL' | translate: {absent: s.totals.absent, late: s.totals.lateCancels} }}
+          </span>
+        </div>
+      </section>
+      @if (s.totals.unserved > 0) {
+        <p class="mt-2 text-sm text-muted-foreground" data-slot="unserved">{{ 'PLANNING.STATS.UNSERVED' | translate: {count: s.totals.unserved} }}</p>
+      }
+
+      <!-- Weeks -->
+      <section class="mt-6 flex flex-col gap-2" aria-labelledby="stats-weeks">
+        <h2 id="stats-weeks" class="text-lg font-bold">{{ 'PLANNING.STATS.BY_WEEK' | translate }}</h2>
+        <div class="rounded-3xl bg-card p-4 shadow-card">
+          <ul class="flex h-32 items-end gap-2">
+            @for (w of s.weeks; track w.monday) {
+              <li class="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                  [attr.aria-label]="('PLANNING.STATS.WEEK_OF' | translate: {date: shortDate(w.monday)}) + ' · ' + ('PLANNING.STATS.PRESENT_OF' | translate: {present: w.figures.present, booked: w.figures.booked})">
+                <div class="flex w-full flex-1 items-end justify-center gap-0.5" aria-hidden="true">
+                  <span class="w-1/2 max-w-4 rounded-t bg-primary" [style.height]="weekHeight(w.figures.booked)"></span>
+                  <span class="w-1/2 max-w-4 rounded-t bg-secondary" [style.height]="weekHeight(w.figures.present)"></span>
+                </div>
+                <span class="text-[10px] text-muted-foreground tabular-nums" aria-hidden="true">{{ shortDate(w.monday) }}</span>
+              </li>
+            }
+          </ul>
+          <div class="mt-3 flex gap-4 text-xs text-muted-foreground" aria-hidden="true">
+            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-[3px] bg-primary"></span>{{ 'PLANNING.STATS.BOOKED' | translate }}</span>
+            <span class="flex items-center gap-1.5"><span class="size-2.5 rounded-[3px] bg-secondary"></span>{{ 'PLANNING.STATS.PRESENT' | translate }}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tracks -->
+      <section class="mt-6 flex flex-col gap-2" aria-labelledby="stats-tracks">
+        <h2 id="stats-tracks" class="text-lg font-bold">{{ 'PLANNING.STATS.BY_TRACK' | translate }}</h2>
+        <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card">
+          @for (t of s.tracks; track t.trackId) {
+            <li class="flex flex-col gap-1.5 p-4">
+              <div class="flex items-center gap-2">
+                <span class="size-2.5 rounded-full" [class]="trackDotClass(t.color)" aria-hidden="true"></span>
+                <span class="flex-1 font-bold">{{ t.trackName }}</span>
+                <span class="text-sm tabular-nums">{{ percent(t.figures.fillRate) }}</span>
+              </div>
+              <div class="h-2 rounded-full bg-track" aria-hidden="true"><div class="h-2 rounded-full bg-primary" [style.width]="barWidth(t.figures.fillRate)"></div></div>
+              <span class="text-xs text-muted-foreground tabular-nums">
+                {{ 'PLANNING.STATS.TRACK_LINE' | translate: {classes: t.figures.classes, booked: t.figures.booked, places: t.figures.places, presence: percent(t.figures.presenceRate)} }}
+              </span>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- Class times, least filled first -->
+      <section class="mt-6 flex flex-col gap-2" aria-labelledby="stats-times">
+        <h2 id="stats-times" class="text-lg font-bold">{{ 'PLANNING.STATS.BY_TIME' | translate }}</h2>
+        <p class="text-sm text-muted-foreground">{{ 'PLANNING.STATS.BY_TIME_HINT' | translate }}</p>
+        <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="slot-times">
+          @for (st of slotTimes(); track st.day + st.startTime + st.trackId) {
+            <li class="flex items-center gap-3 p-4">
+              <div class="flex min-w-0 flex-1 flex-col gap-1">
+                <span class="font-bold"><span class="inline-block first-letter:uppercase">{{ weekday(st.day) }}</span> · {{ hhmm(st.startTime) }} · {{ st.trackName }}</span>
+                <div class="h-2 rounded-full bg-track" aria-hidden="true"><div class="h-2 rounded-full bg-primary" [style.width]="barWidth(st.figures.fillRate)"></div></div>
+              </div>
+              <span class="w-14 text-right text-sm font-bold tabular-nums">{{ percent(st.figures.fillRate) }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- Members, the longest without a class first -->
+    <section class="mt-6 flex flex-col gap-2" aria-labelledby="stats-members">
+      <h2 id="stats-members" class="text-lg font-bold">{{ 'PLANNING.STATS.MEMBERS' | translate }}</h2>
+      <p class="text-sm text-muted-foreground">{{ 'PLANNING.STATS.MEMBERS_HINT' | translate }}</p>
+      <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="members">
+        @for (m of members(); track m.userId) {
+          <li>
+            <a [routerLink]="['/box/schedule/members', m.userId]" [queryParams]="{gym: gym.gymId()}"
+               class="flex items-center gap-3 rounded-2xl p-4 hover:bg-sunken">
+              <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span class="truncate font-bold">{{ names.nameOf(m.userId) ?? ('PLANNING.MEMBER' | translate) }}</span>
+                <span class="text-xs text-muted-foreground tabular-nums">
+                  {{ 'PLANNING.STATS.MEMBER_LINE' | translate: {present: m.present, absent: m.absent, late: m.lateCancels} }}
+                  @if (m.planName) { · {{ m.planName }} }
+                </span>
+              </div>
+              @if (daysAway(m.lastClass); as days) {
+                <span hlmBadge class="tabular-nums">{{ 'PLANNING.STATS.DAYS_AWAY' | translate: {count: days} }}</span>
+              } @else if (m.lastClass) {
+                <span hlmBadge>{{ 'PLANNING.STATS.TODAY' | translate }}</span>
+              } @else {
+                <span hlmBadge variant="warning">{{ 'PLANNING.STATS.NEVER' | translate }}</span>
+              }
+            </a>
+          </li>
+        } @empty {
+          <li class="p-4 text-sm text-muted-foreground">{{ 'PLANNING.STATS.NO_MEMBER' | translate }}</li>
+        }
+      </ul>
+    </section>
+  }
+</app-page>

@@ -135,6 +135,11 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   week, per month, pack, tracks opened), My box › Members gives one to a member over days ("Plan", `MANAGE_MEMBERSHIPS`),
   "My bookings" shows the caller's plan and what they used, and a refused class says why (plan needed, not in the plan,
   plan used up). The recurring week settings add "Plan required to book".
+  Attendance (lot G, `features/planning/attendance`, staff of any role): My box › Planning › Attendance
+  (`/box/schedule/stats`, 4 or 12 weeks) shows the fill and presence rates, per week (booked / present bars), per
+  track, per class time (least filled first), then the members, the longest away first; a member opens their
+  planning sheet (`/box/schedule/members/:userId?gym=`: plan, missed classes, coming and past classes). "My
+  bookings" shows the athlete's last 8 weeks (booked / done) per box.
 * **WOD editor** (`features/wods/wod-editor`, every WOD: WOD pages, session blocks and My training › My WODs):
   six tabs (WOD, Movements, Team, Scaled, Advanced, Preview), saved from any tab. WOD: two rows of chips, the
   category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its sub-category (For Time: Rounds, Once,
@@ -308,6 +313,7 @@ and Traefik rate-limits the API per IP: runs retry 429s on their own.
 | `competition-verification` | competition block, score submitted, judge queue, verified score locked |
 | `planning-booking` | Owner track and one-off class, athlete booking and "My bookings", Coach removes / adds the athlete, cancellation |
 | `planning-waitlist` | Class of one place held by the Coach, athlete joins the waitlist, Coach cancels, athlete gets the place and finds it in the bell (opens the class) |
+| `planning-attendance` | Coach opens the attendance from the schedule, finds the athlete among the members, opens their sheet |
 | `planning-plan-quota` | Owner creates a one-class pack and gives it to the athlete over two days, athlete books the first class, the second is refused |
 
 ## Docker
