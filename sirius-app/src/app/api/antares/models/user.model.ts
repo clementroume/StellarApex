@@ -36,6 +36,8 @@ export interface UserResponse {
   unitSystem?: UnitSystem | null;
   // Name shown on public leaderboards (members of the user's gyms always see it)
   publicLeaderboardName?: boolean;
+  // Planning notifications are also mailed (lot G, D297); the bell always keeps them
+  planningEmails?: boolean;
   // Athlete profile, all optional; birth year and height are private
   division?: Division | null;
   birthYear?: number | null;
@@ -74,6 +76,8 @@ export interface PreferencesUpdateRequest {
   unitSystem?: UnitSystem | null;
   // Omitted (undefined) keeps the current choice
   publicLeaderboardName?: boolean;
+  // Omitted (undefined) keeps the current choice
+  planningEmails?: boolean;
 }
 
 /** Athlete profile; null clears a field. */

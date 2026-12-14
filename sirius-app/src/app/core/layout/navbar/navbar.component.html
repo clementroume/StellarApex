@@ -21,6 +21,13 @@
         <app-gym-selector [value]="displayGym.gymId()" (valueChange)="displayGym.select($event)"/>
       }
 
+      <!-- The bell, its count and its panel stay out of the initial bundle (budget, D296) -->
+      @defer (on idle) {
+        <app-notification-bell/>
+      } @placeholder {
+        <span class="size-10" aria-hidden="true"></span>
+      }
+
       <button hlmBtn variant="ghost" size="icon" id="theme-toggle" type="button" (click)="themeService.toggleTheme()"
               [attr.aria-label]="'NAVBAR.TOGGLE_THEME' | translate" [attr.aria-pressed]="themeService.currentTheme() === 'dark'">
         <ng-icon [name]="themeService.currentTheme() === 'dark' ? 'heroSun' : 'heroMoon'" size="1.25rem" class="text-accent"

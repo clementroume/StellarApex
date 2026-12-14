@@ -1,8 +1,12 @@
 package apex.stellar.rigel.security;
 
+import apex.stellar.rigel.model.entities.MemberPlan;
+import apex.stellar.rigel.model.entities.Plan;
 import apex.stellar.rigel.model.entities.RecurringSlot;
 import apex.stellar.rigel.model.entities.Slot;
 import apex.stellar.rigel.model.entities.Track;
+import apex.stellar.rigel.repository.MemberPlanRepository;
+import apex.stellar.rigel.repository.PlanRepository;
 import apex.stellar.rigel.repository.RecurringSlotRepository;
 import apex.stellar.rigel.repository.SlotRepository;
 import apex.stellar.rigel.repository.TrackRepository;
@@ -24,6 +28,8 @@ public class ResourceSecurity {
   private final TrackRepository trackRepository;
   private final RecurringSlotRepository recurringSlotRepository;
   private final SlotRepository slotRepository;
+  private final PlanRepository planRepository;
+  private final MemberPlanRepository memberPlanRepository;
 
   /**
    * @param id A track.
@@ -87,6 +93,32 @@ public class ResourceSecurity {
         .findById(id)
         .map(Slot::getGymId)
         .map(gymId -> planningSecurity.canLink(gymId, principal))
+        .orElse(true);
+  }
+
+  /**
+   * @param id A plan.
+   * @param principal The caller.
+   * @return Whether they manage it ({@code MANAGE_SETTINGS} on its box).
+   */
+  public boolean canManagePlan(Long id, StellarPrincipal principal) {
+    return planRepository
+        .findById(id)
+        .map(Plan::getGymId)
+        .map(gymId -> planningSecurity.canManagePlans(gymId, principal))
+        .orElse(true);
+  }
+
+  /**
+   * @param id A plan given to a member.
+   * @param principal The caller.
+   * @return Whether they change it ({@code MANAGE_MEMBERSHIPS} on its box).
+   */
+  public boolean canGiveMemberPlan(Long id, StellarPrincipal principal) {
+    return memberPlanRepository
+        .findById(id)
+        .map(MemberPlan::getGymId)
+        .map(gymId -> planningSecurity.canGivePlans(gymId, principal))
         .orElse(true);
   }
 }

@@ -8,6 +8,7 @@ import {ThemeService} from '../../services/theme.service';
 import {provideIcons} from '@ng-icons/core';
 import {APP_ICONS} from '../../../app.config';
 import {vi} from 'vitest';
+import {UnreadNotificationsService} from '../../services/unread-notifications.service';
 
 describe('MainLayoutComponent', () => {
   let component: MainLayoutComponent;
@@ -32,7 +33,8 @@ describe('MainLayoutComponent', () => {
         provideIcons(APP_ICONS),
         provideTranslateService(),
         {provide: AuthService, useValue: authServiceSpy},
-        {provide: ThemeService, useValue: themeServiceSpy}
+        {provide: ThemeService, useValue: themeServiceSpy},
+        {provide: UnreadNotificationsService, useValue: {unread: signal(0), start: vi.fn(), refresh: vi.fn()}}
       ]
     }).compileComponents();
 

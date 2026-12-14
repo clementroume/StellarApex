@@ -27,6 +27,7 @@ import {ConfirmDialogComponent} from '../../../shared/component/confirm-dialog/c
 import {NativeSelectDirective} from '../../../shared/component/native-select/native-select.directive';
 import {StaffGymPickerComponent, staffGymSelection} from '../staff-gym';
 import {SessionSettingsCardComponent} from '../../sessions/session-settings/session-settings-card.component';
+import {PlansCardComponent} from '../../planning/plans/plans-card.component';
 
 import {heroArrowPath, heroArrowsRightLeft, heroBuildingOffice, heroClipboardDocument, heroClock, heroExclamationTriangle, heroKey, heroLink, heroTrash} from '@ng-icons/heroicons/outline';
 /** Sensitive action waiting for confirmation. */
@@ -43,7 +44,7 @@ type SettingsDialog = 'regenerate' | 'transfer' | 'delete';
   standalone: true,
   imports: [ReactiveFormsModule, TranslatePipe, NgIcon, HlmAlertImports, HlmButton, HlmCardImports, HlmInputGroupImports,
     HlmInput, HlmLabel, HlmSpinner, HlmSwitchImports, HlmTextarea, PageComponent, FormFieldComponent, ConfirmDialogComponent,
-    NativeSelectDirective, StaffGymPickerComponent, SessionSettingsCardComponent],
+    NativeSelectDirective, StaffGymPickerComponent, SessionSettingsCardComponent, PlansCardComponent],
   templateUrl: './box-settings.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

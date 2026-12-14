@@ -1,6 +1,6 @@
 import {MembershipSummary} from '../../api/antares/models/membership.model';
 import {Discipline} from '../../api/aldebaran/models/session.model';
-import {SlotResponse, TrackColor} from '../../api/rigel/models/planning.model';
+import {BookingRefusal, SlotResponse, TrackColor} from '../../api/rigel/models/planning.model';
 
 /** Theme utility drawing each track colour (no hard-coded colour: the palette decides). */
 const TRACK_DOT: Record<TrackColor, string> = {
@@ -29,6 +29,32 @@ export function endTime(slot: Pick<SlotResponse, 'startTime' | 'durationMinutes'
 }
 
 /** Physical boxes among the memberships: the planning exists for boxes only (D261). */
+/**
+ * Local time of the box when cancelling stops being free (D291), from the class's local start and
+ * the instants Rigel sent (never the device's zone); `dayBefore` when it falls the day before.
+ */
+export function deadlineTime(slot: Pick<SlotResponse, 'startTime' | 'startsAt' | 'cancellationDeadline'>):
+  {time: string; dayBefore: boolean} | null {
+  if (!slot.cancellationDeadline) return null;
+  const before = Math.round((Date.parse(slot.startsAt) - Date.parse(slot.cancellationDeadline)) / 60000);
+  const [h, m] = hhmm(slot.startTime).split(':').map(Number);
+  let total = h * 60 + m - before;
+  let dayBefore = false;
+  while (total < 0) {
+    total += 24 * 60;
+    dayBefore = true;
+  }
+  return {time: `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`, dayBefore};
+}
+
+/** Refusals of a member's plan (lot G, D294), shown with their own message. */
+export const PLAN_REFUSALS: BookingRefusal[] = ['NO_PLAN', 'TRACK_NOT_IN_PLAN', 'QUOTA_REACHED'];
+
+/** The plan refusal of a class for the caller, or null. */
+export function planRefusal(slot: Pick<SlotResponse, 'bookingRefusal'>): BookingRefusal | null {
+  return slot.bookingRefusal && PLAN_REFUSALS.includes(slot.bookingRefusal) ? slot.bookingRefusal : null;
+}
+
 export function planningBoxes(memberships: MembershipSummary[]): MembershipSummary[] {
   return memberships.filter(m => !m.gymProgramming);
 }

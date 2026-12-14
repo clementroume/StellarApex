@@ -75,6 +75,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
           "DELETE /antares/users/me",
           // Display preferences belong to the screen's owner (the admin), not to the target
           "PATCH /antares/users/me/preferences",
+          // Read marks belong to the target: the admin looking must not clear their bell
+          "POST /antares/notifications/me/read",
           "POST /antares/admin/support-sessions");
 
   private final JwtDecoder jwtDecoder;

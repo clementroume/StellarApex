@@ -11,7 +11,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Planning settings of the boxes (booking window); the zone stays in Antares (D267). */
+/**
+ * Planning settings of the boxes (booking window, cancellation deadline, waitlist margin, missed
+ * classes); the zone stays in Antares (D267).
+ */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -26,10 +29,15 @@ public class PlanningSettingsService {
    * @return Its booking window, in days (14 without settings).
    */
   public int bookingWindowDays(Long gymId) {
-    return repository
-        .findById(gymId)
-        .map(GymPlanningSettings::getBookingWindowDays)
-        .orElse(GymPlanningSettings.DEFAULT_BOOKING_WINDOW_DAYS);
+    return settingsOf(gymId).bookingWindowDays();
+  }
+
+  /**
+   * @param gymId The box.
+   * @return Its booking rules (defaults without settings).
+   */
+  public BookingSettings settingsOf(Long gymId) {
+    return repository.findById(gymId).map(BookingSettings::of).orElse(BookingSettings.DEFAULTS);
   }
 
   /**
@@ -38,15 +46,22 @@ public class PlanningSettingsService {
    * @return Its settings.
    */
   public PlanningSettingsResponse get(Long gymId, StellarPrincipal principal) {
+    BookingSettings settings = settingsOf(gymId);
     return new PlanningSettingsResponse(
         gymId,
-        bookingWindowDays(gymId),
+        settings.bookingWindowDays(),
+        settings.cancellationDeadlineMinutes(),
+        settings.promotionMarginMinutes(),
+        settings.noShowLimit(),
+        settings.noShowPeriodDays(),
+        settings.plansRequired(),
         gymFactsService.factsOf(gymId).timeZone(),
         new TrackResponse.Capabilities(security.canManage(gymId, principal)));
   }
 
   /**
-   * Saves the settings (the classes are then written over the new horizon by the caller).
+   * Saves the settings (the classes are then written over the new horizon by the caller); a field
+   * left null keeps its value.
    *
    * @param gymId The box.
    * @param request The settings.
@@ -57,6 +72,21 @@ public class PlanningSettingsService {
     GymPlanningSettings settings =
         repository.findById(gymId).orElseGet(() -> GymPlanningSettings.builder().gymId(gymId).build());
     settings.setBookingWindowDays(request.bookingWindowDays());
+    if (request.cancellationDeadlineMinutes() != null) {
+      settings.setCancellationDeadlineMinutes(request.cancellationDeadlineMinutes());
+    }
+    if (request.promotionMarginMinutes() != null) {
+      settings.setPromotionMarginMinutes(request.promotionMarginMinutes());
+    }
+    if (request.noShowLimit() != null) {
+      settings.setNoShowLimit(request.noShowLimit() == 0 ? null : request.noShowLimit());
+    }
+    if (request.noShowPeriodDays() != null) {
+      settings.setNoShowPeriodDays(request.noShowPeriodDays());
+    }
+    if (request.plansRequired() != null) {
+      settings.setPlansRequired(request.plansRequired());
+    }
     repository.save(settings);
   }
 }

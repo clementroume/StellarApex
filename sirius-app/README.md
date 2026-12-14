@@ -60,6 +60,10 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   My box (`/box`, members only: sessions, planning of a physical box, records board; programming balance for staff of any role; members and
   settings for staff holding `MANAGE_MEMBERSHIPS` / `MANAGE_SETTINGS`) · Catalogue (`/wods`, `/movements`, `/muscles`) · Admin (`/admin`, admins).
   Desktop: spaces in the top bar, the space's pages as tabs below it. Mobile: bottom tab bar.
+* **Notifications** (lot G): a bell in the top bar (desktop and mobile) with the unread count (asked every minute
+  while the tab is visible) opens the list: place obtained from a waitlist, class cancelled, place freed. A click
+  marks it read and opens the class; "Mark all as read". Antares keeps them 90 days and also mails them unless
+  My account › Settings › "Planning e-mails" is off.
 * **Weekly balance** (`features/review`, lot D): My training › Balance shows the selected week and the 3 before
   (arrows, "current" badge): muscles worked in two tabs (moving / holding, each on its own scale, drawing shaded per
   zone, 7 region bars, each opening its muscles right under it), volume of 8 weeks, metcon minutes per time domain,
@@ -122,6 +126,20 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   on a desktop) changed "from a day" (booked classes keep their members), one-off classes and the booking window.
   Every button follows `SlotResponse.capabilities`; Rigel answers refusals (full, overlap, not open...) as localized
   ProblemDetails. The session form says when "after" opens from the planning (`plannedUntil`).
+  Lot G: a full class offers "Join the waitlist" (position shown, leave at any time; a freed place is given by Rigel
+  and shows as "Place obtained from the waitlist"), the free-cancellation deadline shows on the class and a late
+  cancellation asks for confirmation; "My bookings" lists missed classes and a blocking per box; staff see the
+  waitlist, remove from it and excuse a missed class; the settings add the cancellation deadline, the promotion margin
+  and the missed-class rule. Today shows a "Next class" card (`features/planning/next-class`).
+  Plans (lot G, `features/planning/plans`): My box › Settings lists the box's plans (`MANAGE_SETTINGS`: unlimited, per
+  week, per month, pack, tracks opened), My box › Members gives one to a member over days ("Plan", `MANAGE_MEMBERSHIPS`),
+  "My bookings" shows the caller's plan and what they used, and a refused class says why (plan needed, not in the plan,
+  plan used up). The recurring week settings add "Plan required to book".
+  Attendance (lot G, `features/planning/attendance`, staff of any role): My box › Planning › Attendance
+  (`/box/schedule/stats`, 4 or 12 weeks) shows the fill and presence rates, per week (booked / present bars), per
+  track, per class time (least filled first), then the members, the longest away first; a member opens their
+  planning sheet (`/box/schedule/members/:userId?gym=`: plan, missed classes, coming and past classes). "My
+  bookings" shows the athlete's last 8 weeks (booked / done) per box.
 * **WOD editor** (`features/wods/wod-editor`, every WOD: WOD pages, session blocks and My training › My WODs):
   six tabs (WOD, Movements, Team, Scaled, Advanced, Preview), saved from any tab. WOD: two rows of chips, the
   category (For Time, AMRAP, EMOM, Tabata, For Load, For Quality) then its sub-category (For Time: Rounds, Once,
@@ -294,6 +312,9 @@ and Traefik rate-limits the API per IP: runs retry 429s on their own.
 | `session-journal-lock` | Owner session (written + borrowed WOD), Athlete journal and score, per-block lock |
 | `competition-verification` | competition block, score submitted, judge queue, verified score locked |
 | `planning-booking` | Owner track and one-off class, athlete booking and "My bookings", Coach removes / adds the athlete, cancellation |
+| `planning-waitlist` | Class of one place held by the Coach, athlete joins the waitlist, Coach cancels, athlete gets the place and finds it in the bell (opens the class) |
+| `planning-attendance` | Coach opens the attendance from the schedule, finds the athlete among the members, opens their sheet |
+| `planning-plan-quota` | Owner creates a one-class pack and gives it to the athlete over two days, athlete books the first class, the second is refused |
 
 ## Docker
 

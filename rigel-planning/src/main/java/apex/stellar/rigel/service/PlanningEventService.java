@@ -22,6 +22,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -31,6 +32,7 @@ import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -51,7 +53,9 @@ public class PlanningEventService {
   private final RecurringSlotRepository recurringSlotRepository;
   private final SessionLinkService sessionLinkService;
   private final ParticipationService participationService;
+  private final ApplicationEventPublisher events;
   private final GymFactsService gymFactsService;
+  private final PlanService planService;
   private final Clock clock;
 
   /**
@@ -135,8 +139,8 @@ public class PlanningEventService {
   }
 
   /**
-   * A membership ended (inactive, banned, box deleted): the member's places in the classes not
-   * begun are cancelled, and they no longer coach any class not begun nor the recurring week.
+   * A membership ended (inactive, banned, box deleted): the member's places and waitlist entries
+   * in the classes not begun are cancelled (a freed place goes to the waitlist), and they no longer coach any class not begun nor the recurring week.
    *
    * @param event The membership.
    */
@@ -144,6 +148,9 @@ public class PlanningEventService {
     Instant now = clock.instant();
     for (Booking booking :
         bookingRepository.findUpcomingBooked(event.gymId(), event.userId(), now)) {
+      if (booking.isBooked()) {
+        events.publishEvent(new PlaceFreed(booking.getSlot().getId()));
+      }
       booking.setStatus(BookingStatus.CANCELLED);
       booking.setCancelReason(CancelReason.MEMBERSHIP_ENDED);
       booking.setUpdatedAt(now);
@@ -157,6 +164,9 @@ public class PlanningEventService {
         recurringSlotRepository.findByGymIdAndCoachId(event.gymId(), event.userId())) {
       row.setCoachId(null);
     }
+    // The member's plans end (UTC day: the box may be gone, its zone unknown)
+    planService.endMemberPlans(
+        event.gymId(), event.userId(), LocalDate.now(clock.withZone(ZoneOffset.UTC)));
     log.info(
         "Membership ended (gym {}, user {}, {}): planning cleaned",
         event.gymId(),

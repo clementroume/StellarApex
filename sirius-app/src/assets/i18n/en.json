@@ -264,7 +264,11 @@
         "NAME": "Rig red",
         "DESC": "Warm black, red and amber"
       }
-    }
+    },
+    "NOTIFICATIONS_TITLE": "Notifications",
+    "PLANNING_EMAILS": "Planning e-mails",
+    "PLANNING_EMAILS_HINT": "Also get places obtained from a waitlist, cancelled classes and freed places by e-mail. The bell always keeps them.",
+    "PLANNING_EMAILS_SAVED": "E-mail preference saved."
   },
   "UNITS": {
     "TITLE": "Units",
@@ -1605,6 +1609,13 @@
     "RECORDS": {
       "TITLE": "Latest PRs",
       "EMPTY": "No PR yet: it will come!"
+    },
+    "NEXT_CLASS": {
+      "TITLE": "Next class",
+      "EMPTY": "No class booked.",
+      "BOOK": "Book a class",
+      "FREE_UNTIL": "Free cancellation until {{time}}",
+      "FREE_UNTIL_DAY_BEFORE": "Free cancellation until the day before, {{time}}"
     }
   },
   "TRAINING": {
@@ -1892,7 +1903,10 @@
       "DELETE_CLASS": "Delete the class",
       "ADD_MEMBER": "Add a member",
       "ADD": "Add",
-      "REMOVE_MEMBER": "Remove from the class"
+      "REMOVE_MEMBER": "Remove from the class",
+      "JOIN_WAITLIST": "Join waitlist",
+      "LEAVE_WAITLIST": "Leave waitlist",
+      "REMOVE_FROM_WAITLIST": "Remove from the waitlist"
     },
     "FIELDS": {
       "NAME": "Name",
@@ -1908,7 +1922,13 @@
       "CAPACITY": "Spots",
       "FROM": "Apply from",
       "NOTE": "Note for the booked members (optional)",
-      "BOOKING_WINDOW": "Booking open (days before the class)"
+      "BOOKING_WINDOW": "Booking open (days before the class)",
+      "CANCELLATION_DEADLINE": "Cancellation deadline (minutes before the class, 0 = none)",
+      "PROMOTION_MARGIN": "Waitlist margin (minutes before the deadline)",
+      "NO_SHOW_LIMIT": "Missed classes before blocking (0 = off)",
+      "NO_SHOW_PERIOD": "Window counted (days)",
+      "PLANS_REQUIRED": "Plan required to book",
+      "PLANS_REQUIRED_HINT": "A member without a plan cannot book for themselves; staff still add them."
     },
     "COLORS": {
       "BLUE": "Blue",
@@ -1947,7 +1967,8 @@
       "ENDS_ON": "Until {{date}}",
       "ONE_OFF": "One-off class",
       "SETTINGS": "Bookings",
-      "ZONE": "Times in the box's time zone: {{zone}} (box settings)."
+      "ZONE": "Times in the box's time zone: {{zone}} (box settings).",
+      "SETTINGS_HINT": "After the deadline a member can still cancel, but it counts as a missed class (like an absence). The waitlist gives freed places until the margin before the deadline; after that the place is open to all."
     },
     "MESSAGES": {
       "LOAD_ERROR": "Could not load the schedule.",
@@ -1969,7 +1990,161 @@
       "TRACK_SAVED": "Track saved.",
       "TRACK_ARCHIVED": "Track archived.",
       "RECURRING_SAVED": "Recurring week saved.",
-      "RECURRING_DELETED": "Class removed from the recurring week."
+      "RECURRING_DELETED": "Class removed from the recurring week.",
+      "WAITLIST_JOINED": "You are on the waitlist.",
+      "WAITLIST_LEFT": "Waitlist updated.",
+      "WAITLIST_ERROR": "The waitlist was not updated.",
+      "EXCUSED": "Missed class excused.",
+      "UNEXCUSED": "Missed class counted again."
+    },
+    "WAITING": "{{count}} waiting",
+    "CANCELLATION": "Cancellation",
+    "FREE_UNTIL": "Free until {{time}}",
+    "FREE_UNTIL_DAY_BEFORE": "Free until the day before, {{time}}",
+    "LATE_CANCEL": "Late cancellation",
+    "LATE_CANCEL_TITLE": "Cancel after the deadline?",
+    "LATE_CANCEL_DESC": "The box's cancellation deadline has passed: your place is freed, but this cancellation counts as a missed class.",
+    "LATE_CANCELS": "Late cancellations",
+    "BLOCKED": "Too many missed classes: you cannot book yourself for now.",
+    "BLOCKED_SHORT": "Booking blocked",
+    "WAITLIST": {
+      "TITLE": "Waitlist ({{count}})",
+      "POSITION": "Waiting · #{{position}}",
+      "POSITION_OF": "Waitlist: #{{position}} of {{count}}",
+      "HINT": "Full: join the waitlist, a freed place goes to the first in line.",
+      "PROMOTED": "Place obtained from the waitlist",
+      "PROMOTED_STAFF": "From the waitlist",
+      "NO_PLACE": "No place obtained"
+    },
+    "MISSED": {
+      "TITLE": "Missed classes",
+      "BLOCKED": "Booking blocked until {{date}}: too many missed classes.",
+      "RULE": "{{counted}} missed class(es) in the last {{days}} days, blocked at {{limit}}.",
+      "EXCUSED": "Excused",
+      "ABSENT": "Absent",
+      "LATE_CANCEL": "Late cancellation",
+      "EXCUSE": "Excuse",
+      "UNEXCUSE": "Count again",
+      "SEE": "My missed classes"
+    },
+    "PLANS": {
+      "TITLE": "Plans",
+      "DESC": "What your members can book: unlimited, a number of classes a week or a month, or a pack. A plan already given is archived, its members keep it.",
+      "NONE": "No plan yet: members book freely.",
+      "NEW": "New plan",
+      "NAME": "Name",
+      "KIND": "Kind",
+      "KINDS": {
+        "UNLIMITED": "Unlimited",
+        "WEEKLY": "Per week",
+        "MONTHLY": "Per month",
+        "PACK": "Pack"
+      },
+      "MAX": {
+        "WEEKLY": "Classes a week",
+        "MONTHLY": "Classes a month",
+        "PACK": "Classes in the pack"
+      },
+      "LIMIT": {
+        "UNLIMITED": "Unlimited",
+        "WEEKLY": "{{count}} per week",
+        "MONTHLY": "{{count}} per month",
+        "PACK": "Pack of {{count}}"
+      },
+      "TRACKS": "Tracks",
+      "TRACKS_HINT": "None selected = every track.",
+      "ALL_TRACKS": "every track",
+      "SAVED": "Plan saved.",
+      "DELETED": "Plan removed.",
+      "LOAD_ERROR": "Could not load the plans.",
+      "DELETE_TITLE": "Remove this plan?",
+      "DELETE_DESC": "{{name}} will no longer be offered. If members have it, it is archived and they keep it.",
+      "MEMBER_ACTION": "Plan",
+      "MEMBER_TITLE": "Plans of this member",
+      "MEMBER_NONE": "No plan.",
+      "PLAN": "Plan",
+      "FROM": "From",
+      "UNTIL": "Until (optional)",
+      "UNTIL_REQUIRED": "Until",
+      "GIVE": "Give the plan",
+      "GIVEN": "Plan given.",
+      "ENDED": "Plan ended.",
+      "REMOVED": "Plan deleted.",
+      "END_TODAY": "End today",
+      "DAYS": "{{from}} → {{until}}",
+      "DAYS_OPEN": "From {{from}}",
+      "MINE": "My plan",
+      "MINE_NONE": "No plan: ask your box.",
+      "USED": {
+        "WEEKLY": "{{used}} / {{max}} classes this week",
+        "MONTHLY": "{{used}} / {{max}} classes this month",
+        "PACK": "{{used}} / {{max}} classes used"
+      },
+      "VALID_UNTIL": "Valid until {{date}}",
+      "NEXT": "Next: {{name}} from {{date}}"
+    },
+    "PLAN_REFUSAL": {
+      "NO_PLAN": {
+        "SHORT": "Plan needed",
+        "LONG": "Your box asks for a plan to book: ask the staff."
+      },
+      "TRACK_NOT_IN_PLAN": {
+        "SHORT": "Not in your plan",
+        "LONG": "Your plan does not include this track."
+      },
+      "QUOTA_REACHED": {
+        "SHORT": "Plan used up",
+        "LONG": "You have used every class of your plan for this period."
+      }
+    },
+    "STATS": {
+      "TITLE": "Attendance",
+      "SUBTITLE": "Planned (booked) and done (present) over the past classes.",
+      "BACK": "Back to attendance",
+      "PERIOD": "Period",
+      "WEEKS": "Last {{count}} weeks",
+      "EMPTY": "No past class over the period.",
+      "TOTALS": "Totals of the period",
+      "CLASSES": "Classes",
+      "FILL": "Fill rate",
+      "BOOKED_OF": "{{booked}} booked / {{places}} spots",
+      "PRESENCE": "Attendance",
+      "PRESENT_OF": "{{present}} present / {{booked}} booked",
+      "MISSED": "Missed",
+      "MISSED_DETAIL": "{{absent}} absences, {{late}} late cancellations",
+      "UNSERVED": "{{count}} waitlist request(s) never got a spot.",
+      "BY_WEEK": "Per week",
+      "WEEK_OF": "Week of {{date}}",
+      "BOOKED": "Booked",
+      "PRESENT": "Present",
+      "BY_TRACK": "Per track",
+      "TRACK_LINE": "{{classes}} classes · {{booked}} / {{places}} spots · attendance {{presence}}",
+      "BY_TIME": "Per class time",
+      "BY_TIME_HINT": "The least filled class times first.",
+      "MEMBERS": "Members",
+      "MEMBERS_HINT": "Those who have not come for the longest first.",
+      "MEMBER_LINE": "{{present}} classes · {{absent}} absences · {{late}} late cancellations",
+      "DAYS_AWAY": "{{count}} days ago",
+      "TODAY": "Today",
+      "NEVER": "Never came",
+      "NO_MEMBER": "No member."
+    },
+    "SHEET": {
+      "SUBTITLE": "Member's planning sheet",
+      "NO_PLAN": "No current plan.",
+      "BLOCKED": "Booking blocked until {{date}}.",
+      "NO_MISSED": "No missed class over the last 90 days.",
+      "EXCUSE_HINT": "To excuse a missed class, open the class.",
+      "COMING": "Coming",
+      "PAST": "Last 8 weeks",
+      "NONE": "No class.",
+      "WAITING": "On the waitlist",
+      "EXPIRED": "Wait not served",
+      "CANCELLED": "Cancelled in time"
+    },
+    "SUMMARY": {
+      "TITLE": "My attendance",
+      "TOTAL": "{{present}} classes done out of {{booked}} booked over the last 8 weeks."
     }
   },
   "MY_GYMS": {
@@ -2295,5 +2470,29 @@
       "EMPTY": "Nothing to split over these 4 weeks."
     },
     "NAMED_LEVEL": "{{name}}: {{level}}"
+  },
+  "NOTIFICATIONS": {
+    "TITLE": "Notifications",
+    "BELL": "Notifications",
+    "BELL_UNREAD": "Notifications, {{count}} unread",
+    "EMPTY": "No notification yet.",
+    "MARK_ALL": "Mark all as read",
+    "LOAD_MORE": "Show more",
+    "ERROR": "Could not load the notifications.",
+    "CLOSE": "Close the notifications",
+    "CLASS": "{{track}} {{day}} at {{time}}",
+    "BOOKING_PROMOTED": "You got a place: {{class}}.",
+    "BOOKING_PROMOTED_CANCEL": "Cancel without penalty until {{until}}.",
+    "BOOKING_PROMOTED_WITHDRAWN": "You left the waitlist of {{classes}}.",
+    "SLOT_CANCELLED": "Class cancelled: {{class}}.",
+    "SLOT_CANCELLED_WAITLISTED": "Class cancelled (you were on the waitlist): {{class}}.",
+    "SLOT_CANCELLED_NOTE": "Message from the box: {{note}}",
+    "PLACE_FREED": "A place freed up: {{class}}. The first to book it gets it.",
+    "AGO": {
+      "NOW": "just now",
+      "MINUTES": "{{count}} min ago",
+      "HOURS": "{{count}} h ago",
+      "DAYS": "{{count}} d ago"
+    }
   }
 }

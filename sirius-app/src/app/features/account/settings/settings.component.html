@@ -81,6 +81,21 @@
       </div>
     </fieldset>
 
+    <fieldset class="flex flex-col gap-2 rounded-2xl bg-sunken p-4">
+      <legend class="float-left mb-1 w-full text-base font-bold">{{ 'SETTINGS.NOTIFICATIONS_TITLE' | translate }}</legend>
+      <div class="flex items-start gap-3">
+        <hlm-switch class="mt-1" inputId="planning-emails" [checked]="planningEmails()"
+                    [disabled]="isSupportSession()" aria-describedby="planning-emails-hint"
+                    (checkedChange)="changePlanningEmails($event)"/>
+        <span class="flex flex-col gap-1">
+          <label hlmLabel for="planning-emails">{{ 'SETTINGS.PLANNING_EMAILS' | translate }}</label>
+          <span id="planning-emails-hint" class="text-sm text-muted-foreground">
+            {{ 'SETTINGS.PLANNING_EMAILS_HINT' | translate }}
+          </span>
+        </span>
+      </div>
+    </fieldset>
+
     @if (!isSupportSession()) {
       <fieldset class="flex flex-col gap-3 rounded-2xl bg-destructive/10 p-4">
         <legend class="float-left mb-1 w-full text-base font-bold text-destructive flex items-center gap-2">

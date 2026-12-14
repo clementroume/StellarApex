@@ -1,13 +1,18 @@
 import {ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked} from '@angular/core';
 import {RouterLink} from '@angular/router';
 import {NgTemplateOutlet} from '@angular/common';
-import {Observable} from 'rxjs';
+import {HttpContext} from '@angular/common/http';
+import {forkJoin, Observable} from 'rxjs';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
 import {NgIcon, provideIcons} from '@ng-icons/core';
 import {HlmBadge} from '@spartan-ng/helm/badge';
 import {HlmButton} from '@spartan-ng/helm/button';
 import {HlmSpinner} from '@spartan-ng/helm/spinner';
 import {MembershipService} from '../../../api/antares/services/membership.service';
+import {PlanService} from '../../../api/rigel/services/plan.service';
+import {MemberPlanResponse, PlanResponse} from '../../../api/rigel/models/planning.model';
+import {BYPASS_LOADER} from '../../../core/interceptors/loading.interceptor';
+import {MemberPlanEditorComponent} from '../../planning/plans/member-plan-editor.component';
 import {
   GymRole,
   MembershipResponse,
@@ -22,7 +27,7 @@ import {ConfirmDialogComponent} from '../../../shared/component/confirm-dialog/c
 import {NativeSelectDirective} from '../../../shared/component/native-select/native-select.directive';
 import {StaffGymPickerComponent, staffGymSelection} from '../staff-gym';
 
-import {heroArrowPath, heroCheck, heroNoSymbol, heroPencilSquare, heroUserMinus, heroUserPlus, heroXMark} from '@ng-icons/heroicons/outline';
+import {heroArrowPath, heroCheck, heroCreditCard, heroNoSymbol, heroPencilSquare, heroUserMinus, heroUserPlus, heroXMark} from '@ng-icons/heroicons/outline';
 export const MEMBER_STATUSES: MembershipStatus[] = ['PENDING', 'ACTIVE', 'INACTIVE', 'BANNED'];
 export const ALL_PERMISSIONS: Permission[] = ['WOD_WRITE', 'SCORE_VERIFY', 'MANAGE_MEMBERSHIPS', 'MANAGE_SETTINGS', 'MANAGE_SCHEDULE'];
 
@@ -35,17 +40,18 @@ type MemberAction = {kind: 'refuse' | 'remove' | 'ban'; member: MembershipRespon
  * permissions. Nothing is decided here: buttons only follow the capabilities.
  */
 @Component({
-  viewProviders: [provideIcons({heroArrowPath, heroCheck, heroNoSymbol, heroPencilSquare, heroUserMinus, heroUserPlus, heroXMark})],
+  viewProviders: [provideIcons({heroArrowPath, heroCheck, heroCreditCard, heroNoSymbol, heroPencilSquare, heroUserMinus, heroUserPlus, heroXMark})],
   selector: 'app-box-members',
   standalone: true,
   imports: [RouterLink, NgTemplateOutlet, TranslatePipe, NgIcon, HlmBadge, HlmButton, HlmSpinner, PageComponent, ConfirmDialogComponent,
-    NativeSelectDirective, StaffGymPickerComponent],
+    NativeSelectDirective, StaffGymPickerComponent, MemberPlanEditorComponent],
   templateUrl: './box-members.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BoxMembersComponent {
   // --- INJECTIONS ---
   private readonly membershipService = inject(MembershipService);
+  private readonly planService = inject(PlanService);
   private readonly accessService = inject(AccessService);
   private readonly notificationService = inject(NotificationService);
   private readonly translate = inject(TranslateService);
@@ -61,6 +67,10 @@ export class BoxMembersComponent {
   readonly editRole = signal<GymRole>('ATHLETE');
   readonly editPermissions = signal<Permission[]>([]);
   readonly pendingAction = signal<MemberAction | null>(null);
+  /** Plans of a physical box (Rigel, lot G): the box's offer, each member's plan of today, the member whose plans are open. */
+  readonly plans = signal<PlanResponse[]>([]);
+  readonly currentPlans = signal<Map<number, MemberPlanResponse>>(new Map());
+  readonly planMemberId = signal<number | null>(null);
   readonly statuses = MEMBER_STATUSES;
   readonly permissions = ALL_PERMISSIONS;
 
@@ -76,6 +86,8 @@ export class BoxMembersComponent {
   readonly others = computed(() => this.filtered().filter(m => m.status !== 'PENDING'));
   readonly canInvite = computed(() => this.accessService.hasGymPermission(this.staffGym.gymId(), 'MANAGE_SETTINGS'));
   readonly userId = this.accessService.userId;
+  /** A physical box has a planning, so plans (a program has none, D261). */
+  readonly physical = computed(() => this.staffGym.membership()?.gymProgramming === false);
 
   // --- LIFECYCLE ---
   constructor() {
@@ -88,10 +100,12 @@ export class BoxMembersComponent {
   // --- DATA FETCHING ---
   load(gymId: number | null = this.staffGym.gymId()): void {
     this.editingId.set(null);
+    this.planMemberId.set(null);
     if (gymId === null) {
       this.members.set([]);
       return;
     }
+    this.loadPlans(gymId);
     this.isLoading.set(true);
     this.membershipService.getMemberships(gymId).subscribe({
       next: members => {
@@ -106,7 +120,26 @@ export class BoxMembersComponent {
     });
   }
 
+  /** The box's plans and each member's plan of today; a Rigel failure only hides them. */
+  loadPlans(gymId: number | null = this.staffGym.gymId()): void {
+    this.plans.set([]);
+    this.currentPlans.set(new Map());
+    if (gymId === null || !this.physical()) return;
+    const context = new HttpContext().set(BYPASS_LOADER, true);
+    forkJoin([this.planService.getPlans(gymId, context), this.planService.getCurrentMemberPlans(gymId, context)]).subscribe({
+      next: ([plans, current]) => {
+        this.plans.set(plans);
+        this.currentPlans.set(new Map(current.map(p => [p.userId, p])));
+      },
+      error: () => undefined
+    });
+  }
+
   // --- ACTIONS & EVENTS ---
+  togglePlans(member: MembershipResponse): void {
+    this.planMemberId.update(id => id === member.user.id ? null : member.user.id);
+  }
+
   onStatusFilter(status: MembershipStatus | null): void {
     this.statusFilter.set(status);
   }

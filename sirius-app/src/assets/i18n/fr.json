@@ -264,7 +264,11 @@
         "NAME": "Rig rouge",
         "DESC": "Noir chaud, rouge et ambre"
       }
-    }
+    },
+    "NOTIFICATIONS_TITLE": "Notifications",
+    "PLANNING_EMAILS": "E-mails du planning",
+    "PLANNING_EMAILS_HINT": "Reçois aussi par e-mail les places obtenues en liste d'attente, les cours annulés et les places libérées. La cloche les garde toujours.",
+    "PLANNING_EMAILS_SAVED": "Préférence des e-mails enregistrée."
   },
   "UNITS": {
     "TITLE": "Unités",
@@ -1605,6 +1609,13 @@
     "RECORDS": {
       "TITLE": "Derniers PR",
       "EMPTY": "Pas encore de PR : ça viendra !"
+    },
+    "NEXT_CLASS": {
+      "TITLE": "Prochain cours",
+      "EMPTY": "Aucun cours réservé.",
+      "BOOK": "Réserver un cours",
+      "FREE_UNTIL": "Annulation libre jusqu'à {{time}}",
+      "FREE_UNTIL_DAY_BEFORE": "Annulation libre jusqu'à la veille, {{time}}"
     }
   },
   "TRAINING": {
@@ -1892,7 +1903,10 @@
       "DELETE_CLASS": "Supprimer le cours",
       "ADD_MEMBER": "Ajouter un membre",
       "ADD": "Ajouter",
-      "REMOVE_MEMBER": "Retirer du cours"
+      "REMOVE_MEMBER": "Retirer du cours",
+      "JOIN_WAITLIST": "Liste d'attente",
+      "LEAVE_WAITLIST": "Quitter la liste",
+      "REMOVE_FROM_WAITLIST": "Retirer de la liste d'attente"
     },
     "FIELDS": {
       "NAME": "Nom",
@@ -1908,7 +1922,13 @@
       "CAPACITY": "Places",
       "FROM": "Appliquer à partir du",
       "NOTE": "Note pour les inscrits (facultatif)",
-      "BOOKING_WINDOW": "Réservation ouverte (jours avant le cours)"
+      "BOOKING_WINDOW": "Réservation ouverte (jours avant le cours)",
+      "CANCELLATION_DEADLINE": "Délai d'annulation (minutes avant le cours, 0 = aucun)",
+      "PROMOTION_MARGIN": "Marge de la liste d'attente (minutes avant le délai)",
+      "NO_SHOW_LIMIT": "Cours manqués avant blocage (0 = désactivé)",
+      "NO_SHOW_PERIOD": "Période comptée (jours)",
+      "PLANS_REQUIRED": "Formule obligatoire pour réserver",
+      "PLANS_REQUIRED_HINT": "Un membre sans formule ne peut pas réserver lui-même ; le staff peut toujours l'ajouter."
     },
     "COLORS": {
       "BLUE": "Bleu",
@@ -1947,7 +1967,8 @@
       "ENDS_ON": "Jusqu'au {{date}}",
       "ONE_OFF": "Cours ponctuel",
       "SETTINGS": "Réservations",
-      "ZONE": "Heures du fuseau de la box : {{zone}} (réglages de la box)."
+      "ZONE": "Heures du fuseau de la box : {{zone}} (réglages de la box).",
+      "SETTINGS_HINT": "Après le délai, l'athlète peut encore annuler mais cela compte comme un cours manqué (comme une absence). La liste d'attente donne les places libérées jusqu'à la marge avant le délai, puis la place est ouverte à tous."
     },
     "MESSAGES": {
       "LOAD_ERROR": "Impossible de charger le planning.",
@@ -1969,7 +1990,161 @@
       "TRACK_SAVED": "Track enregistrée.",
       "TRACK_ARCHIVED": "Track archivée.",
       "RECURRING_SAVED": "Semaine type enregistrée.",
-      "RECURRING_DELETED": "Cours retiré de la semaine type."
+      "RECURRING_DELETED": "Cours retiré de la semaine type.",
+      "WAITLIST_JOINED": "Tu es sur la liste d'attente.",
+      "WAITLIST_LEFT": "Liste d'attente mise à jour.",
+      "WAITLIST_ERROR": "La liste d'attente n'a pas été mise à jour.",
+      "EXCUSED": "Cours manqué excusé.",
+      "UNEXCUSED": "Cours manqué compté à nouveau."
+    },
+    "WAITING": "{{count}} en attente",
+    "CANCELLATION": "Annulation",
+    "FREE_UNTIL": "Libre jusqu'à {{time}}",
+    "FREE_UNTIL_DAY_BEFORE": "Libre jusqu'à la veille, {{time}}",
+    "LATE_CANCEL": "Annulation tardive",
+    "LATE_CANCEL_TITLE": "Annuler après le délai ?",
+    "LATE_CANCEL_DESC": "Le délai d'annulation de la box est passé : ta place est libérée, mais cette annulation compte comme un cours manqué.",
+    "LATE_CANCELS": "Annulations tardives",
+    "BLOCKED": "Trop de cours manqués : tu ne peux pas réserver toi-même pour l'instant.",
+    "BLOCKED_SHORT": "Réservation bloquée",
+    "WAITLIST": {
+      "TITLE": "Liste d'attente ({{count}})",
+      "POSITION": "En attente · n° {{position}}",
+      "POSITION_OF": "Liste d'attente : n° {{position}} sur {{count}}",
+      "HINT": "Complet : rejoins la liste d'attente, une place libérée est donnée au premier de la liste.",
+      "PROMOTED": "Place obtenue grâce à la liste d'attente",
+      "PROMOTED_STAFF": "Depuis la liste d'attente",
+      "NO_PLACE": "Pas de place obtenue"
+    },
+    "MISSED": {
+      "TITLE": "Cours manqués",
+      "BLOCKED": "Réservation bloquée jusqu'au {{date}} : trop de cours manqués.",
+      "RULE": "{{counted}} cours manqué(s) sur les {{days}} derniers jours, blocage à {{limit}}.",
+      "EXCUSED": "Excusé",
+      "ABSENT": "Absent",
+      "LATE_CANCEL": "Annulation tardive",
+      "EXCUSE": "Excuser",
+      "UNEXCUSE": "Ne plus excuser",
+      "SEE": "Mes cours manqués"
+    },
+    "PLANS": {
+      "TITLE": "Formules",
+      "DESC": "Ce que tes membres peuvent réserver : illimité, un nombre de cours par semaine ou par mois, ou une carte. Une formule déjà attribuée est archivée, ses membres la gardent.",
+      "NONE": "Aucune formule : les membres réservent librement.",
+      "NEW": "Nouvelle formule",
+      "NAME": "Nom",
+      "KIND": "Type",
+      "KINDS": {
+        "UNLIMITED": "Illimitée",
+        "WEEKLY": "Par semaine",
+        "MONTHLY": "Par mois",
+        "PACK": "Carte"
+      },
+      "MAX": {
+        "WEEKLY": "Cours par semaine",
+        "MONTHLY": "Cours par mois",
+        "PACK": "Cours sur la carte"
+      },
+      "LIMIT": {
+        "UNLIMITED": "Illimitée",
+        "WEEKLY": "{{count}} cours / semaine",
+        "MONTHLY": "{{count}} cours / mois",
+        "PACK": "Carte de {{count}} cours"
+      },
+      "TRACKS": "Tracks",
+      "TRACKS_HINT": "Aucune sélection = toutes les tracks.",
+      "ALL_TRACKS": "toutes les tracks",
+      "SAVED": "Formule enregistrée.",
+      "DELETED": "Formule retirée.",
+      "LOAD_ERROR": "Impossible de charger les formules.",
+      "DELETE_TITLE": "Retirer cette formule ?",
+      "DELETE_DESC": "{{name}} ne sera plus proposée. Si des membres l'ont, elle est archivée et ils la gardent.",
+      "MEMBER_ACTION": "Formule",
+      "MEMBER_TITLE": "Formules de ce membre",
+      "MEMBER_NONE": "Aucune formule.",
+      "PLAN": "Formule",
+      "FROM": "Du",
+      "UNTIL": "Au (facultatif)",
+      "UNTIL_REQUIRED": "Au",
+      "GIVE": "Attribuer la formule",
+      "GIVEN": "Formule attribuée.",
+      "ENDED": "Formule terminée.",
+      "REMOVED": "Formule supprimée.",
+      "END_TODAY": "Terminer aujourd'hui",
+      "DAYS": "{{from}} → {{until}}",
+      "DAYS_OPEN": "Depuis le {{from}}",
+      "MINE": "Ma formule",
+      "MINE_NONE": "Aucune formule : demande à ta box.",
+      "USED": {
+        "WEEKLY": "{{used}} / {{max}} cours cette semaine",
+        "MONTHLY": "{{used}} / {{max}} cours ce mois-ci",
+        "PACK": "{{used}} / {{max}} cours utilisés"
+      },
+      "VALID_UNTIL": "Valable jusqu'au {{date}}",
+      "NEXT": "Ensuite : {{name}} à partir du {{date}}"
+    },
+    "PLAN_REFUSAL": {
+      "NO_PLAN": {
+        "SHORT": "Formule requise",
+        "LONG": "Ta box demande une formule pour réserver : demande au staff."
+      },
+      "TRACK_NOT_IN_PLAN": {
+        "SHORT": "Hors formule",
+        "LONG": "Ta formule ne comprend pas cette track."
+      },
+      "QUOTA_REACHED": {
+        "SHORT": "Formule épuisée",
+        "LONG": "Tu as utilisé tous les cours de ta formule sur cette période."
+      }
+    },
+    "STATS": {
+      "TITLE": "Fréquentation",
+      "SUBTITLE": "Prévu (réservés) et réalisé (présents) sur les cours passés.",
+      "BACK": "Retour à la fréquentation",
+      "PERIOD": "Période",
+      "WEEKS": "{{count}} dernières semaines",
+      "EMPTY": "Aucun cours passé sur la période.",
+      "TOTALS": "Totaux de la période",
+      "CLASSES": "Cours",
+      "FILL": "Remplissage",
+      "BOOKED_OF": "{{booked}} réservés / {{places}} places",
+      "PRESENCE": "Présence",
+      "PRESENT_OF": "{{present}} présents / {{booked}} réservés",
+      "MISSED": "Manqués",
+      "MISSED_DETAIL": "{{absent}} absences, {{late}} annulations tardives",
+      "UNSERVED": "{{count}} place(s) demandée(s) en liste d'attente jamais obtenue(s).",
+      "BY_WEEK": "Par semaine",
+      "WEEK_OF": "Semaine du {{date}}",
+      "BOOKED": "Réservés",
+      "PRESENT": "Présents",
+      "BY_TRACK": "Par track",
+      "TRACK_LINE": "{{classes}} cours · {{booked}} / {{places}} places · présence {{presence}}",
+      "BY_TIME": "Par créneau",
+      "BY_TIME_HINT": "Les créneaux les moins remplis en premier.",
+      "MEMBERS": "Membres",
+      "MEMBERS_HINT": "Ceux qui ne sont pas venus depuis le plus longtemps en premier.",
+      "MEMBER_LINE": "{{present}} cours · {{absent}} absences · {{late}} annulations tardives",
+      "DAYS_AWAY": "Il y a {{count}} j",
+      "TODAY": "Aujourd'hui",
+      "NEVER": "Jamais venu",
+      "NO_MEMBER": "Aucun membre."
+    },
+    "SHEET": {
+      "SUBTITLE": "Fiche planning du membre",
+      "NO_PLAN": "Aucune formule en cours.",
+      "BLOCKED": "Réservation bloquée jusqu'au {{date}}.",
+      "NO_MISSED": "Aucun cours manqué sur les 90 derniers jours.",
+      "EXCUSE_HINT": "Pour excuser un cours manqué, ouvre le cours.",
+      "COMING": "À venir",
+      "PAST": "8 dernières semaines",
+      "NONE": "Aucun cours.",
+      "WAITING": "En liste d'attente",
+      "EXPIRED": "Attente non servie",
+      "CANCELLED": "Annulé à temps"
+    },
+    "SUMMARY": {
+      "TITLE": "Mon assiduité",
+      "TOTAL": "{{present}} cours faits sur {{booked}} réservés ces 8 dernières semaines."
     }
   },
   "MY_GYMS": {
@@ -2295,5 +2470,29 @@
       "EMPTY": "Rien à répartir sur ces 4 semaines."
     },
     "NAMED_LEVEL": "{{name}} : {{level}}"
+  },
+  "NOTIFICATIONS": {
+    "TITLE": "Notifications",
+    "BELL": "Notifications",
+    "BELL_UNREAD": "Notifications, {{count}} non lues",
+    "EMPTY": "Aucune notification pour le moment.",
+    "MARK_ALL": "Tout marquer comme lu",
+    "LOAD_MORE": "Voir plus",
+    "ERROR": "Impossible de charger les notifications.",
+    "CLOSE": "Fermer les notifications",
+    "CLASS": "{{track}} {{day}} à {{time}}",
+    "BOOKING_PROMOTED": "Tu as une place : {{class}}.",
+    "BOOKING_PROMOTED_CANCEL": "Annulation sans pénalité jusqu'au {{until}}.",
+    "BOOKING_PROMOTED_WITHDRAWN": "Tu sors de la liste d'attente de {{classes}}.",
+    "SLOT_CANCELLED": "Cours annulé : {{class}}.",
+    "SLOT_CANCELLED_WAITLISTED": "Cours annulé (tu étais en liste d'attente) : {{class}}.",
+    "SLOT_CANCELLED_NOTE": "Message de la box : {{note}}",
+    "PLACE_FREED": "Une place s'est libérée : {{class}}. Elle revient au premier qui la réserve.",
+    "AGO": {
+      "NOW": "à l'instant",
+      "MINUTES": "il y a {{count}} min",
+      "HOURS": "il y a {{count}} h",
+      "DAYS": "il y a {{count}} j"
+    }
   }
 }

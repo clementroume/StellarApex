@@ -47,6 +47,8 @@ public record UserResponse(
         String unitSystem,
     @Schema(description = "Name shown on public leaderboards", example = "false")
         boolean publicLeaderboardName,
+    @Schema(description = "Planning notifications are also mailed", example = "true")
+        boolean planningEmails,
     @Schema(description = "Competition division, null when not chosen", nullable = true)
         Division division,
     @Schema(description = "Birth year (private)", example = "1990", nullable = true)
@@ -68,6 +70,6 @@ public record UserResponse(
   public UserResponse withSupportSession(SupportSessionInfo session) {
     return new UserResponse(
         id, firstName, lastName, email, emailVerified, platformRole, memberships, locale, theme, palette, unitSystem,
-        publicLeaderboardName, division, birthYear, heightCm, createdAt, demo, session);
+        publicLeaderboardName, planningEmails, division, birthYear, heightCm, createdAt, demo, session);
   }
 }

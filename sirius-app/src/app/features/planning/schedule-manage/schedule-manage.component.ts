@@ -79,7 +79,12 @@ export class ScheduleManageComponent {
   protected readonly weekDays = [1, 2, 3, 4, 5, 6, 7];
 
   protected readonly settingsForm = this.fb.nonNullable.group({
-    bookingWindowDays: [7, [Validators.required, Validators.min(1), Validators.max(60)]]
+    bookingWindowDays: [7, [Validators.required, Validators.min(1), Validators.max(60)]],
+    cancellationDeadlineMinutes: [0, [Validators.required, Validators.min(0), Validators.max(1440)]],
+    promotionMarginMinutes: [30, [Validators.required, Validators.min(0), Validators.max(240)]],
+    noShowLimit: [0, [Validators.required, Validators.min(0), Validators.max(10)]],
+    noShowPeriodDays: [30, [Validators.required, Validators.min(7), Validators.max(90)]],
+    plansRequired: [false]
   });
   protected readonly trackForm = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.maxLength(40)]],
@@ -137,7 +142,14 @@ export class ScheduleManageComponent {
         this.tracks.set(tracks);
         this.recurring.set(recurring);
         this.settings.set(settings);
-        this.settingsForm.reset({bookingWindowDays: settings.bookingWindowDays});
+        this.settingsForm.reset({
+          bookingWindowDays: settings.bookingWindowDays,
+          cancellationDeadlineMinutes: settings.cancellationDeadlineMinutes,
+          promotionMarginMinutes: settings.promotionMarginMinutes,
+          noShowLimit: settings.noShowLimit ?? 0,
+          noShowPeriodDays: settings.noShowPeriodDays,
+          plansRequired: settings.plansRequired
+        });
         this.isLoading.set(false);
       },
       error: () => {
@@ -158,7 +170,7 @@ export class ScheduleManageComponent {
   protected saveSettings(): void {
     const gymId = this.gym.gymId();
     if (gymId === null || this.settingsForm.invalid) return;
-    this.send(this.scheduleService.updateSettings(gymId, this.settingsForm.getRawValue().bookingWindowDays),
+    this.send(this.scheduleService.updateSettings(gymId, this.settingsForm.getRawValue()),
       'PLANNING.MESSAGES.SETTINGS_SAVED');
   }
 

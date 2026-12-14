@@ -125,7 +125,8 @@ docker compose logs -f antares-auth
 * `PATCH /me/preferences`: Update the user's locale (language), theme and unit system (`unitSystem`:
   `METRIC`, `IMPERIAL`, or null to follow the language). The preferences are replaced as a whole,
   except `publicLeaderboardName` (show the name on public leaderboards, off by default) and `palette`
-  (UI colours: `ocean` by default, `chalk`, `volt`, `rig`), kept when omitted. Refused during a support session.
+  (UI colours: `ocean` by default, `chalk`, `volt`, `rig`) and `planningEmails` (mail the planning
+  notifications, on by default), kept when omitted. Refused during a support session.
 * `POST /display-names` (`{userIds}`, at most 100): "First L." names the caller may see: themselves,
   members of their gyms (usable memberships), users who opted in to public leaderboards; all for
   platform admins. Hidden users are left out (clients show them as anonymous).
@@ -260,6 +261,27 @@ Traefik (`ClientIpResolver`).
 sol-commons outbox (`outbox_events` / `processed_events` in the `antares` schema, RabbitMQ `mira-broker`):
 `antares.membership.ended` (`{gymId, userId, status}`) when a usable membership stops (left, removed, banned,
 deleted with the gym) and `antares.gym.zone-changed` (`{gymId, timeZone}`). Ids only, never a name or an e-mail.
+
+Consumed (queue `antares.events`, lot G): Rigel's notices to its members, `rigel.booking.promoted`,
+`rigel.slot.cancelled-for-member`, `rigel.slot.place-freed` (`NotificationEventsConfig`), each turned into a
+notification.
+
+## Notifications (`/antares/notifications`, lot G, D296-D307)
+
+Antares is the notification centre of the platform: one row per recipient in `notifications` (`kind`
+`BOOKING_PROMOTED` | `SLOT_CANCELLED` | `PLACE_FREED`, `gym_id`, `data` jsonb = the event's facts, `link` = the
+Sirius path, `read_at`, `source_event_id` unique). No text is stored: Sirius writes it in the language shown, the
+box name is read when listed. Purged after 90 days (daily, one instance: advisory lock;
+`application.notifications.purge-cron`). The e-mail (`NotificationMailService`, template
+`templates/mail/notification.html`, texts `mail.notification.*`, box-local day and time as sent) goes after the
+commit, asynchronously, only to a verified address, never to a demo account, and only while `users.planning_emails`
+is on; the in-app copy is always written. A user deleted since the fact gets nothing.
+
+* `GET /me?before=&limit=`: the caller's notifications, newest first (`limit` 1-50, default 20; `before` = the last
+  id of the previous page), with `gymName`.
+* `GET /me/unread-count`: `{unread}` (the bell).
+* `POST /me/read` (`{ids}` the caller's only, at most 100, or `{all: true}`): answers `{unread}`. Refused during a
+  support session (403 `SUPPORT_SESSION_FORBIDDEN`): the marks belong to the user.
 
 ## Support Sessions
 

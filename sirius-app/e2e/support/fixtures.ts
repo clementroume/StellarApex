@@ -4,11 +4,11 @@ import {authFile, Role} from './env';
 /**
  * Traefik rate-limits the API per client IP (dynamic/routes.yml: 100 requests/min on Aldebaran) and every
  * browser of a run shares the IP of the machine. A 429 is not a defect of the journey: retry it a few times.
- * Only Aldebaran is intercepted: its responses set no cookie, whereas re-serving Antares responses
+ * Only Aldebaran and Rigel are intercepted: their responses set no cookie, whereas re-serving Antares responses
  * (`route.fulfill`) garbled the session / XSRF cookies and produced random 401s after sign-in steps.
  */
 export async function retryOnRateLimit(context: BrowserContext): Promise<void> {
-  await context.route(/\/aldebaran\//, async route => {
+  await context.route(/\/(aldebaran|rigel)\//, async route => {
     try {
       for (let attempt = 0; ; attempt++) {
         const response = await route.fetch();

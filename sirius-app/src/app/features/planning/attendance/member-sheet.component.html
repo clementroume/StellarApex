@@ -1,0 +1,62 @@
+<app-page [title]="names.nameOf(userId()) ?? ('PLANNING.MEMBER' | translate)" [subtitle]="'PLANNING.SHEET.SUBTITLE' | translate">
+  <a pageBack routerLink="/box/schedule/stats" [queryParams]="gym() !== undefined ? {gym: gym()} : {}" hlmBtn variant="outline" size="icon" class="shrink-0"
+     [attr.aria-label]="'PLANNING.STATS.BACK' | translate">
+    <ng-icon name="heroArrowLeft"/>
+  </a>
+
+  @if (isLoading()) {
+    <div class="flex justify-center py-10"><hlm-spinner class="text-2xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
+  } @else if (hasError()) {
+    <p class="text-sm text-destructive">{{ 'PLANNING.MESSAGES.LOAD_ERROR' | translate }}</p>
+  } @else if (sheet(); as s) {
+    <section class="flex flex-col gap-1 rounded-3xl bg-card p-4 shadow-card" data-slot="sheet-plan">
+      <span class="text-xs font-bold uppercase tracking-wider text-muted-foreground">{{ 'PLANNING.PLANS.TITLE' | translate }}</span>
+      @if (plan(); as given) {
+        <span class="text-lg font-bold">{{ given.plan.name }}</span>
+        @if (given.validUntil) {
+          <span class="text-xs text-muted-foreground">{{ 'PLANNING.PLANS.VALID_UNTIL' | translate: {date: shortDate(given.validUntil)} }}</span>
+        }
+      } @else {
+        <span class="text-sm text-muted-foreground">{{ 'PLANNING.SHEET.NO_PLAN' | translate }}</span>
+      }
+    </section>
+
+    <section class="mt-6 flex flex-col gap-2" aria-labelledby="sheet-missed" data-slot="sheet-missed">
+      <h2 id="sheet-missed" class="text-lg font-bold">{{ 'PLANNING.MISSED.TITLE' | translate }}</h2>
+      @if (s.missed.blockedUntil) {
+        <p class="text-sm text-destructive" role="status">{{ 'PLANNING.SHEET.BLOCKED' | translate: {date: shortDate(s.missed.blockedUntil)} }}</p>
+      }
+      @if (s.missed.noShowLimit) {
+        <p class="text-sm text-muted-foreground">
+          {{ 'PLANNING.MISSED.RULE' | translate: {counted: s.missed.counted, limit: s.missed.noShowLimit, days: s.missed.noShowPeriodDays} }}
+        </p>
+      }
+      @if (s.missed.missed.length === 0) {
+        <p class="text-sm text-muted-foreground">{{ 'PLANNING.SHEET.NO_MISSED' | translate }}</p>
+      } @else {
+        <p class="text-sm text-muted-foreground">{{ 'PLANNING.SHEET.EXCUSE_HINT' | translate }}</p>
+      }
+    </section>
+
+    @for (group of [{key: 'PLANNING.SHEET.COMING', list: coming(), id: 'sheet-coming'}, {key: 'PLANNING.SHEET.PAST', list: past(), id: 'sheet-past'}]; track group.id) {
+      <section class="mt-6 flex flex-col gap-2" [attr.aria-labelledby]="group.id">
+        <h2 [id]="group.id" class="text-lg font-bold">{{ group.key | translate }}</h2>
+        <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" [attr.data-slot]="group.id">
+          @for (c of group.list; track c.slotId) {
+            <li>
+              <a [routerLink]="['/box/schedule/classes', c.slotId]" class="flex items-center gap-3 rounded-2xl p-4 hover:bg-sunken">
+                <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span class="font-bold first-letter:uppercase tabular-nums">{{ shortDate(c.date) }} · {{ hhmm(c.startTime) }}</span>
+                  <span class="truncate text-sm">{{ c.trackName }}</span>
+                </div>
+                <span hlmBadge [variant]="stateOf(c).variant">{{ stateOf(c).key | translate }}</span>
+              </a>
+            </li>
+          } @empty {
+            <li class="p-4 text-sm text-muted-foreground">{{ 'PLANNING.SHEET.NONE' | translate }}</li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</app-page>

@@ -34,4 +34,20 @@ class BookingRulesTest {
     assertThat(check(SlotStatus.SCHEDULED, START.minusSeconds(60), DAY, 10))
         .isEqualTo(Refusal.FULL);
   }
+
+  @Test
+  void cancellationDeadline() {
+    assertThat(BookingRules.cancellationDeadline(START, 0)).isNull();
+    assertThat(BookingRules.cancellationDeadline(START, 120)).isEqualTo(START.minusSeconds(7200));
+    assertThat(BookingRules.isLateCancel(START.minusSeconds(7201), START, 120)).isFalse();
+    assertThat(BookingRules.isLateCancel(START.minusSeconds(7200), START, 120)).isTrue();
+    assertThat(BookingRules.isLateCancel(START.minusSeconds(1), START, 0)).isFalse();
+  }
+
+  @Test
+  void bookingOpensAtMidnightOfTheBox() {
+    // Paris is UTC+1 in December: the day opens at 23:00 UTC the day before.
+    assertThat(BookingRules.opensAt(DAY, java.time.ZoneId.of("Europe/Paris")))
+        .isEqualTo(Instant.parse("2026-12-19T23:00:00Z"));
+  }
 }

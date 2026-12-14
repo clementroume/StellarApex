@@ -175,7 +175,8 @@ and a virtual programming); there is no "active gym" in requests.
   DLQ after 5 deliveries), deduplicated by `processed_events`. Contracts in `apex.stellar.sol.events.contract`
   (`EventTypes`): `aldebaran.session.upserted|deleted` (box sessions only) → Rigel; `rigel.session.slots-changed`,
   `rigel.participation.confirmed|revoked` → Aldebaran (`sessions.planned_until`, `PLANNING` journals);
-  `antares.membership.ended` → Rigel; `antares.gym.zone-changed` → Aldebaran, Rigel. Payloads carry ids and facts,
+  `antares.membership.ended` → Rigel; `antares.gym.zone-changed` → Aldebaran, Rigel; `rigel.booking.promoted`,
+  `rigel.slot.cancelled-for-member`, `rigel.slot.place-freed` → Antares (one per member, lot G). Payloads carry ids and facts,
   never personal data. A new event = a record in `contract`, a constant, an `EventHandler` bean in the consumer.
 - Planning (lot F, Rigel, D260-D282, physical boxes only, nothing for programs in v1): members of the box read tracks,
   the recurring week and classes (places taken, own booking) and book for themselves (window `booking_window_days`,
@@ -185,7 +186,22 @@ and a virtual programming); there is no "active gym" in requests.
   linking a class to a session by hand needs `WOD_WRITE` (automatic link: the single session of the track's type and
   discipline covering the day). A booked member is presumed present when the class starts (D266): their journal is
   pushed to Aldebaran, withdrawn on absence. "After" visibility opens at the end of the last linked class (D271).
-  `SlotResponse.capabilities {canBook, canCancelBooking, canManage, canTakeAttendance, canLink}`.
+  Lot G (D290-D307): a cancellation deadline set by the box (past it, a late cancellation counting as a missed
+  class), a waitlist (the first eligible member waiting gets a freed place after the commit, until
+  `promotion_margin_minutes` before the deadline), missed classes (absences + late cancellations, excused by staff)
+  blocking self-booking over a sliding period when the box sets a limit (`BOOKING_BLOCKED`).
+  Notifications (D296-D307): Antares is the notification centre (`notifications`, facts only, text written by
+  Sirius, purged after 90 days; `GET|POST /antares/notifications/me...`, read marks refused in a support session);
+  it mails them after commit unless `users.planning_emails` is off, the address unverified or the account a demo.
+  Sirius bell in the top bar (`@defer (on idle)`, panel lazy, count every minute while visible).
+  Plans (D294-D295): `MANAGE_SETTINGS` defines them (unlimited, N a week / a month, pack; tracks opened),
+  `MANAGE_MEMBERSHIPS` gives them over days; a member's plan bounds self-booking and the waitlist (`NO_PLAN`
+  when the box requires one, staff exempt; `TRACK_NOT_IN_PLAN`, `QUOTA_REACHED`).
+  Attendance (D298-D299): staff of any role read the box's attendance (`GET /rigel/gyms/{id}/stats`, per track, class
+  time and week; `.../stats/members`, longest away first; a member's sheet), the athlete their own weeks
+  (`GET /rigel/bookings/me/summary`); computed when read from the classes held, facts only.
+  `SlotResponse.capabilities {canBook, canCancelBooking, canJoinWaitlist, canLeaveWaitlist, cancelIsLate, canManage,
+  canTakeAttendance, canLink}`.
 - Gym settings: `MANAGE_SETTINGS`; deletion and ownership transfer: holder or admin (`@security.isGymHolder`);
   memberships: `MANAGE_MEMBERSHIPS` (Antares `@security`).
 - Aldebaran returns `WodResponse.capabilities {canModify, locked, canJudge, followedScored, followingWodId}` (computed per request, outside the

@@ -12,6 +12,7 @@ import {DisplayGymService} from '../../services/display-gym.service';
 import {AccessService} from '../../services/access.service';
 import {NavSpace, SpacesService} from '../spaces.service';
 import {APP_ICONS} from '../../../app.config';
+import {UnreadNotificationsService} from '../../services/unread-notifications.service';
 
 describe('NavbarComponent', () => {
   let fixture: ComponentFixture<NavbarComponent>;
@@ -34,6 +35,7 @@ describe('NavbarComponent', () => {
         {provide: DisplayGymService, useValue: {hasChoice, gymId: signal(null), select: vi.fn()}},
         {provide: AccessService, useValue: {memberships: signal([])}},
         {provide: SpacesService, useValue: {spaces, current: signal(spaces()[0])}},
+        {provide: UnreadNotificationsService, useValue: {unread: signal(0), start: vi.fn(), refresh: vi.fn()}},
       ]
     }).compileComponents();
     fixture = TestBed.createComponent(NavbarComponent);

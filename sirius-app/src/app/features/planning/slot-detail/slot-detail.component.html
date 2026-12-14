@@ -27,7 +27,14 @@
           <dt class="text-muted-foreground">{{ 'PLANNING.COACH' | translate }}</dt>
           <dd>{{ names.nameOf(s.coachId) ?? ('PLANNING.NO_COACH' | translate) }}</dd>
           <dt class="text-muted-foreground">{{ 'PLANNING.PLACES_LABEL' | translate }}</dt>
-          <dd class="tabular-nums">{{ 'PLANNING.PLACES' | translate: {booked: s.booked, capacity: s.capacity} }}</dd>
+          <dd class="tabular-nums">
+            {{ 'PLANNING.PLACES' | translate: {booked: s.booked, capacity: s.capacity} }}
+            @if (s.waitlisted > 0) { · {{ 'PLANNING.WAITING' | translate: {count: s.waitlisted} }} }
+          </dd>
+          @if (deadline(); as d) {
+            <dt class="text-muted-foreground">{{ 'PLANNING.CANCELLATION' | translate }}</dt>
+            <dd data-slot="deadline">{{ (d.dayBefore ? 'PLANNING.FREE_UNTIL_DAY_BEFORE' : 'PLANNING.FREE_UNTIL') | translate: {time: d.time} }}</dd>
+          }
           <dt class="text-muted-foreground">{{ 'PLANNING.SESSION' | translate }}</dt>
           <dd>
             @if (s.sessionId) {
@@ -63,18 +70,41 @@
         }
 
         <!-- The caller's own booking -->
-        @if (isBooked() || s.capabilities.canBook) {
-          <div class="flex items-center justify-between gap-2 border-t border-foreground/10 pt-3">
+        @if (isBooked() || isWaiting() || s.capabilities.canBook || s.capabilities.canJoinWaitlist || s.bookingRefusal === 'BOOKING_BLOCKED'
+          || planRefusal(s)) {
+          <div class="flex items-center justify-between gap-2 border-t border-foreground/10 pt-3" data-slot="my-booking">
             @if (isBooked()) {
-              <span hlmBadge variant="highlight">{{ 'PLANNING.BOOKED' | translate }}</span>
+              <span class="flex flex-col gap-0.5">
+                <span hlmBadge variant="highlight">{{ 'PLANNING.BOOKED' | translate }}</span>
+                @if (s.myBooking?.source === 'WAITLIST') {
+                  <span class="text-xs text-muted-foreground">{{ 'PLANNING.WAITLIST.PROMOTED' | translate }}</span>
+                }
+              </span>
               @if (s.capabilities.canCancelBooking) {
                 <button type="button" hlmBtn variant="ghost" [disabled]="isBusy()" (click)="cancelMine()">
                   {{ 'PLANNING.ACTIONS.CANCEL_BOOKING' | translate }}
                 </button>
               }
-            } @else {
+            } @else if (isWaiting()) {
+              <span class="text-sm">{{ 'PLANNING.WAITLIST.POSITION_OF' | translate: {position: s.myBooking?.waitlistPosition, count: s.waitlisted} }}</span>
+              @if (s.capabilities.canLeaveWaitlist) {
+                <button type="button" hlmBtn variant="ghost" [disabled]="isBusy()" (click)="leaveWaitlist()">
+                  {{ 'PLANNING.ACTIONS.LEAVE_WAITLIST' | translate }}
+                </button>
+              }
+            } @else if (s.capabilities.canBook) {
               <span class="text-sm text-muted-foreground">{{ 'PLANNING.BOOK_HINT' | translate }}</span>
               <button type="button" hlmBtn [disabled]="isBusy()" (click)="book()" data-slot="book">{{ 'PLANNING.ACTIONS.BOOK' | translate }}</button>
+            } @else if (s.capabilities.canJoinWaitlist) {
+              <span class="text-sm text-muted-foreground">{{ 'PLANNING.WAITLIST.HINT' | translate }}</span>
+              <button type="button" hlmBtn variant="outline" [disabled]="isBusy()" (click)="joinWaitlist()" data-slot="join-waitlist">
+                {{ 'PLANNING.ACTIONS.JOIN_WAITLIST' | translate }}
+              </button>
+            } @else if (planRefusal(s); as code) {
+              <span class="text-sm text-muted-foreground" data-slot="plan-refusal">{{ 'PLANNING.PLAN_REFUSAL.' + code + '.LONG' | translate }}</span>
+            } @else {
+              <span class="text-sm text-destructive">{{ 'PLANNING.BLOCKED' | translate }}</span>
+              <a routerLink="/box/schedule" class="text-sm text-primary hover:underline">{{ 'PLANNING.MISSED.SEE' | translate }}</a>
             }
           </div>
         }
@@ -175,6 +205,14 @@
                     <span class="text-xs text-muted-foreground">{{ 'PLANNING.WALK_IN' | translate }}</span>
                   } @else if (b.presumedPresent) {
                     <span class="text-xs text-muted-foreground">{{ 'PLANNING.PRESUMED' | translate }}</span>
+                  } @else if (b.source === 'WAITLIST') {
+                    <span class="text-xs text-muted-foreground">{{ 'PLANNING.WAITLIST.PROMOTED_STAFF' | translate }}</span>
+                  }
+                  @if (b.attendance === 'ABSENT') {
+                    <button type="button" class="self-start text-xs text-primary hover:underline" [disabled]="isBusy()"
+                            (click)="excuse(b, !b.excused)" data-slot="excuse">
+                      {{ (b.excused ? 'PLANNING.MISSED.UNEXCUSE' : 'PLANNING.MISSED.EXCUSE') | translate }}
+                    </button>
                   }
                 </span>
                 @if (s.started && s.status === 'SCHEDULED') {
@@ -200,6 +238,42 @@
             }
           </ul>
         </section>
+
+        @if (waitlist().length > 0) {
+          <section class="flex flex-col gap-2" aria-labelledby="waitlist-title">
+            <h2 id="waitlist-title" class="text-lg font-bold">{{ 'PLANNING.WAITLIST.TITLE' | translate: {count: waitlist().length} }}</h2>
+            <ol class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="waitlist">
+              @for (b of waitlist(); track b.userId) {
+                <li class="flex items-center gap-3 p-4">
+                  <span class="w-6 text-sm font-bold tabular-nums text-muted-foreground">{{ b.waitlistPosition }}</span>
+                  <span class="min-w-0 flex-1 truncate font-medium">{{ names.nameOf(b.userId) ?? ('PLANNING.MEMBER' | translate) }}</span>
+                  @if (s.status === 'SCHEDULED' && !s.started) {
+                    <button type="button" hlmBtn variant="ghost" size="sm" [disabled]="isBusy()" (click)="leaveWaitlist(b)"
+                            [attr.aria-label]="'PLANNING.ACTIONS.REMOVE_FROM_WAITLIST' | translate">
+                      <ng-icon name="heroXMark" aria-hidden="true"/>
+                    </button>
+                  }
+                </li>
+              }
+            </ol>
+          </section>
+        }
+
+        @if (lateCancels().length > 0) {
+          <section class="flex flex-col gap-2" aria-labelledby="late-title">
+            <h2 id="late-title" class="text-lg font-bold">{{ 'PLANNING.LATE_CANCELS' | translate }}</h2>
+            <ul class="flex flex-col divide-y divide-foreground/10 rounded-3xl bg-card shadow-card" data-slot="late-cancels">
+              @for (b of lateCancels(); track b.userId) {
+                <li class="flex items-center gap-3 p-4">
+                  <span class="min-w-0 flex-1 truncate font-medium">{{ names.nameOf(b.userId) ?? ('PLANNING.MEMBER' | translate) }}</span>
+                  <button type="button" hlmBtn variant="ghost" size="sm" [disabled]="isBusy()" (click)="excuse(b, !b.excused)">
+                    {{ (b.excused ? 'PLANNING.MISSED.UNEXCUSE' : 'PLANNING.MISSED.EXCUSE') | translate }}
+                  </button>
+                </li>
+              }
+            </ul>
+          </section>
+        }
       }
     </div>
 
@@ -215,6 +289,9 @@
     <app-confirm-dialog [open]="dialog() === 'delete-class'" [title]="'PLANNING.DELETE_CLASS_TITLE' | translate"
                         [description]="'PLANNING.DELETE_CLASS_DESC' | translate" [destructive]="true"
                         [confirmLabel]="'GLOBAL.DELETE' | translate" (confirmed)="deleteClass()" (closed)="closeDialog()"/>
+    <app-confirm-dialog [open]="dialog() === 'late-cancel'" [title]="'PLANNING.LATE_CANCEL_TITLE' | translate"
+                        [description]="'PLANNING.LATE_CANCEL_DESC' | translate" [destructive]="true"
+                        [confirmLabel]="'PLANNING.ACTIONS.CANCEL_BOOKING' | translate" (confirmed)="confirmCancelMine()" (closed)="closeDialog()"/>
   } @else {
     <div class="flex justify-center py-10"><hlm-spinner class="text-2xl text-primary" [aria-label]="'GLOBAL.LOADING' | translate"/></div>
   }

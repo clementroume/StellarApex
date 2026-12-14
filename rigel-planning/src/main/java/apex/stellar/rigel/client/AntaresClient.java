@@ -4,6 +4,7 @@ import apex.stellar.rigel.exception.AntaresUnavailableException;
 import apex.stellar.sol.identity.GymRole;
 import java.io.Serializable;
 import java.time.Duration;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -100,6 +101,31 @@ public class AntaresClient {
     } catch (RestClientException e) {
       log.warn("Antares membership check failed (gym {}, user {})", gymId, userId, e);
       throw new AntaresUnavailableException("Antares membership check failed", e);
+    }
+  }
+
+  /**
+   * The usable members of a gym (attendance list of the staff, D298).
+   *
+   * @param gymId The gym.
+   * @return Their ids.
+   * @throws AntaresUnavailableException without a clear answer.
+   */
+  public List<Long> memberIds(Long gymId) {
+    try {
+      Long[] ids =
+          restClient
+              .get()
+              .uri("/antares/internal/gyms/{gymId}/member-ids", gymId)
+              .retrieve()
+              .body(Long[].class);
+      if (ids == null) {
+        throw new AntaresUnavailableException("Empty member list from Antares", null);
+      }
+      return List.of(ids);
+    } catch (RestClientException e) {
+      log.warn("Antares member list failed (gym {})", gymId, e);
+      throw new AntaresUnavailableException("Antares member list failed", e);
     }
   }
 

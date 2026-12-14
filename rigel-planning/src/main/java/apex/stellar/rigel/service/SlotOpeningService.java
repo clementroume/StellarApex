@@ -1,6 +1,7 @@
 package apex.stellar.rigel.service;
 
 import apex.stellar.rigel.model.entities.Slot;
+import apex.stellar.rigel.repository.BookingRepository;
 import apex.stellar.rigel.repository.SlotRepository;
 import java.time.Clock;
 import java.time.Instant;
@@ -13,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Opens the classes that began (D266): their booked members are presumed present and, when the
- * class is linked, their journal is pushed to Aldebaran. Idempotent through {@code
+ * class is linked, their journal is pushed to Aldebaran; members still waiting got no place (D292). Idempotent through {@code
  * slots.started_at}; one instance at a time (D280).
  */
 @Slf4j
@@ -25,6 +26,7 @@ public class SlotOpeningService {
   static final int BATCH = 200;
 
   private final SlotRepository slotRepository;
+  private final BookingRepository bookingRepository;
   private final ParticipationService participationService;
   private final Clock clock;
 
@@ -43,6 +45,7 @@ public class SlotOpeningService {
     for (Slot slot : slots) {
       slot.setStartedAt(now);
       participationService.confirmAll(slot);
+      bookingRepository.expireWaitlist(slot.getId(), now);
     }
     if (!slots.isEmpty()) {
       log.debug("Opened {} classes", slots.size());

@@ -54,6 +54,11 @@ runs unit tests and `*IT` (Testcontainers, Docker required). Shared contracts co
   abuse: join, gym request). Throttles share `SlidingWindowLimiter`; per-IP ones use
   `ClientIpResolver` (last `X-Forwarded-For` entry). ITs mock `JavaMailSender` (`BaseIntegrationTest`;
   `register()` marks the account verified, `registerUnverified()` does not).
+- Notifications (lot G, D307): `NotificationService` is the platform's notification centre, fed by event
+  handlers (`config/NotificationEventsConfig`, one per type): `record` writes the row (facts only, `kind` +
+  `data`, never text) and publishes a `NotificationMail` (`NotificationMailService`, after commit, `@Async`)
+  only for a verified, non-demo user with `planningEmails`. A new kind = enum value + CHECK in a migration +
+  `mail.notification.<KIND>.*` texts + Sirius `NOTIFICATIONS.*` texts and `notification.utils.ts`.
 - Athlete profile: `AthleteProfileService` (division shared through `X-Auth-User-Division` and the
   internal `GET /internal/users/{id}/division`; birth year, height, `body_weights` private).
 - Bootstrap: the admin from `ApplicationConfig.adminUserInitializer`. `demo/DevDataSeeder`

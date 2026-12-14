@@ -114,6 +114,10 @@
       <!-- Sessions: default visibility policy (Aldebaran) -->
       @if (staffGym.membership(); as m) {
         <app-session-settings-card [gymId]="m.gymId" [programming]="m.gymProgramming"/>
+        <!-- Plans of a physical box (Rigel, lot G) -->
+        @if (!m.gymProgramming) {
+          <app-plans-card [gymId]="m.gymId"/>
+        }
       }
 
       <!-- Danger zone: holder (or platform admin) only -->

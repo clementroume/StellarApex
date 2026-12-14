@@ -43,4 +43,16 @@ public class MemberCheckService {
       throw new InvalidPlanningException("error.booking.member.invalid");
     }
   }
+
+  /**
+   * Whether a member is staff of the box (any role but athlete), asked to Antares.
+   *
+   * @param gymId The box.
+   * @param userId The member.
+   * @return Whether they are staff.
+   */
+  public boolean isStaff(Long gymId, Long userId) {
+    GymRole role = antaresClient.memberRole(gymId, userId);
+    return role != null && role != GymRole.ATHLETE;
+  }
 }

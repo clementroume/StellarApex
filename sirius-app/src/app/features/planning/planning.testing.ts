@@ -7,7 +7,8 @@ export const track = (over: Partial<TrackResponse> = {}): TrackResponse => ({
   capabilities: {canModify: false}, ...over
 });
 
-const NO_CAPS: SlotCapabilities = {canBook: false, canCancelBooking: false, canManage: false, canTakeAttendance: false, canLink: false};
+const NO_CAPS: SlotCapabilities = {canBook: false, canCancelBooking: false, canManage: false, canTakeAttendance: false, canLink: false,
+  canJoinWaitlist: false, canLeaveWaitlist: false, cancelIsLate: false};
 
 export const slot = (over: Partial<SlotResponse> & {caps?: Partial<SlotCapabilities>} = {}): SlotResponse => {
   const {caps, ...rest} = over;
@@ -15,7 +16,8 @@ export const slot = (over: Partial<SlotResponse> & {caps?: Partial<SlotCapabilit
     id: 10, gymId: 4, track: track(), recurringSlotId: 3, date: '2026-12-14', startTime: '07:00:00',
     startsAt: '2026-12-14T06:00:00Z', endsAt: '2026-12-14T07:00:00Z', durationMinutes: 60, capacity: 14, booked: 3,
     coachId: 8, status: 'SCHEDULED', note: null, sessionId: null, sessionLink: 'NONE', sessionTitle: null, started: false,
-    bookingOpensOn: '2026-12-07', myBooking: null, capabilities: {...NO_CAPS, ...caps}, ...rest
+    bookingOpensOn: '2026-12-07', bookingOpensAt: '2026-12-06T23:00:00Z', cancellationDeadline: null, waitlisted: 0,
+    bookingRefusal: null, myBooking: null, capabilities: {...NO_CAPS, ...caps}, ...rest
   };
 };
 

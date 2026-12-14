@@ -46,4 +46,11 @@ public record PreferencesUpdateRequest(
             description = "Show the name on public leaderboards (gym mates always see it); null keeps it",
             example = "false",
             nullable = true)
-        Boolean publicLeaderboardName) {}
+        Boolean publicLeaderboardName,
+    @Schema(
+            description =
+                "Mail the planning notifications (place obtained, class cancelled, place freed);"
+                    + " null keeps it. The in-app notifications are always kept.",
+            example = "true",
+            nullable = true)
+        Boolean planningEmails) {}
