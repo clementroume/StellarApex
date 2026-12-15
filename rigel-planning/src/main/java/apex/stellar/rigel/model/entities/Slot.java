@@ -93,6 +93,13 @@ public class Slot {
   @Column(name = "started_at")
   private Instant startedAt;
 
+  /**
+   * Set when a place frees while the waitlist promotes, cleared by the next complete promotion
+   * pass (D311): meanwhile the place is the waitlist's, not bookable by a member for themselves.
+   */
+  @Column(name = "promotion_due_at")
+  private Instant promotionDueAt;
+
   @Version
   @Column(nullable = false)
   private long version;

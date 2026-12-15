@@ -2014,7 +2014,11 @@
       "HINT": "Full: join the waitlist, a freed place goes to the first in line.",
       "PROMOTED": "Place obtained from the waitlist",
       "PROMOTED_STAFF": "From the waitlist",
-      "NO_PLACE": "No place obtained"
+      "NO_PLACE": "No place obtained",
+      "PRIORITY": "Place for the waitlist",
+      "PRIORITY_HINT": "A place has just freed up: it goes to the members on the waitlist first. Join the waitlist.",
+      "REMOVED_BY_BOX": "Removed from the waitlist by the box",
+      "LEFT": "Waitlist left"
     },
     "MISSED": {
       "TITLE": "Missed classes",

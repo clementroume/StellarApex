@@ -96,7 +96,7 @@
               <span class="text-sm text-muted-foreground">{{ 'PLANNING.BOOK_HINT' | translate }}</span>
               <button type="button" hlmBtn [disabled]="isBusy()" (click)="book()" data-slot="book">{{ 'PLANNING.ACTIONS.BOOK' | translate }}</button>
             } @else if (s.capabilities.canJoinWaitlist) {
-              <span class="text-sm text-muted-foreground">{{ 'PLANNING.WAITLIST.HINT' | translate }}</span>
+              <span class="text-sm text-muted-foreground">{{ (s.bookingRefusal === 'WAITLIST_PRIORITY' ? 'PLANNING.WAITLIST.PRIORITY_HINT' : 'PLANNING.WAITLIST.HINT') | translate }}</span>
               <button type="button" hlmBtn variant="outline" [disabled]="isBusy()" (click)="joinWaitlist()" data-slot="join-waitlist">
                 {{ 'PLANNING.ACTIONS.JOIN_WAITLIST' | translate }}
               </button>

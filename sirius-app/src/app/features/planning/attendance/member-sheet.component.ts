@@ -110,6 +110,9 @@ export class MemberSheetComponent {
     if (c.status === 'CANCELLED') {
       if (c.lateCancel) return {key: c.excused ? 'PLANNING.MISSED.EXCUSED' : 'PLANNING.MISSED.LATE_CANCEL',
         variant: c.excused ? 'default' : 'warning'};
+      // Left by the member, or withdrawn because they got a place in an overlapping class
+      if (c.leftWaitlist) return {key: c.cancelReason === 'ATHLETE' || c.cancelReason === 'PROMOTED_ELSEWHERE'
+        ? 'PLANNING.WAITLIST.LEFT' : 'PLANNING.WAITLIST.REMOVED_BY_BOX', variant: 'default'};
       return {key: c.cancelReason === 'ATHLETE' ? 'PLANNING.SHEET.CANCELLED' : 'PLANNING.CANCELLED_BY_BOX',
         variant: 'default'};
     }

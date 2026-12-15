@@ -108,6 +108,15 @@ public class BookingService {
     if (refusal != null) {
       throw refused(refusal);
     }
+    if (WaitlistRules.placeHeld(
+        slot.getPromotionDueAt(),
+        othersWaiting(slotId, userId),
+        now,
+        slot.getStartsAt(),
+        settings.cancellationDeadlineMinutes(),
+        settings.promotionMarginMinutes())) {
+      throw new BookingRefusedException("WAITLIST_PRIORITY", "error.booking.waitlist.priority");
+    }
     strikeService.requireNotBlocked(gymId, userId, settings, today);
     planService.requireAllowed(slot, userId, settings, security.isStaff(gymId, principal));
     if (bookingRepository.existsOverlapping(
@@ -187,7 +196,7 @@ public class BookingService {
       participationService.revoke(slot, slot.getSessionId(), userId);
     }
     if (!slot.hasStarted(now)) {
-      events.publishEvent(new PlaceFreed(slotId));
+      events.publishEvent(PlaceFreed.mark(slot, now));
     }
     return slotService.detail(slotId, principal);
   }
@@ -393,9 +402,17 @@ public class BookingService {
     booking.setLateCancel(false);
     booking.setExcused(false);
     booking.setPromotedAt(null);
+    // A place booked directly is no longer a waitlist entry (D312)
+    booking.setWaitlistedAt(null);
     booking.setUpdatedBy(by);
     booking.setUpdatedAt(now);
     bookingRepository.save(booking);
+  }
+
+  /** Whether a member other than this one waits for the class (D311). */
+  boolean othersWaiting(Long slotId, Long userId) {
+    return bookingRepository.findWaitlist(slotId).stream()
+        .anyMatch(waiting -> !waiting.getUserId().equals(userId));
   }
 
   static BookingRefusedException refused(Refusal refusal) {

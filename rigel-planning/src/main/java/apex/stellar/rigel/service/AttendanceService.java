@@ -326,7 +326,8 @@ public class AttendanceService {
         b.getCancelReason(),
         b.isLateCancel(),
         b.isExcused(),
-        slot.hasStarted(now));
+        slot.hasStarted(now),
+        b.isLeftWaitlist());
   }
 
   private static void checkPeriod(LocalDate from, LocalDate to) {

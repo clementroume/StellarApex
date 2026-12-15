@@ -38,7 +38,7 @@ describe('NextClassCardComponent', () => {
 
   it('shows the next class booked with its box, coach and free cancellation time', () => {
     slotService.getNext.mockReturnValue(of(slot({startsAt: '2026-12-14T06:00:00Z', cancellationDeadline: '2026-12-14T04:00:00Z',
-      myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}})));
+      myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false, leftWaitlist: false}})));
     init();
     expect(text()).toContain('TODAY.NEXT_CLASS.TITLE');
     expect(text()).toContain('Spartacus');
@@ -49,7 +49,7 @@ describe('NextClassCardComponent', () => {
 
   it('shows a waited class with its rank, and a link to book without any', () => {
     slotService.getNext.mockReturnValue(of(slot({myBooking: {userId: 3, status: 'WAITLISTED', source: 'ATHLETE',
-      presumedPresent: false, waitlistPosition: 2, lateCancel: false, excused: false}})));
+      presumedPresent: false, waitlistPosition: 2, lateCancel: false, excused: false, leftWaitlist: false}})));
     init();
     expect(text()).toContain('PLANNING.WAITLIST.POSITION');
     slotService.getNext.mockReturnValue(of(null));

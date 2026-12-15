@@ -189,7 +189,7 @@ public class SlotService {
     }
     if (request.capacity() != null) {
       if (request.capacity() > slot.getCapacity()) {
-        events.publishEvent(new PlaceFreed(slot.getId()));
+        events.publishEvent(PlaceFreed.mark(slot, now));
       }
       slot.setCapacity(request.capacity());
     }

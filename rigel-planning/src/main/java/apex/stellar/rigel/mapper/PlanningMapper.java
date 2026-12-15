@@ -86,7 +86,8 @@ public final class PlanningMapper {
         booking.isBooked() && booking.getAttendance() == null && slot.hasStarted(now),
         booking.isWaitlisted() ? waitlistPosition : null,
         booking.isLateCancel(),
-        booking.isExcused());
+        booking.isExcused(),
+        booking.isLeftWaitlist());
   }
 
   /**

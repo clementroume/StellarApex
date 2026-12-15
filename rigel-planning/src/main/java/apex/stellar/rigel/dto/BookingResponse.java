@@ -17,6 +17,8 @@ import apex.stellar.rigel.model.enums.CancelReason;
  * @param waitlistPosition Rank in the waitlist (1 = next), or null when not waiting.
  * @param lateCancel Cancelled by the member after the deadline (D291).
  * @param excused A missed class excused by staff (D293).
+ * @param leftWaitlist Cancelled while the member was only waiting (D312): a waitlist entry left by
+ *     the member or removed by the box, never a booked place, never a missed class.
  */
 public record BookingResponse(
     Long userId,
@@ -27,4 +29,5 @@ public record BookingResponse(
     boolean presumedPresent,
     Integer waitlistPosition,
     boolean lateCancel,
-    boolean excused) {}
+    boolean excused,
+    boolean leftWaitlist) {}

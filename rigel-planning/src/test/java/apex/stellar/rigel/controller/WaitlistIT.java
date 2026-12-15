@@ -1,6 +1,8 @@
 package apex.stellar.rigel.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -25,6 +27,7 @@ import apex.stellar.rigel.repository.TrackRepository;
 import apex.stellar.rigel.service.SlotOpeningService;
 import apex.stellar.rigel.service.WaitlistService;
 import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.identity.GymRole;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -46,6 +49,7 @@ class WaitlistIT extends BaseIntegrationTest {
   private static final long ALICE = 3L;
   private static final long BOB = 4L;
   private static final long CAROL = 5L;
+  private static final long DAVE = 6L;
   private static final String OWNER_RIGHTS = "10:OWNER:WOD_WRITE+MANAGE_SCHEDULE";
   private static final String COACH_RIGHTS = "10:COACH:";
   private static final String ATHLETE_RIGHTS = "10:ATHLETE:";
@@ -178,6 +182,130 @@ class WaitlistIT extends BaseIntegrationTest {
     assertThat(promotedNotices.getFirst().get("withdrawn").get(0).get("slotId").asLong())
         .isEqualTo(overlapping.getId());
     assertThat(notices(EventTypes.PLACE_FREED, slot.getId())).isEmpty();
+  }
+
+  @Test
+  void aPlaceFreedWhileThePromotionFailsStaysTheWaitlists() throws Exception {
+    Slot slot = slotAt(inMinutes(24 * 60), 1);
+    book(slot.getId(), ALICE);
+    // A coach waits (staff: no plan needed), then the box requires plans
+    mockMvc
+        .perform(as(post("/rigel/slots/{id}/waitlist", slot.getId()), COACH, COACH_RIGHTS))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(
+            as(put("/rigel/gyms/{gymId}/settings", GYM), OWNER, OWNER_RIGHTS)
+                .content("{\"bookingWindowDays\": 14, \"plansRequired\": true}"))
+        .andExpect(status().isOk());
+    // Antares is unavailable: the coach's role cannot be checked, the promotion fails
+    when(antaresClient.memberRole(GYM, COACH)).thenThrow(new IllegalStateException("Antares down"));
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", slot.getId(), ALICE),
+                ALICE, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    assertThat(row(slot.getId(), COACH).getStatus()).isEqualTo(BookingStatus.WAITLISTED);
+    assertThat(slotRepository.findById(slot.getId()).orElseThrow().getPromotionDueAt()).isNotNull();
+
+    // Meanwhile the place is the waitlist's: a member cannot take it for themselves
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", slot.getId()), OWNER, OWNER_RIGHTS))
+        .andExpect(jsonPath("$.slot.bookingRefusal").value("WAITLIST_PRIORITY"))
+        .andExpect(jsonPath("$.slot.capabilities.canBook").value(false))
+        .andExpect(jsonPath("$.slot.capabilities.canJoinWaitlist").value(true));
+    mockMvc
+        .perform(as(post("/rigel/slots/{id}/bookings", slot.getId()), OWNER, OWNER_RIGHTS))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("WAITLIST_PRIORITY"));
+    // ...but may wait behind the coach
+    mockMvc
+        .perform(as(post("/rigel/slots/{id}/waitlist", slot.getId()), OWNER, OWNER_RIGHTS))
+        .andExpect(status().isOk());
+
+    // Antares is back: the catch-up gives the place to the coach and ends the priority
+    doReturn(GymRole.COACH).when(antaresClient).memberRole(GYM, COACH);
+    assertThat(waitlistService.promoteAll()).isEqualTo(1);
+    assertThat(row(slot.getId(), COACH).getStatus()).isEqualTo(BookingStatus.BOOKED);
+    assertThat(slotRepository.findById(slot.getId()).orElseThrow().getPromotionDueAt()).isNull();
+  }
+
+  @Test
+  void staffMayStillGiveAHeldPlaceAndNobodyWaitingHoldsNothing() throws Exception {
+    Slot slot = slotAt(inMinutes(24 * 60), 2);
+    book(slot.getId(), ALICE);
+    // A place freed and no pass ran yet, with nobody waiting: anyone books it
+    Slot freed = slotRepository.findById(slot.getId()).orElseThrow();
+    freed.setPromotionDueAt(Instant.now());
+    slotRepository.save(freed);
+    book(slot.getId(), CAROL);
+
+    // With someone waiting, staff may still add a member (walk-in, phone call)
+    Slot full = slotAt(inMinutes(2 * 24 * 60), 1);
+    book(full.getId(), ALICE);
+    join(full.getId(), BOB);
+    Slot held = slotRepository.findById(full.getId()).orElseThrow();
+    held.setCapacity(2);
+    held.setPromotionDueAt(Instant.now());
+    slotRepository.save(held);
+    mockMvc
+        .perform(as(post("/rigel/slots/{id}/bookings", full.getId()), CAROL, ATHLETE_RIGHTS))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.code").value("WAITLIST_PRIORITY"));
+    when(antaresClient.memberRole(GYM, DAVE)).thenReturn(GymRole.ATHLETE);
+    mockMvc
+        .perform(
+            as(post("/rigel/slots/{id}/bookings", full.getId()), OWNER, OWNER_RIGHTS)
+                .content("{\"userId\": " + DAVE + "}"))
+        .andExpect(status().isOk());
+    assertThat(row(full.getId(), DAVE).getStatus()).isEqualTo(BookingStatus.BOOKED);
+  }
+
+  @Test
+  void aWaitlistEntryLeftOrRemovedIsToldApartFromACancelledPlace() throws Exception {
+    Slot slot = slotAt(inMinutes(24 * 60), 1);
+    book(slot.getId(), ALICE);
+    join(slot.getId(), BOB);
+    join(slot.getId(), CAROL);
+    // Bob leaves, the box removes Carol, Alice cancels her place
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/waitlist/{userId}", slot.getId(), BOB),
+                BOB, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/waitlist/{userId}", slot.getId(), CAROL),
+                OWNER, OWNER_RIGHTS))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", slot.getId()), BOB, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.slot.myBooking.status").value("CANCELLED"))
+        .andExpect(jsonPath("$.slot.myBooking.cancelReason").value("ATHLETE"))
+        .andExpect(jsonPath("$.slot.myBooking.leftWaitlist").value(true));
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", slot.getId()), CAROL, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.slot.myBooking.cancelReason").value("STAFF"))
+        .andExpect(jsonPath("$.slot.myBooking.leftWaitlist").value(true));
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", slot.getId(), ALICE),
+                ALICE, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", slot.getId()), ALICE, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.slot.myBooking.leftWaitlist").value(false));
+
+    // Bob books the free place directly, then cancels it: a booked place, not a waitlist entry
+    book(slot.getId(), BOB);
+    assertThat(row(slot.getId(), BOB).getWaitlistedAt()).isNull();
+    mockMvc
+        .perform(
+            as(delete("/rigel/slots/{id}/bookings/{userId}", slot.getId(), BOB),
+                BOB, ATHLETE_RIGHTS))
+        .andExpect(status().isOk());
+    mockMvc
+        .perform(as(get("/rigel/slots/{id}", slot.getId()), BOB, ATHLETE_RIGHTS))
+        .andExpect(jsonPath("$.slot.myBooking.leftWaitlist").value(false));
   }
 
   @Test

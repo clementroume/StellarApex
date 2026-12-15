@@ -299,7 +299,9 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   Antares display names); coaches = `GymAthlete.role` not ATHLETE (Rigel refuses the others). Times are the box's local
   times sent by Rigel (`date`, `startTime`), never converted; track colours are theme utilities (`trackDotClass`).
   Lot G: waitlist, cancellation deadline and missed classes follow `SlotResponse.capabilities` / `bookingRefusal`,
-  `next-class` (Today card, `GET /bookings/me/next`). Plans (`features/planning/plans`): `plans-card` (My box ›
+  `next-class` (Today card, `GET /bookings/me/next`). A place freed for the waitlist comes as `bookingRefusal`
+  `WAITLIST_PRIORITY` with `canJoinWaitlist` (D311); a waitlist entry left or removed is `leftWaitlist` (D312), never
+  shown as a booking cancelled by the box. Plans (`features/planning/plans`): `plans-card` (My box ›
   Settings, physical box), `member-plan-editor` (My box › Members, "Plan" action), the caller's plan in
   "My bookings" (`GET /me/plans`); plan refusals shown from `bookingRefusal` (`planRefusal`).
   Attendance (`features/planning/attendance`, D298-D299, `AttendanceService`): `attendance-stats` (`/box/schedule/stats`,
