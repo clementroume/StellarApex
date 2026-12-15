@@ -27,6 +27,7 @@ import apex.stellar.antares.repository.jpa.GymRepository;
 import apex.stellar.antares.repository.jpa.MembershipRepository;
 import apex.stellar.sol.events.EventPublisher;
 import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.events.contract.GymDeleted;
 import apex.stellar.sol.events.contract.GymZoneChanged;
 import apex.stellar.sol.events.contract.MembershipEnded;
 import apex.stellar.sol.identity.GymRole;
@@ -397,6 +398,8 @@ public class GymService {
                 eventPublisher.publish(
                     EventTypes.MEMBERSHIP_ENDED,
                     new MembershipEnded(id, m.getUserId(), "DELETED")));
+    // Aldebaran and Rigel delete what belonged to the gym (D315)
+    eventPublisher.publish(EventTypes.GYM_DELETED, new GymDeleted(id));
     gymRepository.deleteById(id);
   }
 

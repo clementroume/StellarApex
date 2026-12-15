@@ -21,6 +21,7 @@ import apex.stellar.antares.repository.jpa.MembershipRepository;
 import apex.stellar.sol.events.EventPublisher;
 import apex.stellar.sol.events.contract.EventTypes;
 import apex.stellar.sol.events.contract.GymZoneChanged;
+import apex.stellar.sol.events.contract.GymDeleted;
 import apex.stellar.sol.events.contract.MembershipEnded;
 import apex.stellar.sol.identity.GymRole;
 import apex.stellar.sol.problem.DataConflictException;
@@ -307,6 +308,8 @@ class GymServiceTest {
     // Then: the active member's bookings and coaching end in Rigel
     verify(eventPublisher)
         .publish(EventTypes.MEMBERSHIP_ENDED, new MembershipEnded(1L, 3L, "DELETED"));
+    // ...and Aldebaran and Rigel delete what belonged to the gym (D315)
+    verify(eventPublisher).publish(EventTypes.GYM_DELETED, new GymDeleted(1L));
     verifyNoMoreInteractions(eventPublisher);
     verify(gymRepository).deleteById(1L);
   }

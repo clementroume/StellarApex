@@ -336,4 +336,68 @@ public interface ScoreRepository extends JpaRepository<Score, Long> {
   boolean existsFollowingScore(@Param("userId") Long userId, @Param("wodId") Long wodId);
 
   boolean existsByUserIdAndWodId(Long userId, Long wodId);
+
+  /**
+   * Athletes whose training a gym deletion changes (D315): scores on its WODs or done in it,
+   * journals of its sessions.
+   *
+   * @param gymId The gym.
+   * @return User ids.
+   */
+  @Query(
+      value =
+          "SELECT s.user_id FROM aldebaran.scores s LEFT JOIN aldebaran.wods w ON w.id = s.wod_id"
+              + " WHERE s.gym_id = :gymId OR w.gym_id = :gymId"
+              + " UNION SELECT l.user_id FROM aldebaran.session_logs l"
+              + " JOIN aldebaran.sessions se ON se.id = l.session_id WHERE se.gym_id = :gymId"
+              + " UNION SELECT l.user_id FROM aldebaran.session_logs l"
+              + " JOIN aldebaran.session_log_blocks lb ON lb.log_id = l.id"
+              + " JOIN aldebaran.session_blocks b ON b.id = lb.block_id"
+              + " JOIN aldebaran.wods w ON w.id = b.wod_id WHERE w.gym_id = :gymId",
+      nativeQuery = true)
+  List<Long> findUserIdsTouchedByGym(@Param("gymId") Long gymId);
+
+  /**
+   * Athletes with a score on a gym's WODs (their records are rebuilt after the deletion, D315).
+   *
+   * @param gymId The gym.
+   * @return User ids.
+   */
+  @Query(
+      value =
+          "SELECT DISTINCT s.user_id FROM aldebaran.scores s JOIN aldebaran.wods w ON w.id = s.wod_id"
+              + " WHERE w.gym_id = :gymId",
+      nativeQuery = true)
+  List<Long> findUserIdsScoredOnWodsOfGym(@Param("gymId") Long gymId);
+
+  /**
+   * Detaches scores from the journals and blocks about to go with a gym (D315): its sessions, and
+   * blocks elsewhere borrowing its WODs. A score on a surviving WOD stays, outside any session.
+   *
+   * @param gymId The gym.
+   * @return Scores detached.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          "UPDATE aldebaran.scores SET session_log_id = NULL, session_block_id = NULL"
+              + " WHERE session_log_id IN (SELECT l.id FROM aldebaran.session_logs l"
+              + " JOIN aldebaran.sessions s ON s.id = l.session_id WHERE s.gym_id = :gymId)"
+              + " OR session_block_id IN (SELECT b.id FROM aldebaran.session_blocks b"
+              + " JOIN aldebaran.sessions s ON s.id = b.session_id WHERE s.gym_id = :gymId)"
+              + " OR session_block_id IN (SELECT b.id FROM aldebaran.session_blocks b"
+              + " JOIN aldebaran.wods w ON w.id = b.wod_id WHERE w.gym_id = :gymId)",
+      nativeQuery = true)
+  int detachFromSessionsOfGym(@Param("gymId") Long gymId);
+
+  /**
+   * Scores done in a deleted gym on a surviving WOD (public, personal) are kept without a gym
+   * (D315).
+   *
+   * @param gymId The gym.
+   * @return Scores changed.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(value = "UPDATE aldebaran.scores SET gym_id = NULL WHERE gym_id = :gymId", nativeQuery = true)
+  int clearGym(@Param("gymId") Long gymId);
 }

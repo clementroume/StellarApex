@@ -1,13 +1,14 @@
 package apex.stellar.aldebaran.repository;
 
-import apex.stellar.aldebaran.model.entities.Session;
 import apex.stellar.aldebaran.model.entities.Session.SessionType;
+import apex.stellar.aldebaran.model.entities.Session;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -107,4 +108,15 @@ public interface SessionRepository extends JpaRepository<Session, Long> {
    */
   List<Session> findByGymIdAndTitleStartingWithAndDateBeforeOrderByDateAscIdAsc(
       Long gymId, String prefix, LocalDate before);
+
+  /**
+   * Deletes a gym's sessions, with their blocks and journals by cascade (D315). Scores must be
+   * detached from them first.
+   *
+   * @param gymId The gym.
+   * @return Sessions deleted.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(value = "DELETE FROM aldebaran.sessions WHERE gym_id = :gymId", nativeQuery = true)
+  int deleteAllOfGym(@Param("gymId") Long gymId);
 }

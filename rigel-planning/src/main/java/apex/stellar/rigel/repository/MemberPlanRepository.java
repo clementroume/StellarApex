@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -82,4 +83,14 @@ public interface MemberPlanRepository extends JpaRepository<MemberPlan, Long> {
    * @return Whether it was ever given.
    */
   boolean existsByPlanId(Long planId);
+
+  /**
+   * Deletes the plans given to members of a deleted gym (D315).
+   *
+   * @param gymId The gym.
+   * @return Rows deleted.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(value = "DELETE FROM rigel.member_plans WHERE gym_id = :gymId", nativeQuery = true)
+  int deleteAllOfGym(@Param("gymId") Long gymId);
 }

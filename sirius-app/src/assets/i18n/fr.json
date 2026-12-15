@@ -1844,7 +1844,7 @@
       "TRANSFER_CONFIRM": "Transférer {{gym}} à {{name}} ?",
       "TRANSFERRED": "{{gym}} transférée à {{name}}.",
       "DELETE": "Supprimer définitivement",
-      "DELETE_DESC": "Supprime la box ou prog et toutes ses adhésions. Action irréversible.",
+      "DELETE_DESC": "Supprime la box ou prog, ses adhésions, ses séances, ses WODs avec leurs scores et son planning. Les athlètes perdent leurs scores sur ces WODs ; leurs scores sur les WODs publics ou personnels restent. Action irréversible.",
       "DELETE_TITLE": "Supprimer {{name}} ?",
       "DELETE_CONFIRM_LABEL": "Saisis « {{name}} » pour confirmer",
       "DELETED": "{{name}} supprimée."
@@ -2178,7 +2178,7 @@
     "SUSPENDED_HINT": "Suspendue par un admin StellarApex : ses membres n'y ont plus accès.",
     "DELETE_REQUEST": "Supprimer la demande",
     "DELETE_REQUEST_TITLE": "Supprimer la demande « {{name}} » ?",
-    "DELETE_REQUEST_DESC": "Le nom redevient disponible pour une nouvelle demande.",
+    "DELETE_REQUEST_DESC": "Le nom redevient disponible pour une nouvelle demande ; ce qui a déjà été créé pour elle (séances, WODs) est supprimé.",
     "REQUEST_DELETED": "Demande supprimée."
   },
   "JOIN_GYM": {

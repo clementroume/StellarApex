@@ -10,9 +10,14 @@ import apex.stellar.rigel.model.enums.Discipline;
 import apex.stellar.rigel.model.enums.SessionLink;
 import apex.stellar.rigel.model.enums.SessionType;
 import apex.stellar.rigel.repository.BookingRepository;
+import apex.stellar.rigel.repository.GymPlanningSettingsRepository;
+import apex.stellar.rigel.repository.MemberPlanRepository;
+import apex.stellar.rigel.repository.PlanRepository;
 import apex.stellar.rigel.repository.RecurringSlotRepository;
 import apex.stellar.rigel.repository.SessionRefRepository;
 import apex.stellar.rigel.repository.SlotRepository;
+import apex.stellar.rigel.repository.TrackRepository;
+import apex.stellar.sol.events.contract.GymDeleted;
 import apex.stellar.sol.events.contract.GymZoneChanged;
 import apex.stellar.sol.events.contract.MembershipEnded;
 import apex.stellar.sol.events.contract.SessionDeleted;
@@ -56,6 +61,10 @@ public class PlanningEventService {
   private final ApplicationEventPublisher events;
   private final GymFactsService gymFactsService;
   private final PlanService planService;
+  private final TrackRepository trackRepository;
+  private final PlanRepository planRepository;
+  private final MemberPlanRepository memberPlanRepository;
+  private final GymPlanningSettingsRepository settingsRepository;
   private final Clock clock;
 
   /**
@@ -146,9 +155,11 @@ public class PlanningEventService {
    */
   public void membershipEnded(MembershipEnded event) {
     Instant now = clock.instant();
+    // A deleted box frees no place: no promotion nor notice for classes about to go (D315)
+    boolean boxDeleted = "DELETED".equals(event.status());
     for (Booking booking :
         bookingRepository.findUpcomingBooked(event.gymId(), event.userId(), now)) {
-      if (booking.isBooked()) {
+      if (booking.isBooked() && !boxDeleted) {
         events.publishEvent(PlaceFreed.mark(booking.getSlot(), now));
       }
       booking.setStatus(BookingStatus.CANCELLED);
@@ -195,6 +206,26 @@ public class PlanningEventService {
     }
     slotRepository.flush();
     participationService.slotsChanged(event.gymId(), affected);
+  }
+
+  /**
+   * A box was deleted (D315): its planning goes with it, past classes and attendance included. The
+   * {@code membership.ended} of its members may arrive before or after: either way they find
+   * nothing left to cancel.
+   *
+   * @param event The box.
+   */
+  public void gymDeleted(GymDeleted event) {
+    Long gymId = event.gymId();
+    memberPlanRepository.deleteAllOfGym(gymId);
+    planRepository.deleteAllOfGym(gymId);
+    slotRepository.deleteAllOfGym(gymId);
+    recurringSlotRepository.deleteAllOfGym(gymId);
+    trackRepository.deleteAllOfGym(gymId);
+    settingsRepository.deleteAllOfGym(gymId);
+    sessionRefRepository.deleteAllOfGym(gymId);
+    gymFactsService.evict(gymId);
+    log.info("Planning of deleted box {} removed", gymId);
   }
 
   private static <E extends Enum<E>> E parse(Class<E> type, String value) {

@@ -1,10 +1,12 @@
 package apex.stellar.aldebaran.config;
 
+import apex.stellar.aldebaran.service.GymDeletionService;
 import apex.stellar.aldebaran.service.GymFactsService;
 import apex.stellar.aldebaran.service.PlanningParticipationService;
 import apex.stellar.aldebaran.service.SessionService;
 import apex.stellar.sol.events.EventHandler;
 import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.events.contract.GymDeleted;
 import apex.stellar.sol.events.contract.GymZoneChanged;
 import apex.stellar.sol.events.contract.ParticipationConfirmed;
 import apex.stellar.sol.events.contract.ParticipationRevoked;
@@ -72,5 +74,17 @@ public class PlanningEventsConfig {
     return EventHandler.of(
         EventTypes.GYM_ZONE_CHANGED,
         event -> gymFacts.evict(event.payloadAs(GymZoneChanged.class, mapper).gymId()));
+  }
+
+  /**
+   * @param deletions Gym deletion effects.
+   * @param mapper JSON mapper.
+   * @return Handler of {@code antares.gym.deleted}: the gym's training data deleted (D315).
+   */
+  @Bean
+  public EventHandler gymDeletedHandler(GymDeletionService deletions, JsonMapper mapper) {
+    return EventHandler.of(
+        EventTypes.GYM_DELETED,
+        event -> deletions.gymDeleted(event.payloadAs(GymDeleted.class, mapper).gymId()));
   }
 }

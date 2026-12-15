@@ -24,9 +24,11 @@ import apex.stellar.rigel.model.enums.TrackColor;
 import apex.stellar.rigel.repository.BookingRepository;
 import apex.stellar.rigel.repository.SlotRepository;
 import apex.stellar.rigel.repository.TrackRepository;
+import apex.stellar.rigel.service.PlanningEventService;
 import apex.stellar.rigel.service.SlotOpeningService;
 import apex.stellar.rigel.service.WaitlistService;
 import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.events.contract.MembershipEnded;
 import apex.stellar.sol.identity.GymRole;
 import java.time.Duration;
 import java.time.Instant;
@@ -38,6 +40,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 
 /** Lot G, PR 1: cancellation deadline, waitlist, missed classes, next class (D291-D293, D300). */
@@ -60,6 +63,8 @@ class WaitlistIT extends BaseIntegrationTest {
   @Autowired private BookingRepository bookingRepository;
   @Autowired private SlotOpeningService slotOpeningService;
   @Autowired private WaitlistService waitlistService;
+  @Autowired private PlanningEventService planningEventService;
+  @Autowired private TransactionTemplate transactionTemplate;
 
   private Track track;
 
@@ -525,5 +530,21 @@ class WaitlistIT extends BaseIntegrationTest {
         .perform(as(get("/rigel/bookings/me/next"), BOB, ATHLETE_RIGHTS))
         .andExpect(jsonPath("$.id").value(later.getId()))
         .andExpect(jsonPath("$.bookingOpensAt").isNotEmpty());
+  }
+
+  @Test
+  void aDeletedBoxFreesNoPlace() throws Exception {
+    Slot slot = slotAt(inMinutes(24 * 60), 1);
+    book(slot.getId(), ALICE);
+    join(slot.getId(), BOB);
+
+    // The box is deleted: its members' places go without promoting anyone (D315)
+    transactionTemplate.executeWithoutResult(
+        tx -> planningEventService.membershipEnded(new MembershipEnded(GYM, ALICE, "DELETED")));
+
+    assertThat(row(slot.getId(), ALICE).getStatus()).isEqualTo(BookingStatus.CANCELLED);
+    assertThat(row(slot.getId(), BOB).getStatus()).isEqualTo(BookingStatus.WAITLISTED);
+    assertThat(slotRepository.findById(slot.getId()).orElseThrow().getPromotionDueAt()).isNull();
+    assertThat(notices(EventTypes.BOOKING_PROMOTED, slot.getId())).isEmpty();
   }
 }

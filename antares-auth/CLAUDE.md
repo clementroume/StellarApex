@@ -40,7 +40,8 @@ runs unit tests and `*IT` (Testcontainers, Docker required). Shared contracts co
 - Gym time zone (`gyms.time_zone`, IANA, `GymService` validates it, D267): the single source for Aldebaran and Rigel,
   changed through `PUT /gyms/{id}/settings` (`MANAGE_SETTINGS`). Events (sol-commons outbox, lot F):
   `antares.gym.zone-changed` on a zone change, `antares.membership.ended` when a usable membership stops
-  (`MembershipService.publishEnded`, gym deletion in `GymService`); ids only, never personal data.
+  (`MembershipService.publishEnded`, gym deletion in `GymService`), then `antares.gym.deleted` on a gym deletion
+  (D315: Aldebaran and Rigel delete the gym's data); ids only, never personal data.
   `Permission.MANAGE_SCHEDULE` (planning, Rigel) is granted like the others (V3 gave it to existing holders).
 - Gym holder: exactly one OWNER (physical) / PROGRAMMER (virtual) per gym (`Gym.holderRole`,
   `Gym.allowsRole`, unique index former V4); changed only by `MembershipService.transferOwnership`; transfer

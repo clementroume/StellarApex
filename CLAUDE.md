@@ -180,7 +180,9 @@ and a virtual programming); there is no "active gym" in requests.
   alerts in `monitoring/grafana`). Contracts in `apex.stellar.sol.events.contract`
   (`EventTypes`): `aldebaran.session.upserted|deleted` (box sessions only) → Rigel; `rigel.session.slots-changed`,
   `rigel.participation.confirmed|revoked` → Aldebaran (`sessions.planned_until`, `PLANNING` journals);
-  `antares.membership.ended` → Rigel; `antares.gym.zone-changed` → Aldebaran, Rigel; `rigel.booking.promoted`,
+  `antares.membership.ended` → Rigel; `antares.gym.zone-changed` → Aldebaran, Rigel; `antares.gym.deleted` → Aldebaran,
+  Rigel (D315: the gym's sessions, WODs with their scores, settings and planning deleted; a score done there on a public or
+  personal WOD kept without a gym, records rebuilt, weeks marked stale); `rigel.booking.promoted`,
   `rigel.slot.cancelled-for-member`, `rigel.slot.place-freed` → Antares (one per member, lot G). Payloads carry ids and facts,
   never personal data. A new event = a record in `contract`, a constant, an `EventHandler` bean in the consumer.
 - Planning (lot F, Rigel, D260-D282, physical boxes only, nothing for programs in v1): members of the box read tracks,

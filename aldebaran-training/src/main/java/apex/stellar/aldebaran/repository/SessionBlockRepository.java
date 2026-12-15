@@ -72,4 +72,20 @@ public interface SessionBlockRepository extends JpaRepository<SessionBlock, Long
   @Query("UPDATE SessionBlock b SET b.session = :session, b.orderIndex = :orderIndex WHERE b.id = :blockId")
   void moveTo(
       @Param("blockId") Long blockId, @Param("session") Session session, @Param("orderIndex") int orderIndex);
+
+  /**
+   * Deletes the blocks of other sessions (personal, another gym) borrowing a WOD of a deleted gym
+   * (D315): the WOD goes, so does the block.
+   *
+   * @param gymId The deleted gym.
+   * @return Blocks deleted.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(
+      value =
+          "DELETE FROM aldebaran.session_blocks b USING aldebaran.wods w, aldebaran.sessions s"
+              + " WHERE w.id = b.wod_id AND w.gym_id = :gymId AND s.id = b.session_id"
+              + " AND s.gym_id IS DISTINCT FROM :gymId",
+      nativeQuery = true)
+  int deleteBorrowingWodsOfGym(@Param("gymId") Long gymId);
 }

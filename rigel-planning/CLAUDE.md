@@ -17,6 +17,7 @@ RabbitMQ, Docker required; `BaseIntegrationTest.as(request, userId, memberships)
   resource → true, the service answers 404). Self-booking, staff actions and attendance are checked in `BookingService`.
 - Facts Rigel cannot know come from Antares (`client/AntaresClient`: gym type and zone, member role; 503 on failure,
   never allowed by default). Zone and type through `GymFactsService` (Redis cache, evicted on `antares.gym.zone-changed`).
+  `antares.gym.deleted` → `PlanningEventService.gymDeleted` (D315: the box's planning deleted, past included).
   Every "today" goes through the `Clock` and the box's zone (`GymFactsService.today`).
 - Pure rules: `Recurrence` (days, instants, horizon), `BookingRules` (self booking, deadline), `WaitlistRules`, `PenaltyRules` (missed classes, lot G), `AttendanceStats` (attendance figures, computed when read), `PlanRules`
   (plan periods, quota, tracks; `PlanService.checker` for a view of many classes). Linking: `SessionLinkService`

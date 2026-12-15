@@ -3,6 +3,7 @@ package apex.stellar.rigel.config;
 import apex.stellar.rigel.service.PlanningEventService;
 import apex.stellar.sol.events.EventHandler;
 import apex.stellar.sol.events.contract.EventTypes;
+import apex.stellar.sol.events.contract.GymDeleted;
 import apex.stellar.sol.events.contract.GymZoneChanged;
 import apex.stellar.sol.events.contract.MembershipEnded;
 import apex.stellar.sol.events.contract.SessionDeleted;
@@ -64,5 +65,16 @@ public class PlanningEventsConfig {
     return EventHandler.of(
         EventTypes.GYM_ZONE_CHANGED,
         e -> service.gymZoneChanged(e.payloadAs(GymZoneChanged.class, mapper)));
+  }
+
+  /**
+   * @param service The event effects.
+   * @param mapper The JSON mapper.
+   * @return Handler of {@code antares.gym.deleted}.
+   */
+  @Bean
+  EventHandler gymDeletedHandler(PlanningEventService service, JsonMapper mapper) {
+    return EventHandler.of(
+        EventTypes.GYM_DELETED, e -> service.gymDeleted(e.payloadAs(GymDeleted.class, mapper)));
   }
 }
