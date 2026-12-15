@@ -1,9 +1,9 @@
 package apex.stellar.aldebaran.repository;
 
-import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.model.entities.Wod.WodCategory;
 import apex.stellar.aldebaran.model.entities.Wod.WodStructure;
 import apex.stellar.aldebaran.model.entities.Wod.WodType;
+import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.model.entities.WodMovement;
 import apex.stellar.aldebaran.repository.projection.WodSummary;
 import java.util.Collection;
@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -395,4 +396,24 @@ public interface WodRepository extends JpaRepository<Wod, Long> {
    * @return True if one exists.
    */
   boolean existsByAuthorIdAndGymIdIsNullAndTitle(Long authorId, String title);
+
+  /**
+   * Ids of a gym's WODs, its session WODs included (gym deletion, D315).
+   *
+   * @param gymId The gym.
+   * @return WOD ids.
+   */
+  @Query(value = "SELECT id FROM aldebaran.wods WHERE gym_id = :gymId", nativeQuery = true)
+  List<Long> findIdsOfGym(@Param("gymId") Long gymId);
+
+  /**
+   * Deletes a gym's WODs, with their lines, scores and teams by cascade (D315). Their session
+   * blocks must be gone first.
+   *
+   * @param gymId The gym.
+   * @return WODs deleted.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(value = "DELETE FROM aldebaran.wods WHERE gym_id = :gymId", nativeQuery = true)
+  int deleteAllOfGym(@Param("gymId") Long gymId);
 }

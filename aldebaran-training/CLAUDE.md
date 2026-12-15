@@ -45,7 +45,8 @@ Docker required).
   sessions publish `aldebaran.session.upserted|deleted` from `SessionService` (never programs or personal sessions);
   Rigel's `rigel.session.slots-changed` sets `sessions.planned_until` (`applyPlannedUntil`: `AFTER` opens at the end
   of the last linked class, D271) and `rigel.participation.confirmed|revoked` write / remove `PLANNING` journals
-  (`PlanningParticipationService`; a journal with a score or a changed block is kept). Session WODs are created / updated / deleted
+  (`PlanningParticipationService`; a journal with a score or a changed block is kept); `antares.gym.deleted` →
+  `GymDeletionService` (D315, native deletes in foreign-key order: scores detached, sessions, borrowing blocks, WODs; surviving scores and teams lose their gym). Session WODs are created / updated / deleted
   only through `WodService.*SessionWod` from `SessionService`. Lock per block
   (`SessionService.BlockLocks`, from `scores.session_block_id` set by `ScoreService.attachToSession`, `WodLockedException` → 409): scored block frozen, checked block
   undeletable but editable, date / type / deletion locked once a journal exists. `@PastOrPresent` dates (scores, journals) are checked against the

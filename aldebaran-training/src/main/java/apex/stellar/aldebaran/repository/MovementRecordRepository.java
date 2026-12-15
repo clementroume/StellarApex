@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /** Materialized per-movement records (lot C). */
@@ -66,4 +67,15 @@ public interface MovementRecordRepository extends JpaRepository<MovementRecord, 
       "SELECT r FROM MovementRecord r JOIN FETCH r.movement"
           + " WHERE r.movement.id IN :movementIds AND r.userId IN :userIds")
   List<MovementRecord> findForBoard(Collection<Long> movementIds, Collection<Long> userIds);
+
+  /**
+   * Movements an athlete holds records on (rebuilt after a gym deletion, D315).
+   *
+   * @param userId The athlete.
+   * @return Movement ids.
+   */
+  @Query(
+      value = "SELECT DISTINCT movement_id FROM aldebaran.movement_records WHERE user_id = :userId",
+      nativeQuery = true)
+  List<Long> findMovementIdsOf(@Param("userId") Long userId);
 }

@@ -182,7 +182,8 @@ Users are ids: names come from Antares `POST /antares/users/display-names`.
 ## Events
 
 Consumed (queue `rigel.events`): `aldebaran.session.upserted` / `deleted` (projection `session_refs`,
-links recomputed), `antares.membership.ended`, `antares.gym.zone-changed`. Published:
+links recomputed), `antares.membership.ended`, `antares.gym.zone-changed`, `antares.gym.deleted` (D315: the box's
+settings, tracks, recurring week, classes with their bookings, plans and session references deleted). Published:
 `rigel.session.slots-changed`, `rigel.participation.confirmed` / `revoked` (to Aldebaran), and one notice per
 member to Antares (lot G, `MemberNoticeService`, D296): `rigel.booking.promoted` (place obtained from the
 waitlist, with the box-local end of the free cancellation and the waitlists withdrawn),

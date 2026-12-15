@@ -203,4 +203,14 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
       "update Slot s set s.promotionDueAt = null"
           + " where s.id = :slotId and s.promotionDueAt <= :passStart")
   int clearPromotionDue(@Param("slotId") Long slotId, @Param("passStart") Instant passStart);
+
+  /**
+   * Deletes the classes (and their bookings) of a deleted gym (D315).
+   *
+   * @param gymId The gym.
+   * @return Rows deleted.
+   */
+  @Modifying(flushAutomatically = true, clearAutomatically = true)
+  @Query(value = "DELETE FROM rigel.slots WHERE gym_id = :gymId", nativeQuery = true)
+  int deleteAllOfGym(@Param("gymId") Long gymId);
 }

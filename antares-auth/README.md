@@ -262,7 +262,8 @@ Traefik (`ClientIpResolver`).
 
 sol-commons outbox (`outbox_events` / `processed_events` in the `antares` schema, RabbitMQ `mira-broker`):
 `antares.membership.ended` (`{gymId, userId, status}`) when a usable membership stops (left, removed, banned,
-deleted with the gym) and `antares.gym.zone-changed` (`{gymId, timeZone}`). Ids only, never a name or an e-mail.
+deleted with the gym), `antares.gym.zone-changed` (`{gymId, timeZone}`) and `antares.gym.deleted` (`{gymId}`, after
+the members' `membership.ended`: Aldebaran and Rigel delete the gym's data, D315). Ids only, never a name or an e-mail.
 
 Consumed (queue `antares.events`, lot G): Rigel's notices to its members, `rigel.booking.promoted`,
 `rigel.slot.cancelled-for-member`, `rigel.slot.place-freed` (`NotificationEventsConfig`), each turned into a

@@ -3,10 +3,12 @@ package apex.stellar.aldebaran.repository;
 import apex.stellar.aldebaran.model.entities.BalanceWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -146,4 +148,13 @@ public interface BalanceWeekRepository extends JpaRepository<BalanceWeek, Balanc
       int longSeconds,
       int intervals,
       LocalDateTime computedAt);
+
+  /**
+   * Marks every stored week of the athletes to rebuild (gym deletion, D315).
+   *
+   * @param userIds The athletes.
+   */
+  @Modifying(flushAutomatically = true)
+  @Query(value = "UPDATE aldebaran.balance_weeks SET stale = TRUE WHERE user_id IN (:userIds)", nativeQuery = true)
+  void markAllStaleOf(@Param("userIds") Collection<Long> userIds);
 }

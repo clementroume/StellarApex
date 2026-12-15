@@ -574,7 +574,12 @@ after checking rights, locks (409) and that each week only swaps its own parts (
 * Events (sol-commons outbox, queue `aldebaran.events`): a box session's creation, frame change or deletion
   publishes `aldebaran.session.upserted` / `deleted` (never for a program or a personal session); Rigel's
   `rigel.session.slots-changed` sets `planned_until`, `rigel.participation.confirmed` / `revoked` write or remove
-  `PLANNING` journals. `SessionResponse.plannedUntil` tells Sirius when "after" opens.
+  `PLANNING` journals. `SessionResponse.plannedUntil` tells Sirius when "after" opens. Antares'
+  `antares.gym.deleted` (D315, `GymDeletionService`) deletes the gym's sessions (blocks, journals), its WODs (lines,
+  scores, teams), its session settings and the blocks elsewhere borrowing one of its WODs; a score done there on a
+  public or personal WOD stays, without gym, journal or block, and so does its team (`score_teams.gym_id`
+  nullable since V30); the athletes' records are rebuilt and their weeks
+  marked stale; copies elsewhere keep going without `source_wod_id`.
 * `GET /sessions/reference-data`: types, disciplines, block kinds, stimuli, visibility policies.
 
 ## Catalog (private repeatable migrations)

@@ -40,8 +40,8 @@ public class ScoreTeam {
   @Column(name = "wod_id", nullable = false)
   private Long wodId;
 
-  /** Box where the team did the WOD; every member belongs to it. */
-  @Column(name = "gym_id", nullable = false)
+  /** Box where the team did the WOD; every member belongs to it. Null once the box is deleted. */
+  @Column(name = "gym_id")
   private Long gymId;
 
   /** Member who logged the team score. */

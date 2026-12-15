@@ -23,6 +23,7 @@ import apex.stellar.rigel.repository.MemberPlanRepository;
 import apex.stellar.rigel.repository.SlotRepository;
 import apex.stellar.rigel.repository.TrackRepository;
 import apex.stellar.rigel.service.PlanningEventService;
+import apex.stellar.sol.events.contract.GymDeleted;
 import apex.stellar.sol.events.contract.MembershipEnded;
 import apex.stellar.sol.identity.GymRole;
 import com.jayway.jsonpath.JsonPath;
@@ -323,5 +324,46 @@ class PlanIT extends BaseIntegrationTest {
         .singleElement()
         .extracting(MemberPlan::getValidUntil)
         .satisfies(until -> assertThat(until).isBeforeOrEqualTo(today.plusDays(1)));
+  }
+
+  @Test
+  void aDeletedBoxTakesItsPlanningAlongAndOnlyItsOwn() throws Exception {
+    long unlimited = createPlan("{\"name\": \"Illimité\", \"kind\": \"UNLIMITED\"}");
+    give(ALICE, unlimited, LocalDate.now(PARIS), null);
+    Slot slot = slotOn(wod, monday, 7, 10);
+    book(slot.getId(), ALICE);
+    mockMvc
+        .perform(
+            as(put("/rigel/gyms/{gymId}/settings", GYM), OWNER, OWNER_RIGHTS)
+                .content("{\"bookingWindowDays\": 14}"))
+        .andExpect(status().isOk());
+    // Another box keeps its own planning
+    Track other =
+        trackRepository.save(
+            Track.builder()
+                .gymId(99L)
+                .name("WOD")
+                .sessionType(SessionType.WOD)
+                .discipline(Discipline.CROSSFIT)
+                .color(TrackColor.GREEN)
+                .build());
+
+    transactionTemplate.executeWithoutResult(
+        tx -> planningEventService.gymDeleted(new GymDeleted(GYM)));
+
+    assertThat(trackRepository.findAll()).extracting(Track::getId).containsExactly(other.getId());
+    assertThat(slotRepository.findAll()).isEmpty();
+    assertThat(bookingRepository.findAll()).isEmpty();
+    assertThat(memberPlanRepository.findAll()).isEmpty();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from rigel.plans where gym_id = ?", Long.class, GYM))
+        .isZero();
+    assertThat(
+            jdbcTemplate.queryForObject(
+                "select count(*) from rigel.gym_planning_settings where gym_id = ?",
+                Long.class,
+                GYM))
+        .isZero();
   }
 }

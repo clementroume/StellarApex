@@ -28,6 +28,9 @@ public final class EventTypes {
   /** Antares → Aldebaran, Rigel: a gym's time zone changed: {@link GymZoneChanged}. */
   public static final String GYM_ZONE_CHANGED = "antares.gym.zone-changed";
 
+  /** Antares → Aldebaran, Rigel: a gym was deleted, its data goes too: {@link GymDeleted}. */
+  public static final String GYM_DELETED = "antares.gym.deleted";
+
   /** Rigel → Antares: a member waiting got a place: {@link BookingPromoted}. */
   public static final String BOOKING_PROMOTED = "rigel.booking.promoted";
 
