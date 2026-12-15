@@ -61,4 +61,16 @@ class LinePrescriptionTest {
     assertThat(LinePrescription.of(run, Division.MEN).total()).isEqualTo(Unit.MILES.toBase(1.0));
     assertThat(LinePrescription.of(run, null).total()).isEqualTo(Unit.MILES.toBase(1.0));
   }
+
+  @Test
+  @DisplayName("The \"Max\" box reads as max; a line with only women's values reads them for anyone")
+  void maxBoxAndWomenOnly() {
+    WodMovement max = WodMovement.builder().build();
+    max.getRules().setMaxReps(true);
+    assertThat(LinePrescription.of(max, null).kind()).isEqualTo(Kind.MAX);
+
+    WodMovement women = WodMovement.builder().caloriesFemale(30).build();
+    assertThat(LinePrescription.of(women, null).total()).isEqualTo(30);
+    assertThat(LinePrescription.of(women, Division.MEN).total()).isEqualTo(30);
+  }
 }

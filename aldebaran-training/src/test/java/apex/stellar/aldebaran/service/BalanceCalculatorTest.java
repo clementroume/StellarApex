@@ -469,7 +469,8 @@ class BalanceCalculatorTest {
   void readableTextInContext() {
     Wod strength = wod(WodType.FOR_LOAD, ScoreType.WEIGHT);
     assertThat(BalanceCalculator.readableText(strength, "5 x 5")).isTrue();
-    assertThat(BalanceCalculator.readableText(strength, "1 min")).isFalse();
+    assertThat(BalanceCalculator.readableText(strength, "1 min")).isTrue(); // a hold counts its sets
+    assertThat(BalanceCalculator.readableText(strength, "10 each side")).isFalse();
     assertThat(BalanceCalculator.readableText(strength, "5RM")).isFalse();
     strength.setRepMax(5);
     assertThat(BalanceCalculator.readableText(strength, "5RM")).isTrue();
@@ -499,7 +500,8 @@ class BalanceCalculatorTest {
 
     Wod strength = wod(WodType.FOR_LOAD, ScoreType.WEIGHT);
     assertThat(BalanceCalculator.uncounted(strength, line(strength, RUNNING, "5 x 5"))).isNull();
-    assertThat(BalanceCalculator.uncounted(strength, line(strength, SQUAT, "1 min"))).isEqualTo(UncountedReason.UNREADABLE);
+    assertThat(BalanceCalculator.uncounted(strength, line(strength, SQUAT, "10 each side"))).isEqualTo(UncountedReason.UNREADABLE);
+    assertThat(BalanceCalculator.uncounted(strength, line(strength, SQUAT, "1 min"))).isNull();
     Wod fiveRm = wod(WodType.FOR_LOAD, ScoreType.WEIGHT);
     fiveRm.setRepMax(5);
     assertThat(BalanceCalculator.uncounted(fiveRm, line(fiveRm, SQUAT, "5RM"))).isNull();
@@ -738,5 +740,128 @@ class BalanceCalculatorTest {
 
     assertThat(vest.modalities()).containsKey(Modality.WEIGHTLIFTING).doesNotContainKey(Modality.GYMNASTICS);
     assertThat(none.modalities()).containsKey(Modality.GYMNASTICS).doesNotContainKey(Modality.WEIGHTLIFTING);
+  }
+
+  // --- Lines the control listed (lot E fields the balance did not read) ---
+
+  @Test
+  @DisplayName("A For Time scheme written once on the WOD is read by its lines without text (Open 14.5)")
+  void sharedScheme() {
+    Wod open = wod(WodType.FOR_TIME, ScoreType.TIME);
+    open.setStructure(WodStructure.SCHEME);
+    open.setRepScheme("21-15-9");
+    WodMovement thrusters = line(open, THRUSTER, null);
+    line(open, PULL_UP, "");
+
+    WeekTotals totals = totals(open, timed(300));
+
+    assertThat(moving(totals, QUADS)).isCloseTo(4.5, within(1e-9));
+    assertThat(moving(totals, LATS)).isCloseTo(4.5, within(1e-9));
+    assertThat(BalanceCalculator.uncounted(open, thrusters)).isNull();
+  }
+
+  @Test
+  @DisplayName("The editor's \"Max\" box reads as max: the score's reps beyond the other lines (Open 12.2)")
+  void maxBox() {
+    Wod ladder = wod(WodType.AMRAP, ScoreType.REPS);
+    ladder.setTimeCapSeconds(600);
+    WodMovement last = line(ladder, THRUSTER, null);
+    last.getRules().setMaxReps(true);
+
+    WeekTotals totals = totals(ladder, Score.builder().date(DAY).reps(40).build());
+
+    assertThat(moving(totals, QUADS)).isCloseTo(4, within(1e-9));
+    assertThat(BalanceCalculator.uncounted(ladder, last)).isNull();
+  }
+
+  @Test
+  @DisplayName("Control: a Tabata line without text counts its work time, a partner's hold no volume (D198)")
+  void controlFalsePositives() {
+    Wod tabata = wod(WodType.TABATA, ScoreType.REPS);
+    assertThat(BalanceCalculator.uncounted(tabata, line(tabata, PULL_UP, null))).isNull();
+
+    Movement hold = movement("Hold", Category.CARRY, new PerSet(null, null, null, null), ABS, null, null);
+    Wod partner = wod(WodType.FOR_TIME, ScoreType.TIME);
+    line(partner, PULL_UP, "20").getRules().setPartnerHoldLine(2);
+    WodMovement held = line(partner, hold, null);
+    WodMovement loose = line(partner, hold, null);
+    assertThat(BalanceCalculator.uncounted(partner, held)).isNull();
+    assertThat(BalanceCalculator.uncounted(partner, loose)).isEqualTo(UncountedReason.UNREADABLE);
+  }
+
+  @Test
+  @DisplayName("Strength: a timed hold counts its sets, full sets, never as a lift")
+  void timedHoldInStrength() {
+    Movement hollow = movement("Hollow Position", Category.CORE, new PerSet(15, null, 60, null), ABS, null, null);
+    Wod accessory = wod(WodType.FOR_LOAD, ScoreType.LOAD);
+    line(accessory, PUSH_UP, "10").setSets(3);
+    WodMovement plank = line(accessory, hollow, null);
+    plank.setDurationSeconds(30);
+    plank.setSets(3);
+
+    WeekTotals totals = totals(accessory, null);
+
+    assertThat(moving(totals, ABS)).isCloseTo(3, within(1e-9));
+    assertThat(totals.lifts()).containsKey("Push-up").doesNotContainKey("Hollow Position");
+    assertThat(BalanceCalculator.uncounted(accessory, plank)).isNull();
+  }
+
+  @Test
+  @DisplayName("A line with only a women's value (a group of women) reads it without a division")
+  void womenValueAlone() {
+    Movement bike = movement("Biking", Category.CARDIO, new PerSet(null, 2000, 240, 80), QUADS, null, null);
+    Wod team = wod(WodType.FOR_TIME, ScoreType.TIME);
+    WodMovement women = line(team, bike, null);
+    women.setCaloriesFemale(40);
+
+    assertThat(moving(totals(team, timed(300)), QUADS)).isCloseTo(0.5, within(1e-9));
+    assertThat(BalanceCalculator.uncounted(team, women)).isNull();
+  }
+
+  @Test
+  @DisplayName("A max test reads its score (time held over one set), else one set per attempt")
+  void maxTest() {
+    Movement handstand = movement("Handstand", Category.CORE, new PerSet(10, null, 60, null), CHEST, null, null);
+    Wod hold = wod(WodType.FOR_QUALITY, ScoreType.TIME);
+    hold.setStructure(WodStructure.MAX);
+    WodMovement line = line(hold, handstand, null);
+
+    assertThat(moving(totals(hold, timed(120)), CHEST)).isCloseTo(2, within(1e-9));
+    assertThat(moving(totals(hold, null), CHEST)).isCloseTo(1, within(1e-9));
+    hold.getRules().setAttemptsPerLift(3);
+    assertThat(moving(totals(hold, null), CHEST)).isCloseTo(3, within(1e-9));
+    assertThat(BalanceCalculator.uncounted(hold, line)).isNull();
+  }
+
+  @Test
+  @DisplayName("A hold written \"3 x 30 s\" in strength counts its 3 sets")
+  void timedHoldWrittenSets() {
+    Movement plank = movement("Plank", Category.CORE, new PerSet(15, null, 60, null), ABS, null, null);
+    Wod accessory = wod(WodType.FOR_LOAD, ScoreType.LOAD);
+    line(accessory, plank, "3 x 30 s");
+
+    assertThat(moving(totals(accessory, null), ABS)).isCloseTo(3, within(1e-9));
+  }
+
+  @Test
+  @DisplayName("A team max line each member does reads the team's score over the team size")
+  void teamMaxShared() {
+    Movement carry = movement("Carry", Category.CARRY, new PerSet(null, 50, 60, null), GLUTES, null, null);
+    Wod yoke = wod(WodType.FOR_QUALITY, ScoreType.DISTANCE);
+    yoke.setStructure(WodStructure.MAX);
+    yoke.setTeamSize(6);
+    line(yoke, carry, null).setTeamSplit(WodMovement.TeamSplit.EACH);
+
+    Score team = Score.builder().date(DAY).totalDistanceMeters(300.0).build();
+    assertThat(moving(totals(new Workout(yoke, team, DAY, null, null, 6)), GLUTES)).isCloseTo(1, within(1e-9));
+
+    Wod push = wod(WodType.AMRAP, ScoreType.REPS);
+    push.setTimeCapSeconds(300);
+    push.setTeamSize(4);
+    WodMovement max = line(push, PUSH_UP, null);
+    max.getRules().setMaxReps(true);
+    max.setTeamSplit(WodMovement.TeamSplit.EACH);
+    Score reps = Score.builder().date(DAY).reps(120).build();
+    assertThat(moving(totals(new Workout(push, reps, DAY, null, null, 4)), CHEST)).isCloseTo(2, within(1e-9));
   }
 }

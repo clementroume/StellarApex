@@ -1514,7 +1514,7 @@
       "LOAD_ERROR": "Impossible de charger le contrôle. Réessaie plus tard.",
       "ALL_COUNTED": "Toutes les lignes de WOD comptent dans le bilan.",
       "FILTER": "Filtrer par raison",
-      "HINT": "Le texte d'une ligne se lit sous six formes : 21, 21-15-9, max, 1 min, 3-6-9-..., 5 x 5 ; sans texte, sa distance, ses calories ou sa durée.",
+      "HINT": "Le texte d'une ligne se lit sous six formes : 21, 21-15-9, max, 1 min, 3-6-9-..., 5 x 5, ou la case Max. Sans texte : les reps communes du WOD (schéma, échelle), sa distance, ses calories ou sa durée, le score d'un test max. Une ligne de Tabata compte son temps de travail, une tenue de partenaire aucun volume.",
       "SESSION_WOD": "WOD de séance",
       "PUBLIC": "Public",
       "LINE": "Ligne {{index}} : {{movement}}",

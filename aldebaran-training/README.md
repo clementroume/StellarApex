@@ -402,10 +402,11 @@ own sets, the reps counted on "max" lines; a line in calories counts on its men'
 * `POST /recompute` (`ADMIN`): every stored week to rebuild, `wods.modalities` recomputed (calibration).
 * `POST /readable-texts {texts, wodType, scoreType, ladderStart, ladderStep, repMax}` (any user): one flag per line
   text, false when the balance cannot read it as that WOD counts it (D121: `21`, `21-15-9`, `max`, `1 min`,
-  `3-6-9-...`, `5 x 5`; strength needs repetitions or the WOD's N RM; a Death by line climbs the ladder; blank = the
-  line's measures). The WOD form warns, never blocks.
+  `3-6-9-...`, `5 x 5`; strength needs repetitions, a duration or the WOD's N RM; a Death by line climbs the ladder;
+  a Tabata line always counts; blank = the line's measures). The WOD form warns, never blocks.
 * `GET /uncounted-lines` (`ADMIN`): every WOD line that counts nothing (`UNREADABLE` text, or `NO_SET_VALUE` = no
-  value of one set for its unit in the catalog; a strength WOD counts sets, so only its text is judged), rules
+  value of one set for its unit in the catalog; a strength WOD counts sets, so only its text is judged; a line a
+  partner holds while the other works counts nothing by design and is not listed), rules
   `BalanceCalculator.readableText` / `uncounted`.
 
 Storage (Flyway V7, D120): `balance_weeks` (per athlete and Monday: volume, modalities, seconds per domain,
@@ -440,10 +441,15 @@ missing or older-rules weeks it needs (`WeeklyBalanceService`, advisory lock per
   EMOM › Intervals read their rounds in `emomRounds`, an interval lasts its work + rest; distances per round
   (`distanceScheme`) count round by round, and an EMOM in rotation counts each station on 1/N of the intervals;
   `RULES_VERSION` 7 (D253): a Death by counts the `rounds` of each window (Open 14.2: two) and a score in reps reaches
-  the windows its reps cover (`MetconVolume.deathByWindows`);
+  the windows its reps cover (`MetconVolume.deathByWindows`); `RULES_VERSION` 8: a line without text reads the reps
+  its For Time WOD shares (Schéma / Ladder by values, `wods.rep_scheme`), the "Max" box (`LineRules.maxReps`) reads as
+  `max`, a max test (For Quality › Max) reads its score (time, distance or reps over one set; without it one set per
+  attempt), a team's max line each member does (EACH, TOGETHER) reads the team's score over the team size, a line
+  with only a women's calories or distance reads it for anyone;
 * strength (For Load, scored by load, or any score with sets, D122): completed sets, warm-ups under half the best set
   left out, a set of 1 to 5 reps worth half; one movement or one complex reads the athlete's sets, several lines
-  the prescription.
+  the prescription; a timed line (a plank, "3 x 30 s" or a duration with `sets`) counts its sets as full sets, never
+  as a lift.
 
 ### Programming balance (`/aldebaran/programming`, lot D')
 

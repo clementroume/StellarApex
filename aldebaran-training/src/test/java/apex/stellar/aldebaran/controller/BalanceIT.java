@@ -219,14 +219,16 @@ class BalanceIT extends BaseIntegrationTest {
   }
 
   @Test
-  @DisplayName("The form check follows the WOD: a strength line needs repetitions")
+  @DisplayName("The form check follows the WOD: a strength line needs repetitions or a hold time")
   void readableTextsInContext() throws Exception {
     mockMvc
         .perform(
             as(post("/aldebaran/balance/readable-texts"), ANNE)
-                .content("{\"texts\": [\"5 x 5\", \"1 min\"], \"wodType\": \"FOR_LOAD\", \"scoreType\": \"WEIGHT\"}"))
+                .content(
+                    "{\"texts\": [\"5 x 5\", \"1 min\", \"10 each side\"], \"wodType\": \"FOR_LOAD\", \"scoreType\": \"WEIGHT\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0]").value(true))
-        .andExpect(jsonPath("$[1]").value(false));
+        .andExpect(jsonPath("$[1]").value(true))
+        .andExpect(jsonPath("$[2]").value(false));
   }
 }

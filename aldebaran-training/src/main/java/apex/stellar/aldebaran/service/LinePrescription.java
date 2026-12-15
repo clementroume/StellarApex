@@ -15,7 +15,8 @@ import org.jspecify.annotations.Nullable;
  * What a WOD line prescribes, read from its free text ({@code repsScheme}) and its measures (D121):
  * a number ({@code 21}), a scheme ({@code 21-15-9}, one value per round), {@code max}, a duration
  * ({@code 1 min}), an open ladder ({@code 3-6-9-...}), {@code N x M} ({@code 5 x 5}, {@code 8 x 20 s}),
- * or no text with a distance, calories or a duration. Anything else is unreadable: the line counts 0.
+ * the editor's "Max" box, or no text with a distance, calories or a duration (the women's value when
+ * the line has only that one). Anything else is unreadable: the line counts 0.
  *
  * @param measure Unit of the values.
  * @param kind How the values read.
@@ -59,12 +60,27 @@ record LinePrescription(Measure measure, Kind kind, List<Double> values, double 
   public static LinePrescription of(WodMovement line, @Nullable Division division) {
     String text =
         line.getRepsScheme() == null ? "" : line.getRepsScheme().trim().toLowerCase(Locale.ROOT);
+    if (line.getRules().isMaxReps()) {
+      return max(line); // the editor's "Max" box, with or without text (lot E)
+    }
     if (text.isEmpty()) {
       return measured(line, division);
     }
+    return ofText(text, line);
+  }
+
+  /**
+   * Reads a text written for a line: its own, or the reps its WOD shares with every line (a For Time
+   * scheme such as {@code 21-15-9} written once on the WOD, lot E).
+   *
+   * @param written The text, trimmed or not.
+   * @param line The line (a {@code max} in calories when it has calories).
+   * @return Its prescription.
+   */
+  static LinePrescription ofText(String written, WodMovement line) {
+    String text = written.trim().toLowerCase(Locale.ROOT);
     if (text.equals("max")) {
-      return new LinePrescription(
-          line.getCalories() != null ? Measure.CALORIES : Measure.REPS, Kind.MAX, List.of(), 0);
+      return max(line);
     }
     Matcher duration = DURATION.matcher(text);
     if (duration.matches()) {
@@ -102,6 +118,40 @@ record LinePrescription(Measure measure, Kind kind, List<Double> values, double 
   }
 
   /**
+   * The sets a line's text writes ({@code 3 x 30 s} = 3), else 1.
+   *
+   * @param line The line.
+   * @return The number of sets of its text.
+   */
+  static int textSets(WodMovement line) {
+    if (line.getRepsScheme() == null) {
+      return 1;
+    }
+    Matcher times = TIMES.matcher(line.getRepsScheme().trim().toLowerCase(Locale.ROOT));
+    return times.matches() && Integer.parseInt(times.group(1)) > 0 ? Integer.parseInt(times.group(1)) : 1;
+  }
+
+  /** As many as possible, in calories when the line has calories. */
+  private static LinePrescription max(WodMovement line) {
+    return new LinePrescription(
+        line.getCalories() != null || line.getCaloriesFemale() != null ? Measure.CALORIES : Measure.REPS,
+        Kind.MAX,
+        List.of(),
+        0);
+  }
+
+  /**
+   * A max test read from its score (For Quality › Max, D121 rule 3): the score's time, distance or
+   * reps.
+   *
+   * @param measure The unit of the WOD's score.
+   * @return Its prescription.
+   */
+  static LinePrescription maxTest(Measure measure) {
+    return new LinePrescription(measure, Kind.MAX, List.of(), 0);
+  }
+
+  /**
    * The distances of a distance scheme, one per round ("400-800-1200", decimals allowed for miles).
    *
    * @param scheme The scheme, in the line's distance unit.
@@ -126,15 +176,17 @@ record LinePrescription(Measure measure, Kind kind, List<Double> values, double 
       return new LinePrescription(
           Measure.METERS, Kind.FIXED, scheme.stream().map(distanceUnit::toBase).toList(), 0);
     }
+    // The women's value for women, or when the line has none for men (a group of women only)
     Double distance =
-        division == Division.WOMEN && line.getRules().getDistanceFemale() != null
+        (division == Division.WOMEN || line.getDistance() == null)
+                && line.getRules().getDistanceFemale() != null
             ? line.getRules().getDistanceFemale()
             : line.getDistance();
     if (distance != null && distance > 0) {
       return fixed(Measure.METERS, distanceUnit.toBase(distance));
     }
     Integer calories =
-        division == Division.WOMEN && line.getCaloriesFemale() != null
+        (division == Division.WOMEN || line.getCalories() == null) && line.getCaloriesFemale() != null
             ? line.getCaloriesFemale()
             : line.getCalories();
     if (calories != null && calories > 0) {
