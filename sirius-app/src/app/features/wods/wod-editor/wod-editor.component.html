@@ -2,7 +2,7 @@
   <div hlmTabs [tab]="tab()" (tabActivated)="openTab($any($event))" class="gap-4">
     <!-- Mobile: icon above a short label; desktop: icon left of the full label. Red dot: a point to check. -->
     <!-- Sticks at the top on an opaque band, so the content scrolls under it and never shows above it -->
-    <div class="editor-tabs-band sticky top-0 z-30 -mx-1 bg-background px-1 pb-2 pt-2">
+    <div class="editor-tabs-band sticky top-14 z-30 -mx-1 bg-background px-1 pb-2 pt-2">
     <div hlmTabsList class="grid h-auto w-full grid-cols-6" [attr.aria-label]="'WOD.EDITOR.TABS_LABEL' | translate">
       @for (t of visibleTabs(); track t) {
         <button type="button" [hlmTabsTrigger]="t"
@@ -659,7 +659,8 @@
                                  [rxEquipment]="row.controls.equipment.value" [rxTechniques]="row.controls.techniques.value"
                                  [rxReps]="row.controls.reps.value" [measures]="scaledMeasures(i)" [massLabel]="rowMassLabel(i)"
                                  [heightLabel]="rowHeightLabel(i)" [loadChoices]="scaledLoadChoices(i)"
-                                 [distanceLabel]="'WOD.UNITS.' + row.controls.distanceUnit.value | translate"/>
+                                 [distanceLabel]="'WOD.UNITS.' + row.controls.distanceUnit.value | translate"
+                                 (movementPicked)="onScaledPicked($event)"/>
               }
               <!-- The line's Scaled standard (D198), in the user's language like the line's standard -->
               <label class="flex flex-col gap-1">

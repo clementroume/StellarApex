@@ -173,7 +173,8 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   line (`sets[].wodMovementId`). Aldebaran decides RX / Rx+ / official, told while typing by `ScoreService.previewLevel`
   (debounced, nothing saved; send the primitives `timeCapped` / `verificationRequested`) and shown with `levelKey`, `isRanked`, `formatScoreLine` in
   `score.utils.ts`); the leaderboard has a Scaled tab only for a WOD with an official version. WOD forms write the
-  official Scaled version with `features/wods/scaled-line` (switch + block per line); the whiteboard switches RX / Scaled.
+  official Scaled version with `features/wods/scaled-line` (switch + block per line; a line changed to another movement asks
+  and sends only the quantities that movement's sheet takes, `scaledMeasures`); the whiteboard switches RX / Scaled.
   Lot E model in the form (phase 6): one time per round or relay group (`timesMode`, `roundTimes`, the time being their
   sum), the block reached of a tiers WOD (`blockReached`), "without the carried load", each member's value of a
   computed team score (`memberValues`); a woman's rounds + reps use `rules.repsPerRoundFemale` (both set by Aldebaran; the editor sends the stored values back, kept only for a round that counts a distance or a time).

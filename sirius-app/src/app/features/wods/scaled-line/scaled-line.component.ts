@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
 import {FormControl, FormGroup, ReactiveFormsModule} from '@angular/forms';
 import {TranslatePipe} from '@ngx-translate/core';
 import {UsualNameOption} from '../../../api/aldebaran/models/movement.model';
@@ -46,16 +46,25 @@ export function scaledLineGroup(scaled?: WodScaledLineResponse | null): ScaledLi
 
 /**
  * The request of a Scaled line, or null when kept RX. Quantities are in the units of the RX line; a value equal to
- * the RX one is sent anyway (Aldebaran drops a version identical to the RX line).
+ * the RX one is sent anyway (Aldebaran drops a version identical to the RX line). With `measures`, a quantity the line
+ * no longer asks (its movement changed) is not sent.
  */
 export function scaledLineRequest(group: ScaledLineForm, units: {weightUnit?: string | null; distanceUnit?: string | null;
-  heightUnit?: string | null}): WodScaledLineRequest | null {
-  const v = group.getRawValue();
-  if (!v.changed || v.movementId == null) return null;
+  heightUnit?: string | null}, measures?: ScaledMeasures): WodScaledLineRequest | null {
+  const raw = group.getRawValue();
+  if (!raw.changed || raw.movementId == null) return null;
+  const v = measures ? {
+    ...raw,
+    weight: measures.load ? raw.weight : null, weightFemale: measures.load ? raw.weightFemale : null,
+    distance: measures.distance ? raw.distance : null,
+    calories: measures.calories ? raw.calories : null, caloriesFemale: measures.calories ? raw.caloriesFemale : null,
+    height: measures.height ? raw.height : null, heightFemale: measures.height ? raw.heightFemale : null,
+    durationSeconds: measures.duration ? raw.durationSeconds : null
+  } : raw;
   const load = v.weight != null || v.weightFemale != null;
   const height = v.height != null || v.heightFemale != null;
   return {
-    movementId: v.movementId,
+    movementId: raw.movementId,
     equipment: v.equipment,
     techniques: v.techniques,
     repsScheme: v.reps.trim() || null,
@@ -67,7 +76,7 @@ export function scaledLineRequest(group: ScaledLineForm, units: {weightUnit?: st
   };
 }
 
-/** Which quantities the RX line prescribes, so the Scaled line asks the same ones. */
+/** Which quantities the Scaled line asks: the RX line's, or its own movement's once changed (D317). */
 export interface ScaledMeasures {
   load: boolean;
   distance: boolean;
@@ -183,6 +192,8 @@ export class ScaledLineComponent {
   readonly heightLabel = input<string>('cm');
   /** Real sizes of the line's implement (kettlebells, dumbbells, medballs), or null for a free load. */
   readonly loadChoices = input<number[] | null>(null);
+  /** A movement picked: the editor loads its sheet, so the quantities follow it. */
+  readonly movementPicked = output<number>();
 
   // --- ACTIONS & EVENTS ---
   /** "Change" starts from the RX movement; "As RX" keeps the line RX. */
@@ -201,5 +212,6 @@ export class ScaledLineComponent {
   onPicked(option: UsualNameOption | null): void {
     if (!option) return;
     this.group().patchValue({movementId: option.movementId, equipment: [...option.equipment], techniques: [...option.techniques]});
+    this.movementPicked.emit(option.movementId);
   }
 }

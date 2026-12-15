@@ -7,10 +7,10 @@
     <section class="flex flex-col gap-3 rounded-3xl bg-card shadow-card p-4" [attr.aria-label]="'PROGRAMMING.ORDER.SETTINGS' | translate">
       <div class="flex flex-col gap-1.5">
         <span class="text-sm font-bold" id="order-mode">{{ 'PROGRAMMING.ORDER.MODE' | translate }}</span>
-        <div class="choice-track grid sm:grid-cols-3" role="radiogroup" aria-labelledby="order-mode">
+        <div class="choice-track grid sm:grid-cols-3" role="group" aria-labelledby="order-mode">
           @for (m of modes; track m) {
-            <button type="button" role="radio" hlmBtn variant="choice" class="h-auto flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left"
-                    [attr.aria-checked]="mode() === m" (click)="mode.set(m)" [attr.data-mode]="m">
+            <button type="button" hlmBtn variant="choice" class="h-auto flex-col items-start gap-0.5 whitespace-normal px-3 py-2 text-left"
+                    [attr.aria-pressed]="mode() === m" (click)="mode.set(m)" [attr.data-mode]="m">
               <span class="text-sm font-bold">{{ 'PROGRAMMING.ORDER.MODES.' + m | translate }}</span>
               <span class="text-xs font-semibold text-muted-foreground">{{ 'PROGRAMMING.ORDER.MODES.' + m + '_DESC' | translate }}</span>
             </button>
@@ -20,10 +20,10 @@
       @if (skillsMove()) {
         <div class="flex flex-col gap-1.5">
           <span class="text-sm font-bold" id="order-heavy">{{ 'PROGRAMMING.ORDER.HEAVY' | translate }}</span>
-          <div class="choice-track self-start" role="radiogroup" aria-labelledby="order-heavy">
+          <div class="choice-track self-start" role="group" aria-labelledby="order-heavy">
             @for (h of heavyOptions; track h) {
-              <button type="button" role="radio" hlmBtn variant="choice" size="sm"
-                      [attr.aria-checked]="heavy() === h" (click)="heavy.set(h)">{{ 'PROGRAMMING.ORDER.HEAVY_' + h | translate }}</button>
+              <button type="button" hlmBtn variant="choice" size="sm"
+                      [attr.aria-pressed]="heavy() === h" (click)="heavy.set(h)">{{ 'PROGRAMMING.ORDER.HEAVY_' + h | translate }}</button>
             }
           </div>
         </div>

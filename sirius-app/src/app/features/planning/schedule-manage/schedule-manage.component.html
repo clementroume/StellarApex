@@ -44,12 +44,12 @@
         </label>
         <div class="flex flex-col gap-1.5 sm:col-span-2">
           <span hlmLabel id="track-color-label">{{ 'PLANNING.FIELDS.COLOR' | translate }}</span>
-          <div class="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="track-color-label">
+          <div class="flex flex-wrap gap-2" role="group" aria-labelledby="track-color-label">
             @for (c of colors; track c) {
-              <button type="button" role="radio" class="flex size-9 items-center justify-center rounded-full border-2"
+              <button type="button" class="flex size-9 items-center justify-center rounded-full border-2"
                       [class.border-foreground]="trackForm.controls.color.value === c"
                       [class.border-transparent]="trackForm.controls.color.value !== c"
-                      [attr.aria-checked]="trackForm.controls.color.value === c"
+                      [attr.aria-pressed]="trackForm.controls.color.value === c"
                       [attr.aria-label]="'PLANNING.COLORS.' + c | translate"
                       (click)="trackForm.controls.color.setValue(c)">
                 <span class="size-6 rounded-full" [class]="dotClass(c)" aria-hidden="true"></span>

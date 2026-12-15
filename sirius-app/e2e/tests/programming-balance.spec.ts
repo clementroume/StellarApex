@@ -26,7 +26,7 @@ test('Owner programs → Coach reads the programming balance → athlete has no 
   await expect(owner.locator('[data-slot="order-summary"]')).toBeVisible({timeout: 30_000});
   // Whole sessions: the strength-day option shows; nothing is written before a confirmation
   await owner.locator('[data-mode="WHOLE_SESSIONS"]').click();
-  await expect(owner.getByRole('radio', {name: t('PROGRAMMING.ORDER.HEAVY_STRICT')})).toBeVisible();
+  await expect(owner.getByRole('button', {name: t('PROGRAMMING.ORDER.HEAVY_STRICT')})).toBeVisible();
   await expect(owner.locator('[data-slot="order-summary"]')).toBeVisible({timeout: 30_000});
 
   // --- Coach (judge): the entry of My box opens the balance of the current cycle ---

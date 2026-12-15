@@ -513,6 +513,49 @@ describe('WodEditorComponent', () => {
     expect(component.buildRequest().movements[0]).toMatchObject({weight: 95, weightFemale: 65, weightUnit: 'LBS'});
   });
 
+  it('should ask the quantities of the Scaled movement once the line changes movement (D317)', () => {
+    init();
+    pick(0, 6);
+    component.form.controls.rows.at(0).patchValue({measure: 'DISTANCE', distance: 400});
+    component.toggleScaled();
+    // Kept on the RX movement: the RX quantities
+    expect(component.scaledMeasures(0)).toMatchObject({distance: true, calories: false, load: false});
+
+    // Run 400 m scaled to a row: still a distance, the rower takes it
+    component.scaledOf(0).patchValue({changed: true, movementId: 4, distance: 500, calories: 20});
+    component.onScaledPicked(4);
+    expect(component.scaledMeasures(0)).toMatchObject({distance: true, calories: false});
+    // The calories typed before are not sent: the line asks a distance
+    expect(component.buildRequest().movements[0].scaled).toMatchObject({movementId: 4, distance: 500, calories: null});
+
+    // Run scaled to burpees: reps only, the distance is dropped
+    component.scaledOf(0).patchValue({movementId: 7, reps: '20'});
+    component.onScaledPicked(7);
+    expect(component.scaledMeasures(0)).toMatchObject({distance: false, calories: false, duration: false, load: false});
+    expect(component.buildRequest().movements[0].scaled).toMatchObject({movementId: 7, repsScheme: '20', distance: null});
+  });
+
+  it('should offer a load on a Scaled line whose movement takes one, and a box height on a box jump (D317)', () => {
+    init();
+    pick(0, 7);
+    component.toggleScaled();
+    // The kettlebell is implied, never written
+    component.scaledOf(0).patchValue({changed: true, movementId: 8, equipment: []});
+    component.onScaledPicked(8);
+    expect(component.scaledMeasures(0)).toMatchObject({load: true, height: false});
+    expect(component.scaledLoadChoices(0)).toContain(16);
+
+    component.scaledOf(0).patchValue({movementId: 9, equipment: ['BOX']});
+    component.onScaledPicked(9);
+    expect(component.scaledMeasures(0)).toMatchObject({load: false, height: true});
+
+    // A wall ball: its implied medicine ball takes a load, its target a height
+    component.scaledOf(0).patchValue({movementId: 5, equipment: []});
+    component.onScaledPicked(5);
+    expect(component.scaledMeasures(0)).toMatchObject({load: true, height: true});
+    expect(component.scaledLoadChoices(0)).toContain(9);
+  });
+
   it('should write the official Scaled version under each line, kept RX by default (D154)', () => {
     init();
     pick(0, 8);
