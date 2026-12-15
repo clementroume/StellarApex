@@ -15,7 +15,7 @@ own. Sirius has its own npm build. Service-specific guidance lives in the `CLAUD
 | `sirius-app`         | Sirius    | Frontend                                                      | Angular 22, Tailwind 4, spartan/ui, Vitest |
 | `dynamic/`           | Altair    | Traefik dynamic config (routers, middlewares, forward-auth)   | Traefik 3                              |
 
-Infra: `docker-compose.yml` (Traefik `altair-proxy`, `castor-db` PostgreSQL 18, `pollux-cache` Redis 8,
+Infra: `docker-compose.yml` (Traefik `altair-proxy`, `castor-db` PostgreSQL 19, `pollux-cache` Redis 8,
 `mira-broker` RabbitMQ 4: events between services, `MIRA_USER` / `MIRA_PASSWORD` in `.env`),
 `docker-compose.observability.yml` (Vega: Alloy, Loki, Tempo, Prometheus, Grafana; included by `docker-compose.yml`,
 config in `monitoring/`, lot 11 bis): backends log ECS JSON on stdout (read from Docker by Alloy, `trace_id` as Loki

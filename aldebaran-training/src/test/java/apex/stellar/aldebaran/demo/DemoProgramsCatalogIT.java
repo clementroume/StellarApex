@@ -59,7 +59,7 @@ class DemoProgramsCatalogIT {
 
   @ServiceConnection
   static final PostgreSQLContainer postgres =
-      new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
+      new PostgreSQLContainer(DockerImageName.parse("postgres:19-alpine"));
 
   @ServiceConnection(name = "redis")
   @SuppressWarnings("resource")

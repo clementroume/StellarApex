@@ -103,7 +103,9 @@ docker compose logs -f antares-auth
 * `POST /login`: Authenticate and receive HttpOnly session cookies.
 * `POST /logout`: Invalidate session, end any active support session and clear cookies.
 * `POST /refresh-token`: Use the refresh token (cookie) to get a new access token.
-* `GET /verify/admin`: Forward Auth for admin-only services (e.g., Grafana, Traefik).
+* `GET /verify/admin`: Forward Auth for admin-only services (e.g., Grafana, Traefik). With no valid access
+  token but an administrator's refresh token, it renews the session (new cookies, copied to the browser by
+  Traefik's `addAuthCookiesToResponse`); another user's refresh token is never rotated there.
 * `GET /verify/api`: Forward Auth for backend API services (e.g., Aldebaran). Sends
   `X-Auth-User-Role` (platform role), `X-Auth-Memberships` (`gymId:ROLE:PERM+PERM,...`, usable
   memberships with effective permissions), `X-Auth-User-Division` (`MEN`, `WOMEN`, empty) and

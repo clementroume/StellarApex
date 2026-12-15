@@ -4,3 +4,10 @@ tls:
     # Paths are relative to inside the Traefik container (see docker-compose.yml volumes).
     - certFile: /certs/local.crt
       keyFile: /certs/local.key
+  options:
+    # Post-quantum key exchange only (hybrid ML-KEM, D314): TLS 1.3 and X25519MLKEM768, no classical fallback
+    # ("harvest now, decrypt later"). Current browsers, Node and OpenSSL 3.5+ speak it; older clients are refused.
+    default:
+      minVersion: VersionTLS13
+      curvePreferences:
+        - X25519MLKEM768

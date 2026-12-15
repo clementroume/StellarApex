@@ -48,7 +48,7 @@ public abstract class BaseIntegrationTest {
 
   @ServiceConnection // Spring Boot 3.1+ magic: automatically configures spring.datasource.*
   static final PostgreSQLContainer postgres =
-      new PostgreSQLContainer(DockerImageName.parse("postgres:18-alpine"));
+      new PostgreSQLContainer(DockerImageName.parse("postgres:19-alpine"));
 
   @ServiceConnection(name = "redis") // Automatically configures spring.data.redis.*
   @SuppressWarnings("resource")

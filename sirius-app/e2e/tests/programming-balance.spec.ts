@@ -65,7 +65,7 @@ test('Owner programs → Coach reads the programming balance → athlete has no 
   }
 
   await coach.getByRole('button', {name: t('PROGRAMMING.HELP.OPEN')}).click();
-  await expect(coach.getByText(t('PROGRAMMING.HELP.ALERTS_TITLE'))).toBeVisible();
+  await expect(coach.getByText(t('PROGRAMMING.HELP.ALERTS_TITLE', {exact: true}))).toBeVisible();
   await coach.keyboard.press('Escape');
 
   // --- Athlete: no entry, and the page sends back to My box ---

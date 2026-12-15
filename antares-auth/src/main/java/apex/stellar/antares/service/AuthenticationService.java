@@ -17,6 +17,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -166,6 +167,36 @@ public class AuthenticationService {
             response);
 
     return new TokenRefreshResponse(newAccessToken);
+  }
+
+  /**
+   * Renews the session of a platform administrator whose access token expired, for the forward-auth
+   * of the admin tools (D313): Grafana and the Traefik dashboard never call the refresh endpoint, so
+   * without this they sent the admin back to the login page every 15 minutes. Only an administrator's
+   * tokens are rotated: Traefik copies the new cookies to the browser on a granted request only, so
+   * rotating another user's refresh token would sign them out of Sirius. A page fires its requests
+   * in parallel with the same cookies: the token replaced by the first one still grants the others
+   * for a few seconds, without renewing again ({@link RefreshTokenService#ROTATION_GRACE}).
+   *
+   * @param refreshToken The (raw) refresh token from the user's cookie.
+   * @param response The HTTP response to set the new cookies.
+   * @return The administrator, or empty when the token is unknown or not an administrator's.
+   */
+  @Transactional
+  public Optional<User> refreshAdminSession(String refreshToken, HttpServletResponse response) {
+    Optional<User> admin =
+        refreshTokenService
+            .findUserByToken(refreshToken)
+            .filter(user -> user.getPlatformRole() == PlatformRole.ADMIN);
+    if (admin.isPresent()) {
+      refreshTokenService.rememberRotated(refreshToken, admin.get());
+      issueTokensAndSetCookies(admin.get(), response);
+      return admin;
+    }
+    // A parallel request of the same page renewed it: granted, its new cookies are on their way
+    return refreshTokenService
+        .findUserByRecentlyRotatedToken(refreshToken)
+        .filter(user -> user.getPlatformRole() == PlatformRole.ADMIN);
   }
 
   /**

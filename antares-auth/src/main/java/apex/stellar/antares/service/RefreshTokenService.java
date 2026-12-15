@@ -10,8 +10,10 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.Optional;
+import java.time.Duration;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 /**
@@ -24,6 +26,16 @@ public class RefreshTokenService {
   private final RefreshTokenRepository refreshTokenRepository;
   private final UserRepository userRepository;
   private final JwtProperties jwtProperties;
+  private final StringRedisTemplate redisTemplate;
+
+  /** Key of a refresh token just replaced by the admin forward-auth (D313), to its user id. */
+  static final String ROTATED_PREFIX = "refresh_token_rotated:";
+
+  /**
+   * How long a replaced token still opens the admin tools: the parallel requests of one page,
+   * sent with the same cookies, arrive while the first one renews the session.
+   */
+  static final Duration ROTATION_GRACE = Duration.ofSeconds(30);
 
   /**
    * Creates a new refresh token for the given user.
@@ -63,6 +75,35 @@ public class RefreshTokenService {
 
     return refreshTokenRepository.findById(hashedToken)
         .flatMap(refreshToken -> userRepository.findById(refreshToken.getUserId()));
+  }
+
+  /**
+   * Remembers a refresh token about to be replaced by the admin forward-auth, for {@link
+   * #ROTATION_GRACE} (D313).
+   *
+   * @param rawToken The raw token being replaced.
+   * @param user Its user.
+   */
+  public void rememberRotated(String rawToken, User user) {
+    redisTemplate
+        .opsForValue()
+        .set(ROTATED_PREFIX + hashValue(rawToken), user.getId().toString(), ROTATION_GRACE);
+  }
+
+  /**
+   * The user of a refresh token replaced less than {@link #ROTATION_GRACE} ago by the admin
+   * forward-auth, while their session still exists (a logout or a password reset ends it at once).
+   *
+   * @param rawToken The raw token from the cookie.
+   * @return The user, or empty.
+   */
+  public Optional<User> findUserByRecentlyRotatedToken(String rawToken) {
+    String userId = redisTemplate.opsForValue().get(ROTATED_PREFIX + hashValue(rawToken));
+    if (userId == null) {
+      return Optional.empty();
+    }
+    Long id = Long.valueOf(userId);
+    return refreshTokenRepository.findByUserId(id).flatMap(current -> userRepository.findById(id));
   }
 
   /**
