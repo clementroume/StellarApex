@@ -1,7 +1,9 @@
 package apex.stellar.antares.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,7 +17,9 @@ import apex.stellar.antares.model.Membership;
 import apex.stellar.antares.model.Membership.MembershipStatus;
 import apex.stellar.antares.repository.jpa.GymRepository;
 import apex.stellar.antares.repository.jpa.MembershipRepository;
+import apex.stellar.antares.repository.redis.RefreshTokenRepository;
 import jakarta.servlet.http.Cookie;
+import java.util.Arrays;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -28,6 +32,7 @@ class AuthenticationControllerVerifyIT extends BaseIntegrationTest {
 
   @Autowired private GymRepository gymRepository;
   @Autowired private MembershipRepository membershipRepository;
+  @Autowired private RefreshTokenRepository refreshTokenRepository;
 
   private Gym testGym;
 
@@ -98,6 +103,76 @@ class AuthenticationControllerVerifyIT extends BaseIntegrationTest {
         .andExpect(header().string("X-Auth-User-Name", "Admin User"))
         .andExpect(header().string("X-Auth-User-Email", "admin@test.com"))
         .andExpect(header().string("X-Auth-User-Role", "Admin"));
+  }
+
+  @Test
+  @DisplayName("Verify: ADMIN with only a refresh token gets a renewed session (D313)")
+  void testVerify_whenAdminAccessTokenExpired_shouldRenewSession() throws Exception {
+    createAdmin("admin@test.com", "adminPass123");
+    Cookie refresh = only(login("admin@test.com", "adminPass123"), "stellar_refresh_token");
+
+    MvcResult result =
+        mockMvc
+            .perform(get("/antares/auth/verify/admin").cookie(refresh))
+            .andExpect(status().isOk())
+            .andExpect(header().string("X-Auth-User-Role", "Admin"))
+            .andExpect(cookie().exists("stellar_access_token"))
+            .andExpect(cookie().exists("stellar_refresh_token"))
+            .andReturn();
+
+    Cookie rotated = result.getResponse().getCookie("stellar_refresh_token");
+    assertThat(rotated).isNotNull();
+    assertThat(rotated.getValue()).isNotEqualTo(refresh.getValue());
+    mockMvc
+        .perform(get("/antares/auth/verify/admin").cookie(rotated))
+        .andExpect(status().isOk());
+
+    // The parallel requests of the same page, sent with the old token, are still granted for a few
+    // seconds, without renewing the session again
+    mockMvc
+        .perform(get("/antares/auth/verify/admin").cookie(refresh))
+        .andExpect(status().isOk())
+        .andExpect(cookie().doesNotExist("stellar_refresh_token"));
+    // ...but never through the refresh endpoint
+    mockMvc
+        .perform(post("/antares/auth/refresh-token").secure(true).cookie(refresh))
+        .andExpect(status().isNotFound());
+
+    // Once the session ends (logout, password reset), the old token grants nothing
+    refreshTokenRepository.deleteAll();
+    mockMvc
+        .perform(get("/antares/auth/verify/admin").cookie(refresh))
+        .andExpect(status().isFound());
+  }
+
+  @Test
+  @DisplayName("Verify: a USER's refresh token is never rotated here: login redirect (D313)")
+  void testVerify_whenUserAccessTokenExpired_shouldRedirectWithoutRotation() throws Exception {
+    Cookie refresh = only(registerAndLogin("user@test.com", "password123"), "stellar_refresh_token");
+
+    mockMvc
+        .perform(get("/antares/auth/verify/admin").cookie(refresh))
+        .andExpect(status().isFound())
+        .andExpect(cookie().doesNotExist("stellar_refresh_token"));
+
+    // Still the user's session for Sirius
+    mockMvc
+        .perform(post("/antares/auth/refresh-token").secure(true).cookie(refresh))
+        .andExpect(status().isOk());
+  }
+
+  @Test
+  @DisplayName("Verify: an unknown refresh token redirects to the login page (D313)")
+  void testVerify_whenRefreshTokenUnknown_shouldRedirect() throws Exception {
+    mockMvc
+        .perform(
+            get("/antares/auth/verify/admin").cookie(new Cookie("stellar_refresh_token", "nope")))
+        .andExpect(status().isFound())
+        .andExpect(cookie().doesNotExist("stellar_access_token"));
+  }
+
+  private static Cookie only(Cookie[] cookies, String name) {
+    return Arrays.stream(cookies).filter(c -> c.getName().equals(name)).findFirst().orElseThrow();
   }
 
   // ==================================================================================

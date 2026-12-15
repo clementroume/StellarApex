@@ -12,6 +12,10 @@ http:
         trustForwardHeader: true
         # Antares answers with headers and at most a small ProblemDetail: cap what Traefik buffers
         maxResponseBodySize: 65536
+        # A renewed admin session (expired access token, valid refresh token: D313) reaches the browser
+        addAuthCookiesToResponse:
+          - "stellar_access_token"
+          - "stellar_refresh_token"
         authResponseHeaders:
           - "X-Auth-User-Login"
           - "X-Auth-User-Name"

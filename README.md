@@ -10,7 +10,7 @@ frontend, and an infrastructure stack with reverse proxy, databases, and monitor
 |---------------|----------------------------------------|
 | Backend       | Java 25, Spring Boot 4.1                               |
 | Frontend      | Angular 22, TypeScript, Tailwind CSS 4, spartan/ui     |
-| Database      | PostgreSQL 18 (Flyway migrations)                      |
+| Database      | PostgreSQL 19 (Flyway migrations)                      |
 | Cache         | Redis 8                                                |
 | Reverse Proxy | Traefik 3.8                                            |
 | Monitoring    | Grafana, Prometheus, Loki, Tempo, Alloy, cAdvisor      |
@@ -193,6 +193,13 @@ Direct access to databases for development:
 - **Redis**: `localhost:6379`
 - **RabbitMQ admin**: http://localhost:15672 (`MIRA_USER` / `MIRA_PASSWORD`)
 
+PostgreSQL major upgrade (done 18 → 19 on 2026-12-15): the image keeps its data under
+`/var/lib/postgresql/<major>/docker` and refuses to start on another major's data. Stop the backends, save
+`pg_dumpall` and a row count per table, start the new image on a temporary volume, restore the dump, compare the
+counts and start the backends; then copy the old volume aside, recreate `castor-data` through Compose
+(`docker compose create castor-db`) and copy the new data into it. Bump the Testcontainers images
+(`BaseIntegrationTest` of each backend) in the same change.
+
 ## Development
 
 | Service   | Tests (unit + integration)        | Build / Run                              |
@@ -224,7 +231,9 @@ check (a skipped service counts as success), and a new push on a pull request ca
 2. Receives JWT tokens in HttpOnly cookies
 3. Traefik validates each request via Forward Auth:
     - `/antares/auth/verify/api` for Aldebaran
-    - `/antares/auth/verify/admin` for the admin hosts
+    - `/antares/auth/verify/admin` for the admin hosts (platform admins only; an expired access token is
+      renewed from the admin's refresh token, the new cookies reaching the browser through Traefik's
+      `addAuthCookiesToResponse`, so Grafana keeps the session)
 4. Antares returns identity headers that Traefik copies onto the request to Aldebaran:
     - `X-Auth-User-Id`, `X-Auth-User-Locale`
     - `X-Auth-User-Role`: platform role (`ADMIN` or `USER`)
@@ -390,7 +399,7 @@ stellarapex/
 ├── monitoring/            # Observability stack configuration (Grafana, Prometheus, etc.)
 ├── dynamic/               # Traefik dynamic configuration
 │   ├── routes.yml         # Routing rules, middlewares, Forward Auth headers
-│   └── tls.yaml           # TLS certificates
+│   └── tls.yaml           # TLS certificates and options (TLS 1.3, post-quantum X25519MLKEM768 only)
 ├── .github/workflows/     # CI (tests and builds per service) and CodeQL
 ├── .claude/               # Claude Code project settings
 ├── certs/                 # SSL certificates (gitignored)
@@ -419,6 +428,8 @@ stellarapex/
 
 - Normal for self-signed certificates
 - Proceed past the warning or import `certs/local.crt` as trusted
+- A handshake failure from an old client or tool: Traefik only accepts TLS 1.3 with the post-quantum
+  X25519MLKEM768 exchange (`dynamic/tls.yaml`, D314); use a current browser, Node or OpenSSL 3.5+
 
 ### Forward Auth fails
 

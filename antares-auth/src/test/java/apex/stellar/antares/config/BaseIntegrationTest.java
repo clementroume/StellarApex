@@ -48,7 +48,7 @@ import tools.jackson.databind.json.JsonMapper;
 public abstract class BaseIntegrationTest {
 
   @ServiceConnection
-  static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18-alpine");
+  static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:19-alpine");
 
   @ServiceConnection(name = "redis")
   @SuppressWarnings("resource")

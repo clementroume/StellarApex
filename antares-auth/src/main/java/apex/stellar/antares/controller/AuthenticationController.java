@@ -35,6 +35,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.net.URLEncoder;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -285,51 +286,57 @@ public class AuthenticationController {
   }
 
   /**
-   * Advanced Forward Auth Endpoint.
-   *
-   * <p>This method acts as a gatekeeper for infrastructure services (Traefik Dashboard, Vega
-   * Admin).
-   *
-   * <p>Logic Flow:
+   * Forward-auth of the admin tools (Traefik dashboard, Grafana): platform administrators only.
    *
    * <ol>
-   *   <li>If Unauthenticated -> Return 302 Redirect to the Sirius Login Page.
-   *   <li>If Authenticated but not ADMIN -> Return 403 Forbidden.
-   *   <li>If Authenticated and ADMIN -> Return 200 OK (Access Granted).
+   *   <li>Authenticated administrator: 200 with the identity headers.
+   *   <li>Authenticated, not an administrator: 403.
+   *   <li>No valid access token but an administrator's refresh token: the session is renewed (new
+   *       cookies in the response, copied to the browser by Traefik's {@code
+   *       addAuthCookiesToResponse}), then 200 (D313).
+   *   <li>Otherwise: 302 to the Sirius login page, with the original URL as {@code returnUrl}.
    * </ol>
    */
   @GetMapping("/verify/admin")
   @Hidden
   public ResponseEntity<Void> verifyAdmin(
-      HttpServletRequest request, Authentication authentication) {
+      HttpServletRequest request, HttpServletResponse response, Authentication authentication) {
 
     if (authentication == null || !authentication.isAuthenticated()) {
-
-      return ResponseEntity.status(HttpStatus.FOUND)
-          .header(HttpHeaders.LOCATION, buildLoginRedirectUrl(request))
-          .build();
+      String refreshToken =
+          jwtService.getJwtFromCookies(request, jwtService.getRefreshTokenCookieName());
+      return (refreshToken == null
+              ? Optional.<User>empty()
+              : authenticationService.refreshAdminSession(refreshToken, response))
+          .map(AuthenticationController::adminGranted)
+          .orElseGet(
+              () ->
+                  ResponseEntity.status(HttpStatus.FOUND)
+                      .header(HttpHeaders.LOCATION, buildLoginRedirectUrl(request))
+                      .build());
     }
 
-    if (authentication.getPrincipal() instanceof User user) {
-
-      return user.getPlatformRole() == PlatformRole.ADMIN
-          ? ResponseEntity.ok()
-              .header(
-                  HEADER_AUTH_USER_LOGIN,
-                  (user.getFirstName().charAt(0) + user.getLastName()).toLowerCase().trim())
-              .header(
-                  HEADER_AUTH_USER_NAME,
-                  normalize(user.getFirstName() + " " + user.getLastName(), NFD)
-                      .replaceAll("\\p{M}", ""))
-              .header(HEADER_AUTH_USER_EMAIL, user.getUsername())
-              .header(
-                  IdentityHeaders.USER_ROLE,
-                  StringUtils.capitalize(user.getPlatformRole().name().toLowerCase()))
-              .build()
-          : ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+    if (authentication.getPrincipal() instanceof User user
+        && user.getPlatformRole() == PlatformRole.ADMIN) {
+      return adminGranted(user);
     }
-
     return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+  }
+
+  /** 200 with the identity headers Grafana reads (login, name, e-mail, role). */
+  private static ResponseEntity<Void> adminGranted(User user) {
+    return ResponseEntity.ok()
+        .header(
+            HEADER_AUTH_USER_LOGIN,
+            (user.getFirstName().charAt(0) + user.getLastName()).toLowerCase().trim())
+        .header(
+            HEADER_AUTH_USER_NAME,
+            normalize(user.getFirstName() + " " + user.getLastName(), NFD).replaceAll("\\p{M}", ""))
+        .header(HEADER_AUTH_USER_EMAIL, user.getUsername())
+        .header(
+            IdentityHeaders.USER_ROLE,
+            StringUtils.capitalize(user.getPlatformRole().name().toLowerCase()))
+        .build();
   }
 
   /**
