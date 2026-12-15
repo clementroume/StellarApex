@@ -140,7 +140,7 @@
 
       @if (canModify()) {
         <app-detail-admin-actions
-          [editLink]="w.gymId == null && !w.isPublic ? ['/training/wods', w.id, 'edit'] : ['/wods/edit', w.id]"
+          [editLink]="w.gymId == null && !w.isPublic && !w.capabilities?.canPublish ? ['/training/wods', w.id, 'edit'] : ['/wods/edit', w.id]"
           (delete)="onDelete(w)">
         </app-detail-admin-actions>
       }

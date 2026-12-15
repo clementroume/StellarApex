@@ -39,6 +39,7 @@ class MovementServiceTest {
   @Mock private WodRepository wodRepository;
   @Mock private MovementMapper movementMapper;
   @Mock private BalanceMaintenanceService balanceMaintenance;
+  @Mock private MovementRecordService recordService;
   @InjectMocks private MovementService movementService;
 
   private Movement movement;
@@ -312,6 +313,61 @@ class MovementServiceTest {
     assertEquals("error.movement.variant.in.use", ex.getMessageKey());
     assertArrayEquals(new Object[] {"PAUSED", "Back Squat", 1L}, ex.getArgs());
     verify(movementRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("updateMovement: a technique used on a chain's component counts as used (D318)")
+  void testUpdateMovement_RemovedComponentTechniqueInUse() {
+    Long id = 1L;
+    movement.getTechniques().add(Technique.PAUSED);
+    when(movementRepository.findById(id)).thenReturn(Optional.of(movement));
+    when(wodRepository.countByMovementTechnique(id, "PAUSED")).thenReturn(0L);
+    when(wodRepository.countByComponentTechnique(id, "PAUSED")).thenReturn(2L);
+
+    DataConflictException ex =
+        assertThrows(
+            DataConflictException.class, () -> movementService.updateMovement(id, request));
+
+    assertArrayEquals(new Object[] {"PAUSED", "Back Squat", 2L}, ex.getArgs());
+    verify(movementRepository, never()).save(any());
+  }
+
+  @Test
+  @DisplayName("updateMovement: a changed implied equipment rebuilds the records of it and its chains")
+  void testUpdateMovement_ImpliedEquipmentRebuildsRecords() {
+    Long id = 1L;
+    when(movementRepository.findById(id)).thenReturn(Optional.of(movement));
+    doAnswer(
+            invocation -> {
+              movement.setImpliedEquipment(Equipment.BARBELL);
+              return null;
+            })
+        .when(movementMapper)
+        .updateEntity(any(), any());
+    when(muscleRepository.findById(1L)).thenReturn(Optional.of(muscle));
+    when(movementMapper.toMuscleEntity(any())).thenReturn(new MovementMuscle());
+    when(movementRepository.save(movement)).thenReturn(movement);
+    when(movementRepository.findChainIdsContaining(id)).thenReturn(List.of(9L));
+    when(movementMapper.toResponse(movement)).thenReturn(mock(MovementResponse.class));
+
+    movementService.updateMovement(id, request);
+
+    verify(recordService).rebuildMovements(List.of(9L, id));
+  }
+
+  @Test
+  @DisplayName("updateMovement: an unchanged implied equipment rebuilds no record")
+  void testUpdateMovement_SameImpliedEquipmentNoRebuild() {
+    Long id = 1L;
+    when(movementRepository.findById(id)).thenReturn(Optional.of(movement));
+    when(muscleRepository.findById(1L)).thenReturn(Optional.of(muscle));
+    when(movementMapper.toMuscleEntity(any())).thenReturn(new MovementMuscle());
+    when(movementRepository.save(movement)).thenReturn(movement);
+    when(movementMapper.toResponse(movement)).thenReturn(mock(MovementResponse.class));
+
+    movementService.updateMovement(id, request);
+
+    verifyNoInteractions(recordService);
   }
 
   @Test

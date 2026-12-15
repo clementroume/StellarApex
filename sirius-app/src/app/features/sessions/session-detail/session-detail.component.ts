@@ -64,6 +64,11 @@ export class SessionDetailComponent {
   // --- COMPUTED STATE ---
   protected readonly lang = computed(() => this.translate.currentLang() ?? this.translate.fallbackLang() ?? 'en');
   protected readonly log = computed<SessionLogResponse | null>(() => this.session()?.myLog ?? null);
+  /** Before the session's first day "Séance faite" is announced to its participants. */
+  protected readonly notStarted = computed(() => {
+    const s = this.session();
+    return !!s && localDate() < s.date;
+  });
   protected readonly heading = computed(() => {
     const s = this.session();
     return s ? s.title || this.translate.instant('SESSION.TYPES.' + s.type) : '';

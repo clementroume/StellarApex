@@ -7,19 +7,22 @@ import {BalanceService} from '../../../api/aldebaran/services/balance.service';
 import {NotificationService} from '../../../core/services/notification.service';
 import {AdminBalanceComponent} from './admin-balance.component';
 
-const line = (wodId: number, reason: UncountedLine['reason'], standalone = true): UncountedLine => ({
-  wodId, wodTitle: `WOD ${wodId}`, isPublic: wodId === 1, standalone, orderIndex: 1, movementName: 'Burpee',
-  repsScheme: reason === 'UNREADABLE' ? '10 each side' : null, reason
+const line = (wodId: number, reason: UncountedLine['reason'], standalone = true, excluded = false): UncountedLine => ({
+  wodMovementId: wodId * 10, wodId, wodTitle: `WOD ${wodId}`, isPublic: wodId === 1, standalone, orderIndex: 1, movementName: 'Burpee',
+  repsScheme: reason === 'UNREADABLE' ? '10 each side' : null, reason,
+  exclusion: excluded ? {note: 'On purpose', at: '2026-12-15T10:00:00Z'} : null
 });
 
 describe('AdminBalanceComponent', () => {
   const recomputeAll = vi.fn(() => of(undefined));
+  const excludeLine = vi.fn((_id: number, note: string) => of({note, at: '2026-12-15T10:00:00Z'}));
+  const includeLine = vi.fn(() => of(undefined));
   const showSuccess = vi.fn();
 
   async function create(response: unknown) {
     await TestBed.configureTestingModule({
       imports: [AdminBalanceComponent],
-      providers: [provideRouter([]), provideTranslateService(), {provide: BalanceService, useValue: {getUncountedLines: () => response, recomputeAll}},
+      providers: [provideRouter([]), provideTranslateService(), {provide: BalanceService, useValue: {getUncountedLines: () => response, recomputeAll, excludeLine, includeLine}},
         {provide: NotificationService, useValue: {showSuccess, showError: vi.fn()}}]
     }).compileComponents();
     const fixture = TestBed.createComponent(AdminBalanceComponent);
@@ -56,5 +59,36 @@ describe('AdminBalanceComponent', () => {
     (fixture.nativeElement.querySelector('[data-slot="balance-recompute"]') as HTMLButtonElement).click();
     expect(recomputeAll).toHaveBeenCalled();
     expect(showSuccess).toHaveBeenCalledWith('ADMIN.BALANCE.RECOMPUTED');
+  });
+
+  it('validates an exclusion with a note: it leaves the lines to check and their counts', async () => {
+    const fixture = await create(of([line(1, 'UNREADABLE'), line(2, 'NO_SET_VALUE')]));
+    const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('[data-slot="exclusion-start"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const save = el.querySelector('[data-slot="exclusion-save"]') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    const note = el.querySelector('[data-slot="exclusion-note"]') as HTMLTextAreaElement;
+    note.value = '  Counted by the complex ';
+    note.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    save.click();
+    fixture.detectChanges();
+    expect(excludeLine).toHaveBeenCalledWith(10, 'Counted by the complex');
+    expect(el.querySelectorAll('[data-slot="uncounted-line"]')).toHaveLength(1);
+    expect(fixture.componentInstance.counts()).toEqual({UNREADABLE: 0, NO_SET_VALUE: 1});
+    expect(el.querySelectorAll('[data-slot="excluded-line"]')).toHaveLength(1);
+    expect(showSuccess).toHaveBeenCalledWith('ADMIN.BALANCE.EXCLUDED');
+  });
+
+  it('withdraws an exclusion: the line is to check again', async () => {
+    const fixture = await create(of([line(1, 'UNREADABLE', true, true)]));
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-slot="balance-all-reviewed"]')).not.toBeNull();
+    (el.querySelector('[data-slot="exclusion-withdraw"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(includeLine).toHaveBeenCalledWith(10);
+    expect(el.querySelectorAll('[data-slot="uncounted-line"]')).toHaveLength(1);
+    expect(el.querySelector('[data-slot="balance-exclusions"]')).toBeNull();
   });
 });

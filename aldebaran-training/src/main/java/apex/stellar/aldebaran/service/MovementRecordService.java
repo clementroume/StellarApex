@@ -40,6 +40,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.support.TransactionTemplate;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -60,6 +61,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class MovementRecordService {
 
+  private final TransactionTemplate transactionTemplate;
   private final MovementRecordRepository recordRepository;
   private final ScoreRepository scoreRepository;
   private final WodRepository wodRepository;
@@ -279,17 +281,57 @@ public class MovementRecordService {
    *
    * @return The number of (athlete, movement) pairs rebuilt.
    */
-  @Transactional
   public int rebuildAllIfEmpty() {
     if (recordRepository.count() > 0) {
       return 0;
     }
-    List<Object[]> owners = new ArrayList<>(scoreRepository.findRecordOwners(LiftVariant.LOAD_TYPES));
-    owners.addAll(scoreRepository.findSubstitutionRecordOwners(LiftVariant.LOAD_TYPES));
-    for (Object[] pair : owners) {
-      rebuild((Long) pair[0], (Long) pair[1]);
+    return rebuildPairs(null);
+  }
+
+  /**
+   * Rebuilds every record from the scores (admin "recompute everything", D318): the catalog
+   * migrations may change what feeds a record, such as a movement's implied equipment, without
+   * going through {@link MovementService}. Each pair is rebuilt in its own transaction, so a long
+   * rebuild never holds the records of every athlete at once.
+   *
+   * @return The number of (athlete, movement) pairs rebuilt.
+   */
+  public int rebuildAll() {
+    int rebuilt = rebuildPairs(null);
+    log.info("Records rebuilt: {} (athlete, movement) pairs", rebuilt);
+    return rebuilt;
+  }
+
+  /**
+   * Rebuilds the records of every athlete on some movements (a movement's implied equipment
+   * changed, D318).
+   *
+   * @param movementIds The movements.
+   * @return The number of (athlete, movement) pairs rebuilt.
+   */
+  @Transactional
+  public int rebuildMovements(Collection<Long> movementIds) {
+    return movementIds.isEmpty() ? 0 : rebuildPairs(Set.copyOf(movementIds));
+  }
+
+  /**
+   * Rebuilds the pairs that scores may feed and those holding a record (the latter so a record no
+   * score feeds any more goes). Each pair runs in a transaction of its own, or joins the caller's.
+   */
+  private int rebuildPairs(@Nullable Set<Long> movementIds) {
+    List<Object[]> rows = new ArrayList<>(scoreRepository.findRecordOwners(LiftVariant.LOAD_TYPES));
+    rows.addAll(scoreRepository.findSubstitutionRecordOwners(LiftVariant.LOAD_TYPES));
+    rows.addAll(recordRepository.findOwners());
+    Set<List<Long>> pairs = new LinkedHashSet<>();
+    for (Object[] row : rows) {
+      Long movementId = (Long) row[1];
+      if (movementIds == null || movementIds.contains(movementId)) {
+        pairs.add(List.of((Long) row[0], movementId));
+      }
     }
-    return owners.size();
+    pairs.forEach(
+        pair -> transactionTemplate.executeWithoutResult(s -> rebuild(pair.get(0), pair.get(1))));
+    return pairs.size();
   }
 
   /**

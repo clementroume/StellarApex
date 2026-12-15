@@ -1,11 +1,14 @@
 package apex.stellar.aldebaran.controller;
 
+import apex.stellar.aldebaran.dto.BalanceExclusionRequest;
+import apex.stellar.aldebaran.dto.BalanceExclusionResponse;
 import apex.stellar.aldebaran.dto.ReadableTextsRequest;
 import apex.stellar.aldebaran.dto.UncountedLineResponse;
 import apex.stellar.aldebaran.dto.WeeklyBalanceResponse;
 import apex.stellar.aldebaran.model.entities.Wod;
 import apex.stellar.aldebaran.service.BalanceCalculator;
 import apex.stellar.aldebaran.service.BalanceMaintenanceService;
+import apex.stellar.aldebaran.service.MovementRecordService;
 import apex.stellar.aldebaran.service.WeeklyBalanceService;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -16,8 +19,11 @@ import org.springframework.format.annotation.DateTimeFormat.ISO;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -35,6 +41,7 @@ public class BalanceController {
 
   private final WeeklyBalanceService balanceService;
   private final BalanceMaintenanceService maintenanceService;
+  private final MovementRecordService recordService;
 
   /**
    * Retrieves the current user's balance for a week: the sections over that week and the 3
@@ -50,8 +57,9 @@ public class BalanceController {
   }
 
   /**
-   * Marks every stored week to rebuild and recomputes the modalities of every WOD (rules or
-   * catalog changed, calibration during the beta). Platform administrators only.
+   * Marks every stored week to rebuild, recomputes the modalities of every WOD and rebuilds every
+   * record (rules or catalog changed, calibration during the beta), each record pair in its own
+   * transaction once the weeks are marked. Platform administrators only.
    *
    * @return 204.
    */
@@ -59,6 +67,7 @@ public class BalanceController {
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<Void> recompute() {
     maintenanceService.recomputeAll();
+    recordService.rebuildAll();
     return ResponseEntity.noContent().build();
   }
 
@@ -95,5 +104,34 @@ public class BalanceController {
   @PreAuthorize("hasRole('ADMIN')")
   public ResponseEntity<List<UncountedLineResponse>> uncountedLines() {
     return ResponseEntity.ok(maintenanceService.uncountedLines());
+  }
+
+  /**
+   * Validates a line of the control as counting nothing on purpose (D316), or changes its note.
+   * Platform administrators only.
+   *
+   * @param wodMovementId The line.
+   * @param request The note.
+   * @return The exclusion; 404 when the line does not exist.
+   */
+  @PutMapping("/uncounted-lines/{wodMovementId}/exclusion")
+  @PreAuthorize("hasRole('ADMIN')")
+  public ResponseEntity<BalanceExclusionResponse> exclude(
+      @PathVariable Long wodMovementId, @Valid @RequestBody BalanceExclusionRequest request) {
+    return ResponseEntity.ok(maintenanceService.exclude(wodMovementId, request.note()));
+  }
+
+  /**
+   * Withdraws the validation of a line: it is listed again with the lines to look at. Platform
+   * administrators only.
+   *
+   * @param wodMovementId The line.
+   * @return 204, also when the line had no exclusion.
+   */
+  @DeleteMapping("/uncounted-lines/{wodMovementId}/exclusion")
+  @PreAuthorize("hasRole('ADMIN')")
+  public ResponseEntity<Void> include(@PathVariable Long wodMovementId) {
+    maintenanceService.include(wodMovementId);
+    return ResponseEntity.noContent().build();
   }
 }

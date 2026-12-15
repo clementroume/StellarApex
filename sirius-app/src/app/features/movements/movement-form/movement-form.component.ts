@@ -378,6 +378,13 @@ export class MovementFormComponent implements OnInit {
     const payload = {
       ...formValue,
       nameAbbreviation: formValue.nameAbbreviation?.trim() || null,
+      // Blank texts stay absent (null), as the movement had them: saving unchanged changes nothing
+      descriptionEn: formValue.descriptionEn?.trim() || null,
+      descriptionFr: formValue.descriptionFr?.trim() || null,
+      coachingCuesEn: formValue.coachingCuesEn?.trim() || null,
+      coachingCuesFr: formValue.coachingCuesFr?.trim() || null,
+      videoUrl: formValue.videoUrl?.trim() || null,
+      imageUrl: formValue.imageUrl?.trim() || null,
       dumbbellBases: formValue.dumbbellBases.split(',').map(p => p.trim()).filter(p => p.includes('=')).map(p => {
         const [loadPosition, count] = p.split('=');
         return {loadPosition: loadPosition.trim(), implementCount: count.trim() ? Number(count) : null};

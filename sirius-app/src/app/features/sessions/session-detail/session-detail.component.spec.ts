@@ -40,7 +40,7 @@ describe('SessionDetailComponent', () => {
     descriptionEn: null, descriptionFr: null,
     blocks: [{id: 11, orderIndex: 1, kind: 'SKILL', optional: false, themeEn: 'Heavy squat', borrowed: false, competition: false,
       capabilities: {canModify: false, canDelete: false, frozen: false}}],
-    capabilities: {canModify: false, canDelete: false, contentVisible: false, canLog: true},
+    capabilities: {canModify: false, canDelete: false, contentVisible: false, canLog: true, participant: true},
     myLog: null,
     ...overrides
   });
@@ -82,9 +82,19 @@ describe('SessionDetailComponent', () => {
     expect(sessionService.getSession).toHaveBeenCalledTimes(2);
   });
 
+  it('should announce "Séance faite" before the session, and show nothing to a reader who takes no part', () => {
+    init(session({date: '2999-01-01', endDate: '2999-01-01', capabilities: {canModify: false, canDelete: false, contentVisible: true, canLog: false, participant: true}}));
+    expect(fixture.nativeElement.textContent).toContain('SESSION.MESSAGES.NOT_YET');
+
+    init(session({date: '2999-01-01', endDate: '2999-01-01',
+      capabilities: {canModify: true, canDelete: true, contentVisible: true, canLog: false, participant: false}}));
+    expect(fixture.nativeElement.textContent).not.toContain('SESSION.MESSAGES.NOT_YET');
+    expect(fixture.nativeElement.querySelector('#log-session')).toBeNull();
+  });
+
   it('should show the blocks and the journal once the content is visible', () => {
     init(session({
-      capabilities: {canModify: false, canDelete: false, contentVisible: true, canLog: false},
+      capabilities: {canModify: false, canDelete: false, contentVisible: true, canLog: false, participant: true},
       myLog: {id: 9, userId: 2, sessionId: 5, sessionType: 'WOD', discipline: 'CROSSFIT', sessionDate: '2026-11-03', gymId: 4,
         date: '2026-11-03', source: 'MANUAL', blocks: [{blockId: 11, kind: 'SKILL', done: true}], scores: []}
     }));
@@ -95,7 +105,7 @@ describe('SessionDetailComponent', () => {
   });
 
   it('should let staff edit, delete and change the visibility of an unlocked session', () => {
-    init(session({capabilities: {canModify: true, canDelete: true, contentVisible: true, canLog: true}}));
+    init(session({capabilities: {canModify: true, canDelete: true, contentVisible: true, canLog: true, participant: true}}));
     expect(fixture.nativeElement.querySelector('#edit-session').getAttribute('href')).toBe('/box/sessions/5/edit');
     expect(fixture.nativeElement.querySelector('#visibility-badge').textContent).toContain('SESSION.POLICIES.AFTER_PARTICIPANTS.LABEL');
 
@@ -116,7 +126,7 @@ describe('SessionDetailComponent', () => {
   });
 
   it('should keep editing but hide delete once someone logged the session', () => {
-    init(session({capabilities: {canModify: true, canDelete: false, contentVisible: true, canLog: false}}));
+    init(session({capabilities: {canModify: true, canDelete: false, contentVisible: true, canLog: false, participant: true}}));
     expect(fixture.nativeElement.querySelector('#edit-session')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('#delete-session')).toBeNull();
     expect(fixture.nativeElement.querySelector('#edit-visibility')).toBeTruthy();

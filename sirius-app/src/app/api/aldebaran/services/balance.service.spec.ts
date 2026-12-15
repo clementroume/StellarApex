@@ -37,4 +37,17 @@ describe('BalanceService', () => {
     service.getUncountedLines().subscribe();
     http.expectOne(`${environment.trainingUrl}/balance/uncounted-lines`).flush([]);
   });
+
+  it('validates and withdraws an exclusion by line', () => {
+    service.excludeLine(7, 'On purpose').subscribe();
+    const put = http.expectOne(`${environment.trainingUrl}/balance/uncounted-lines/7/exclusion`);
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({note: 'On purpose'});
+    put.flush({note: 'On purpose', at: '2026-12-15T10:00:00Z'});
+
+    service.includeLine(7).subscribe();
+    const del = http.expectOne(`${environment.trainingUrl}/balance/uncounted-lines/7/exclusion`);
+    expect(del.request.method).toBe('DELETE');
+    del.flush(null);
+  });
 });

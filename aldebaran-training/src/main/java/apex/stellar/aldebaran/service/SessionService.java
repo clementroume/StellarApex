@@ -674,7 +674,8 @@ public class SessionService {
             canModify,
             canModify && !logged,
             visible,
-            myLog == null && sessionSecurity.canLogNow(session, principal));
+            myLog == null && sessionSecurity.canLogNow(session, principal),
+            sessionSecurity.canParticipate(session, principal));
     List<SessionBlockResponse> blocks =
         session.getBlocks().stream()
             .map(

@@ -188,15 +188,30 @@ public class SessionSecurity {
   }
 
   /**
-   * Evaluates if the user may log the session now ("Séance faite"): frame readable and the
-   * session's first day reached in the gym's time zone.
+   * Evaluates if the user may take part in the session (a journal of their own): its author for a
+   * personal session, a member of its gym otherwise. A platform admin reads any session but takes
+   * part only in their own: their journal would lock someone else's session.
+   *
+   * @param session The session.
+   * @param principal The authenticated user.
+   * @return {@code true} if allowed.
+   */
+  public boolean canParticipate(Session session, AldebaranUserPrincipal principal) {
+    return session.getGymId() == null
+        ? Objects.equals(session.getAuthorId(), principal.getId())
+        : principal.isMemberOf(session.getGymId());
+  }
+
+  /**
+   * Evaluates if the user may log the session now ("Séance faite"): a participant, once the
+   * session's first day is reached in the gym's time zone.
    *
    * @param session The session.
    * @param principal The authenticated user.
    * @return {@code true} if allowed.
    */
   public boolean canLogNow(Session session, AldebaranUserPrincipal principal) {
-    return canReadFrame(session, principal) && !today(session).isBefore(session.getDate());
+    return canParticipate(session, principal) && !today(session).isBefore(session.getDate());
   }
 
   /**

@@ -216,6 +216,14 @@ describe('MovementFormComponent', () => {
       expect(notificationServiceSpy.showSuccess).toHaveBeenCalled();
     });
 
+    it('should send blank texts as absent, so saving unchanged changes nothing', () => {
+      component.movementForm.patchValue({videoUrl: '  ', descriptionFr: ''});
+      component.onSubmit();
+      const payload = movementServiceSpy.updateMovement.mock.calls[0][1];
+      expect(payload.videoUrl).toBeNull();
+      expect(payload.descriptionFr).toBeNull();
+    });
+
     it('should load and send the value of a set and the usual name modality', () => {
       component.onSubmit();
       const payload = movementServiceSpy.updateMovement.mock.calls[0][1];

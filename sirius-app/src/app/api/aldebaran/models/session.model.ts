@@ -25,6 +25,8 @@ export interface SessionCapabilities {
   contentVisible: boolean;
   // "Séance faite" available now (frame readable, first day reached, not logged yet)
   canLog: boolean;
+  // Takes part in the session (author of a personal one, member of the box): "Séance faite" opens on its first day
+  participant: boolean;
 }
 
 /** Rights of the current user on one block, computed by Aldebaran per request. */

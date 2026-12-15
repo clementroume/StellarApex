@@ -1523,9 +1523,21 @@
         "NO_SET_VALUE": "Pas de valeur d'une série pour cette unité dans le catalogue"
       },
       "RECOMPUTE": "Tout recalculer",
-      "RECOMPUTE_HINT": "Après un changement du catalogue hors des formulaires (migration), chaque bilan sera recalculé à son prochain affichage.",
-      "RECOMPUTED": "Tous les bilans seront recalculés à leur prochain affichage.",
-      "RECOMPUTE_ERROR": "Le recalcul n'a pas pu être demandé. Réessaie plus tard."
+      "RECOMPUTE_HINT": "Après un changement du catalogue hors des formulaires (migration) : chaque bilan sera recalculé à son prochain affichage, et les records le sont tout de suite.",
+      "RECOMPUTED": "Records recalculés ; tous les bilans le seront à leur prochain affichage.",
+      "RECOMPUTE_ERROR": "Le recalcul n'a pas pu être demandé. Réessaie plus tard.",
+      "EXCLUDE": "Exclusion validée",
+      "EXCLUDE_NOTE": "Pourquoi cette ligne ne compte pas, volontairement",
+      "EXCLUDE_SAVE": "Valider l'exclusion",
+      "EXCLUDE_CANCEL": "Annuler",
+      "EXCLUDED": "Exclusion validée.",
+      "EXCLUDE_ERROR": "L'exclusion n'a pas pu être enregistrée. Réessaie plus tard.",
+      "EXCLUSIONS": "Exclusions validées ({{count}})",
+      "EXCLUSION_AT": "Validée le {{date}}",
+      "INCLUDE": "Retirer l'exclusion",
+      "INCLUDED": "La ligne est de nouveau à contrôler.",
+      "INCLUDE_ERROR": "L'exclusion n'a pas pu être retirée. Réessaie plus tard.",
+      "ALL_REVIEWED": "Toutes les lignes qui ne comptent pas sont des exclusions validées."
     }
   },
   "GYM": {
