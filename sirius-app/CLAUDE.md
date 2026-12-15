@@ -268,7 +268,9 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   modalities (G / H / M = primary / secondary / accent); the strength ring the three colours, then primary and secondary half transparent; the holding tab of the
   muscles uses the accent (`--heat-colour` read by `body-map`).
   Line texts (D121): the WOD form asks `BalanceService.readableTexts` (debounced, blank texts not asked) and warns
-  under the field, never blocks; admins see every uncounted line on `/admin/balance` (`getUncountedLines`).
+  under the field, never blocks; admins see every uncounted line on `/admin/balance` (`getUncountedLines`) and validate
+  one as an exclusion with a note (`excludeLine` / `includeLine`, folded "Validated exclusions" section; counters
+  count only the lines to check).
 - Programming balance (`features/programming`, lot D', `/box/programming`, staff of any role: `AccessService.staffGyms()`,
   `staffGymSelection('STAFF')`, `gymPermissionGuard('STAFF')`): `ProgrammingService.getBalance` (cycle start = Monday of the
   device's week, 4-8 weeks, RX / Scaled, optional blocks, profile days); `pattern-radar` (SVG drawn with the theme variables

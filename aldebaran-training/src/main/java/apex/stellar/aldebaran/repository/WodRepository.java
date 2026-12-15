@@ -95,15 +95,6 @@ public interface WodRepository extends JpaRepository<Wod, Long> {
   List<Wod> findPublicRepMaxTests();
 
   /**
-   * Retrieves every public WOD with its movements, ordered by title (temporary CSV export).
-   *
-   * @return The public WODs.
-   */
-  @EntityGraph(attributePaths = {"movements", "movements.movement"})
-  @Query("SELECT w FROM Wod w WHERE w.isPublic = true ORDER BY w.title, w.id")
-  List<Wod> findAllPublicWithMovements();
-
-  /**
    * Retrieves every WOD with its movements, ordered by title (admin control of the balance, D121).
    *
    * @return All the WODs.
@@ -386,6 +377,25 @@ public interface WodRepository extends JpaRepository<Wod, Long> {
       "SELECT COUNT(DISTINCT wm.wod.id) FROM WodMovement wm JOIN wm.techniques t "
           + "WHERE wm.movement.id = :movementId AND t = :technique")
   long countByMovementTechnique(
+      @Param("movementId") Long movementId, @Param("technique") String technique);
+
+  /**
+   * Counts the distinct WODs with a chained line using a technique on a component that is this
+   * movement ({@code 1:POWER} on a Clean and Jerk for the Clean).
+   *
+   * @param movementId The component movement.
+   * @param technique The technique name.
+   * @return The number of distinct WODs.
+   */
+  @Query(
+      value =
+          "SELECT COUNT(DISTINCT wm.wod_id) FROM aldebaran.wod_movements wm"
+              + " JOIN aldebaran.wod_movement_component_techniques ct ON ct.wod_movement_id = wm.id"
+              + " JOIN aldebaran.movement_components mc ON mc.chain_id = wm.movement_id"
+              + " AND mc.component_order = ct.component_order"
+              + " WHERE mc.component_id = :movementId AND ct.technique = :technique",
+      nativeQuery = true)
+  long countByComponentTechnique(
       @Param("movementId") Long movementId, @Param("technique") String technique);
 
   /**

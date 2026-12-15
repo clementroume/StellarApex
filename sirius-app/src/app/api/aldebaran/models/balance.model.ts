@@ -53,8 +53,16 @@ export interface WeeklyBalance {
 /** Why a WOD line counts nothing in the balance (D121 rule 5, D126). */
 export type UncountedReason = 'UNREADABLE' | 'NO_SET_VALUE';
 
+/** An admin's validation that a line counts nothing on purpose (`BalanceExclusionResponse`, D316). */
+export interface BalanceExclusion {
+  note: string;
+  /** ISO instant of the validation. */
+  at: string;
+}
+
 /** A WOD line that counts nothing in the balance: admin control (`UncountedLineResponse`). */
 export interface UncountedLine {
+  wodMovementId: number;
   wodId: number;
   wodTitle: string;
   isPublic: boolean;
@@ -64,6 +72,8 @@ export interface UncountedLine {
   movementName: string;
   repsScheme?: string | null;
   reason: UncountedReason;
+  /** Null while the line is to be checked. */
+  exclusion?: BalanceExclusion | null;
 }
 
 /** Line texts of a WOD being edited and what of the WOD decides how they count (`ReadableTextsRequest`). */

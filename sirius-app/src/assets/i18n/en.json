@@ -1523,9 +1523,21 @@
         "NO_SET_VALUE": "No value of one set for this unit in the catalog"
       },
       "RECOMPUTE": "Recompute all",
-      "RECOMPUTE_HINT": "After a catalog change made outside the forms (a migration), every balance is rebuilt on its next display.",
-      "RECOMPUTED": "Every balance will be rebuilt on its next display.",
-      "RECOMPUTE_ERROR": "The recompute could not be requested. Try again later."
+      "RECOMPUTE_HINT": "After a catalog change made outside the forms (a migration): every balance is rebuilt on its next display, and the records right away.",
+      "RECOMPUTED": "Records rebuilt; every balance will be rebuilt on its next display.",
+      "RECOMPUTE_ERROR": "The recompute could not be requested. Try again later.",
+      "EXCLUDE": "Validated exclusion",
+      "EXCLUDE_NOTE": "Why this line does not count, on purpose",
+      "EXCLUDE_SAVE": "Validate the exclusion",
+      "EXCLUDE_CANCEL": "Cancel",
+      "EXCLUDED": "Exclusion validated.",
+      "EXCLUDE_ERROR": "The exclusion could not be saved. Try again later.",
+      "EXCLUSIONS": "Validated exclusions ({{count}})",
+      "EXCLUSION_AT": "Validated on {{date}}",
+      "INCLUDE": "Withdraw the exclusion",
+      "INCLUDED": "The line is to be checked again.",
+      "INCLUDE_ERROR": "The exclusion could not be withdrawn. Try again later.",
+      "ALL_REVIEWED": "Every line that does not count is a validated exclusion."
     }
   },
   "GYM": {

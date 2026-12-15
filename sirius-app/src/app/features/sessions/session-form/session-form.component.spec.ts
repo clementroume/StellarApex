@@ -140,7 +140,7 @@ describe('SessionFormComponent', () => {
           wod: {id: 30, title: 'Back Squat 5x5'}},
         {id: 12, orderIndex: 2, kind: 'WOD', optional: false, borrowed: true, competition: false, wod: {id: 7, title: 'Fran'}}
       ],
-      capabilities: {canModify: true, canDelete: true, contentVisible: true, canLog: false}
+      capabilities: {canModify: true, canDelete: true, contentVisible: true, canLog: false, participant: true}
     } as unknown as SessionResponse;
     sessionService.getSession.mockReturnValue(of(existing));
     init({id: '5'});
@@ -160,7 +160,7 @@ describe('SessionFormComponent', () => {
     const existing = {
       id: 5, type: 'WOD', discipline: 'CROSSFIT', date: '2026-11-03', endDate: '2026-11-03', gymId: 4, authorId: 1,
       visibilityPolicy: 'AFTER', plannedUntil: '2026-11-03T19:30:00Z', createdAt: '', updatedAt: '', blocks: [],
-      capabilities: {canModify: true, canDelete: true, contentVisible: true, canLog: false}
+      capabilities: {canModify: true, canDelete: true, contentVisible: true, canLog: false, participant: true}
     } as unknown as SessionResponse;
     sessionService.getSession.mockReturnValue(of(existing));
     init({id: '5'});
@@ -186,7 +186,7 @@ describe('SessionFormComponent', () => {
         {id: 13, orderIndex: 4, kind: 'ACCESSORY', optional: true, borrowed: false, competition: false,
           wod: {id: 31, title: 'Curls'}, capabilities: caps(false, true)}
       ],
-      capabilities: {canModify: true, canDelete: false, contentVisible: true, canLog: false}
+      capabilities: {canModify: true, canDelete: false, contentVisible: true, canLog: false, participant: true}
     } as unknown as SessionResponse;
     sessionService.getSession.mockReturnValue(of(existing));
     init({id: '5'});

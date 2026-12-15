@@ -139,7 +139,8 @@ and a virtual programming); there is no "active gym" in requests.
   default in Aldebaran `gym_session_settings`, gym time zone). Hidden content is null in responses,
   and session WODs and their leaderboards are 403. Admin: lists show only their own gyms (another
   gym on explicit `gymId`), any session by id. Write: `WOD_WRITE`; personal session (`gymId =
-  null`): author only. "Séance faite" creates the athlete's journal (`session_logs`, participant);
+  null`): author only. "Séance faite" creates the athlete's journal (`session_logs`, participant: the
+  author of a personal session or a member of the box, never an admin reading someone else's, D321);
   the lock is per block (lot B bis): a block with scores in a journal of the session is frozen (kind,
   WOD, removal: 409; a borrowed WOD's scores logged elsewhere do not count); a block checked in a
   journal without score cannot be removed but stays editable (its prescription may change: lot D
@@ -147,7 +148,7 @@ and a virtual programming); there is no "active gym" in requests.
   stay editable. Once a journal exists the date, the type, the discipline and the deletion of the session are locked
   (409). Competition block (physical box):
   the block's WOD is a box competition WOD (the Open is copied), athletes submit their score to the
-  judges. `SessionResponse.capabilities {canModify, canDelete, contentVisible, canLog}`, per block
+  judges. `SessionResponse.capabilities {canModify, canDelete, contentVisible, canLog, participant}`, per block
   `SessionBlockResponse.capabilities {canModify, canDelete, frozen}`.
 - Records (lot C, D47-D62): Aldebaran `movement_records` = best load per athlete, movement, variant key
   (equipment + techniques, implied equipment removed) and reps, rebuilt on every score write from every strength line of the individual

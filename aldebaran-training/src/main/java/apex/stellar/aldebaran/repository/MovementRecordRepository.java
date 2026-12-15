@@ -78,4 +78,13 @@ public interface MovementRecordRepository extends JpaRepository<MovementRecord, 
       value = "SELECT DISTINCT movement_id FROM aldebaran.movement_records WHERE user_id = :userId",
       nativeQuery = true)
   List<Long> findMovementIdsOf(@Param("userId") Long userId);
+
+  /**
+   * Every (athlete, movement) pair holding a record: a rebuild also clears the pairs whose scores
+   * no longer feed them.
+   *
+   * @return Pairs {@code [userId, movementId]}.
+   */
+  @Query("SELECT DISTINCT r.userId, r.movement.id FROM MovementRecord r")
+  List<Object[]> findOwners();
 }

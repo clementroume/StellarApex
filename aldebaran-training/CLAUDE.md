@@ -7,7 +7,8 @@ Catalog (lot E): never in git. `tools/catalog/generate_catalog.py` freezes the l
 migrations `src/main/resources/db/catalog/R__*.sql` (git-ignored, `spring.flyway.locations` includes `db/catalog`;
 upsert by stable code `muscles.code` / `movements.code` / `wods.code`, never a deletion, WOD lines updated in place by
 (WOD code, order); a removal is a hand-written `V` migration). Only a catalog WOD (public, no gym, created or published
-by an admin: `WodService.assignCatalogCode`) has a code. ITs load `db/migration` only. One exception: `demo/DemoProgramsCatalogIT` seeds the demo
+by an admin: `WodService.assignCatalogCode`) has a code; unpublished, it keeps it and the generator exports it private
+(the R__ withdraws it, a republication finds it again; clearing the code would let an older R__ insert a copy). ITs load `db/migration` only. One exception: `demo/DemoProgramsCatalogIT` seeds the demo
 programs against the real catalog in its own containers (no `BaseIntegrationTest`), so it only runs where `db/catalog`
 exists (never in CI): run `verify` locally after changing `demo/programs.json` or a catalog rule. `config/CatalogCachePurge` empties
 the catalog caches at startup; Redis keys carry `application.cache.key-prefix`.
@@ -37,7 +38,8 @@ Docker required).
 - List filters live in one JPQL constant, `WodRepository.SECURE_FILTERS`, shared by the list and the
   `GET /wods/facets` queries: change it once. It keeps `standalone` WODs only (session WODs are read
   through their session).
-- Sessions: `security/SessionSecurity` (frame = gym members; content = staff of any role, or per
+- Sessions: `security/SessionSecurity` (frame = gym members, admins read any; journals only for participants,
+  `canParticipate`; content = staff of any role, or per
   `VisibilityPolicy` / participation; `canReadWodContent` gates session WODs in `WodSecurity.canRead`
   and `ScoreSecurity.canCreate`). Time-based rules use the `Clock` bean (UTC, from `sol-commons` `SolClockAutoConfiguration`)
   and the gym's zone (`SessionSettingsService.zoneOf`: Antares `gyms.time_zone` through `GymFactsService`, cached,
@@ -105,7 +107,11 @@ Docker required).
   writes), the rebuild's upsert does. Native queries name the schema (`aldebaran.`). No alert, no ratio (D89).
   Contract for lot D': `BalanceCalculator.vectorOf` (workouts done or prescribed → vector) and `sum` (linear).
   Lines that count nothing (D121 rule 5): `BalanceCalculator.readableText` (WOD form warning, `POST /balance/readable-texts`)
-  and `uncounted` (admin control `GET /balance/uncounted-lines`, `model/enums/UncountedReason`).
+  and `uncounted` (admin control `GET /balance/uncounted-lines`, `model/enums/UncountedReason`; validated exclusions
+  `balance_line_exclusions`, D316, upserted in one statement, holding for the reason and text they were validated with
+  (V32: otherwise listed again), exported by the catalog generator). `POST /balance/recompute` also rebuilds every
+  record (`MovementRecordService.rebuildAll`, called by the controller after the weeks: one transaction per pair); a changed implied equipment rebuilds the movement's and its chains'
+  records (`rebuildMovements`, D318).
 - Programming balance (lot D', handover `docs-private/roadmap/lotd-prime-passation-programmation.md` D160-D181):
   `GET /programming/gyms/{gymId}/balance` (staff, `SessionSecurity.canReadProgramming`), computed on request by
   `ProgrammingBalanceService` from the sessions' prescriptions (`Workout.prescribed`, `BalanceCalculator`); pure rules in
@@ -162,8 +168,9 @@ Docker required).
   once by a regeneration of the R__ files: a stale R__ re-run after it re-inserts what it deleted.
 - Catalog rules: `WodMovement.checkVariantsAllowed` (variants allowed by the movement; used by
   `CatalogRules`, `DevGymWodSeeder`; `InvalidWodMovementException` → 400), its
-  converse in `MovementService.updateMovement` (a variant used by any WOD cannot be removed;
-  `WodRepository.countByMovementEquipment/Technique`; 409 `error.movement.variant.in.use`) and
+  converse in `MovementService.updateMovement` (a variant used by any WOD cannot be removed, a technique also when a
+  chain's line uses it on this component;
+  `WodRepository.countByMovementEquipment/Technique`, `countByComponentTechnique`; 409 `error.movement.variant.in.use`) and
   `MuscleService.applyParent` (one-level functional groups, same region; 409).
 - Errors: throw domain exceptions with a message key (`ResourceNotFoundException("error.wod.not.found", id)`,
   `WodLockedException` → 409); `exception/GlobalExceptionHandler` (extends `sol-commons` `BaseExceptionHandler`,

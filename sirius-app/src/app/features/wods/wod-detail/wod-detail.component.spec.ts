@@ -334,5 +334,10 @@ describe('WodDetailComponent', () => {
       init(buildWod({gymId: undefined, isPublic: false}));
       expect(fixture.nativeElement.querySelector('app-detail-admin-actions a').getAttribute('href')).toBe('/training/wods/1/edit');
     });
+
+    it('should edit a personal WOD with the full form, and its Public switch, for whoever may publish it', () => {
+      init(buildWod({gymId: undefined, isPublic: false, capabilities: {canModify: true, locked: false, canJudge: false, canPublish: true}}));
+      expect(fixture.nativeElement.querySelector('app-detail-admin-actions a').getAttribute('href')).toBe('/wods/edit/1');
+    });
   });
 });

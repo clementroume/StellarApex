@@ -76,6 +76,7 @@ public class MovementService {
   private final WodRepository wodRepository;
   private final MovementMapper movementMapper;
   private final BalanceMaintenanceService balanceMaintenance;
+  private final MovementRecordService recordService;
 
   /**
    * Retrieves a lightweight list of movements.
@@ -256,6 +257,8 @@ public class MovementService {
     }
 
     checkRemovedVariantsUnused(movement, request);
+    Equipment impliedBefore = movement.getImpliedEquipment();
+    boolean positionBefore = movement.isImpliedRequiresPosition();
     movementMapper.updateEntity(request, movement);
 
     if (request.muscles() != null) {
@@ -275,6 +278,14 @@ public class MovementService {
     Movement saved = movementRepository.save(movement);
     // Roles, values of a set or modality may have changed: every stored week is rebuilt
     balanceMaintenance.catalogChanged();
+    // The implied equipment is part of every variant key of the movement and of its chains (D318)
+    if (impliedBefore != saved.getImpliedEquipment()
+        || positionBefore != saved.isImpliedRequiresPosition()) {
+      List<Long> movementIds = new ArrayList<>(movementRepository.findChainIdsContaining(id));
+      movementIds.add(id);
+      int rebuilt = recordService.rebuildMovements(movementIds);
+      log.info("Implied equipment of movement {} changed: {} record pairs rebuilt", id, rebuilt);
+    }
     log.info("Updated movement: {} ({})", saved.getName(), saved.getId());
     return movementMapper.toResponse(saved);
   }
@@ -377,7 +388,9 @@ public class MovementService {
   /**
    * Rejects removing an equipment or technique that a WOD movement still uses (any WOD, public,
    * gym or personal): those WODs would no longer satisfy {@code
-   * WodMovement.checkVariantsAllowed}. Values are checked in enum declaration order.
+   * WodMovement.checkVariantsAllowed}. A technique also counts when a chained line uses it on a
+   * component that is this movement ({@code 1:POWER}, D318). Values are checked in enum
+   * declaration order.
    *
    * @param movement The movement in its current (persisted) state.
    * @param request The update payload.
@@ -399,7 +412,8 @@ public class MovementService {
         checkVariantUnused(
             movement,
             technique,
-            wodRepository.countByMovementTechnique(movement.getId(), technique.name()));
+            wodRepository.countByMovementTechnique(movement.getId(), technique.name())
+                + wodRepository.countByComponentTechnique(movement.getId(), technique.name()));
       }
     }
   }

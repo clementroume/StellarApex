@@ -367,7 +367,10 @@ default); `GET /lifts` returns one test per movement, variant and N, with its us
 
 `movement_records` (former V18) holds each athlete's best load per movement, variant key and number of reps,
 rebuilt by `MovementRecordService.rebuild(userId, movementId)` after every score write, correction or
-deletion, and once at startup when the table is empty (`config/MovementRecordBackfill`).
+deletion, and once at startup when the table is empty (`config/MovementRecordBackfill`). A movement whose
+implied equipment (or `implied_requires_position`) changes through `PUT /movements/{id}` has its records and those of
+the chains containing it rebuilt; the admin `POST /balance/recompute` rebuilds every record, for a change made by a
+catalog migration (D318).
 
 * Sources (lot S, D144): individual WODs scored `WEIGHT`, `LOAD` or `NONE` (any format), every main
   line outside a complex: each complete set with a load on that line is a candidate for the N RM of its
@@ -399,7 +402,8 @@ own sets, the reps counted on "max" lines; a line in calories counts on its men'
 * `GET /me?week=yyyy-MM-dd` (any day of the week; Sirius sends the Monday of the athlete's local week): muscles,
   metcon minutes per time domain, strength sets per lift ("near the record" = a set at 80 % of the 1RM of its day)
   and modalities over the selected week and the 3 before, equivalent sets of the selected week and the 7 before.
-* `POST /recompute` (`ADMIN`): every stored week to rebuild, `wods.modalities` recomputed (calibration).
+* `POST /recompute` (`ADMIN`): every stored week to rebuild, `wods.modalities` recomputed (calibration), every record
+  rebuilt (D318).
 * `POST /readable-texts {texts, wodType, scoreType, ladderStart, ladderStep, repMax}` (any user): one flag per line
   text, false when the balance cannot read it as that WOD counts it (D121: `21`, `21-15-9`, `max`, `1 min`,
   `3-6-9-...`, `5 x 5`; strength needs repetitions, a duration or the WOD's N RM; a Death by line climbs the ladder;
@@ -407,7 +411,12 @@ own sets, the reps counted on "max" lines; a line in calories counts on its men'
 * `GET /uncounted-lines` (`ADMIN`): every WOD line that counts nothing (`UNREADABLE` text, or `NO_SET_VALUE` = no
   value of one set for its unit in the catalog; a strength WOD counts sets, so only its text is judged; a line a
   partner holds while the other works counts nothing by design and is not listed), rules
-  `BalanceCalculator.readableText` / `uncounted`.
+  `BalanceCalculator.readableText` / `uncounted`. Each line carries its `wodMovementId` and its `exclusion {note, at}`
+  when an admin validated it as counting nothing on purpose (D316).
+* `PUT /uncounted-lines/{wodMovementId}/exclusion {note}` / `DELETE ...` (`ADMIN`): validate a line as counting nothing
+  on purpose, or withdraw it (`balance_line_exclusions`, V31, deleted with its line; 404 for an unknown line, 409 for a
+  line that counts). The exclusion holds for the line's reason and text when validated (V32): a line rewritten in place
+  or judged otherwise after a catalog change is listed again with the lines to check.
 
 Storage (Flyway V7, D120): `balance_weeks` (per athlete and Monday: volume, modalities, seconds per domain,
 `rules_version`, `stale`), `balance_week_muscles` (moving / holding sets per exact muscle), `balance_week_lifts`,
@@ -562,9 +571,10 @@ after checking rights, locks (409) and that each week only swaps its own parts (
 * `GET /sessions`: frames of the readable sessions by date (`scope` `ALL` / `MINE` / `GYM`, `gymId`,
   `from`, `to`: a specialty covers its week, `type`), with `contentVisible` and `loggedByMe`. A
   platform admin's lists keep their own gyms and personal sessions; another gym only with its
-  `gymId` (the admin still opens any session by id).
+  `gymId` (the admin still opens any session by id, but logs only a session they take part in:
+  `SessionSecurity.canParticipate`, author of a personal session or member of the box; 403 otherwise).
 * `GET /sessions/{id}`: frame, content when visible, `capabilities {canModify, canDelete, contentVisible,
-  canLog}`, blocks with `capabilities {canModify, canDelete, frozen}`, and `myLog`.
+  canLog, participant}`, blocks with `capabilities {canModify, canDelete, frozen}`, and `myLog`.
 * `POST /sessions`, `PUT /sessions/{id}` (blocks merged by `id`; an owned WOD left behind is deleted),
   `DELETE /sessions/{id}` (deletes its owned WODs), `PUT /sessions/{id}/visibility`.
 * `POST /sessions/{id}/logs` `{date?, gymId?}`: "Séance faite". `GET /session-logs/me` (`from`, `to`),
@@ -601,7 +611,9 @@ a catalog entry; Flyway replays a file when its checksum changes, so a fix repla
 Rows that only describe an entry (roles, usual names, Scaled lines...) are deleted and inserted again;
 WOD lines are updated in place by (WOD code, order) and never deleted (scores reference them). A removal
 goes through a versioned migration written by hand: the generator lists what disappeared since its last
-run (`catalog-manifest.json`) and writes nothing until it runs again with `--allow-removals`. Without the folder (CI, a fresh clone) the application starts with an empty
+run (`catalog-manifest.json`) and writes nothing until it runs again with `--allow-removals`. The validated
+exclusions of the balance control on catalog lines (D316) are exported with their WOD (by WOD code and line order),
+so they survive a rebuilt database. Without the folder (CI, a fresh clone) the application starts with an empty
 catalog. The folder enters the jar and the Docker image built on a machine that has it: such an image must
 never go to a public registry. Back the folder up outside the machine.
 

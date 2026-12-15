@@ -14,7 +14,8 @@ Each file upserts by stable code and never deletes a catalog entry: Flyway repla
 checksum changes, so a fix only replays its own file and a new season is a new file. Rows that only
 describe an entry (roles, adjustments, usual names, equipment, Scaled lines...) are deleted and
 inserted again for the entries of the file; nothing references them. WOD lines are updated in place
-by (WOD code, order): scores reference them, so the generator never deletes one. A removal (entry
+by (WOD code, order): scores reference them, so the generator never deletes one. The validated
+exclusions of the balance control on catalog lines (D316) are exported with their WOD. A removal (entry
 or WOD line) goes through a versioned migration written by hand; the generator lists what
 disappeared since its last run (``catalog-manifest.json``) and writes nothing until it is run again
 with ``--allow-removals``.
@@ -383,6 +384,11 @@ def wods_file(c: Catalog, name: str, wods: list[dict]) -> str:
         # The scaled lines were just deleted (cascade) and inserted again: nothing to delete
         sql += replace_children(db, table, rows, {"wod_scaled_line_id": ref_scaled(c, "s")},
                                 "wod_scaled_line_id", None, codes) + "\n"
+    # Validated exclusions of the balance control (D316): lines that count nothing on purpose, so
+    # a rebuilt database keeps them (the database read here is their source, like the catalog)
+    rows = [r for r in db.rows("balance_line_exclusions") if r["wod_movement_id"] in line_ids]
+    sql += replace_children(db, "balance_line_exclusions", rows, {"wod_movement_id": line},
+                            "wod_movement_id", LINE_OWNER, codes) + "\n"
     return sql
 
 

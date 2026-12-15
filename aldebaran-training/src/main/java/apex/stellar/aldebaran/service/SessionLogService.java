@@ -72,6 +72,9 @@ public class SessionLogService {
         sessionRepository
             .findById(sessionId)
             .orElseThrow(() -> new ResourceNotFoundException(ERROR_SESSION_NOT_FOUND, sessionId));
+    if (!sessionSecurity.canParticipate(session, principal)) {
+      throw new AccessDeniedException("Not a participant of session " + sessionId);
+    }
     LocalDate date =
         request != null && request.date() != null ? request.date() : sessionSecurity.today(session);
     Long gymId = session.getGymId();

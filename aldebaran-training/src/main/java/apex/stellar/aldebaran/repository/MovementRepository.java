@@ -51,6 +51,15 @@ public interface MovementRepository extends JpaRepository<Movement, Long> {
   List<Movement> findChainsCountingFor(Long movementId);
 
   /**
+   * Chains having a movement as one of their components, whether or not they count for its record.
+   *
+   * @param movementId The component.
+   * @return The chains' ids.
+   */
+  @Query("SELECT DISTINCT c.chain.id FROM MovementComponent c WHERE c.component.id = :movementId")
+  List<Long> findChainIdsContaining(Long movementId);
+
+  /**
    * Every usual name of the catalog, with its movement.
    *
    * @return The usual names, by English name.

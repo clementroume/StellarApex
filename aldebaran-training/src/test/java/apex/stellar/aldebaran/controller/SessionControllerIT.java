@@ -982,6 +982,16 @@ class SessionControllerIT extends BaseIntegrationTest {
                 .header("X-Auth-User-Id", "9")
                 .header("X-Auth-User-Role", "ADMIN")
                 .header("X-Internal-Secret", "test-internal-secret"))
-        .andExpect(status().isOk());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.capabilities.canLog").value(false))
+        .andExpect(jsonPath("$.capabilities.participant").value(false));
+    // Reading is not taking part: an admin's journal would lock someone else's session
+    mockMvc
+        .perform(
+            post("/aldebaran/sessions/" + other.get("id").asLong() + "/logs")
+                .header("X-Auth-User-Id", "9")
+                .header("X-Auth-User-Role", "ADMIN")
+                .header("X-Internal-Secret", "test-internal-secret"))
+        .andExpect(status().isForbidden());
   }
 }
