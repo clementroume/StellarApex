@@ -229,7 +229,7 @@ public class ScheduleService {
         slot.setStartsAt(startsAt);
         slot.setEndsAt(startsAt.plusSeconds(60L * target.getDurationMinutes()));
         if (target.getCapacity() > slot.getCapacity()) {
-          events.publishEvent(new PlaceFreed(slot.getId()));
+          events.publishEvent(PlaceFreed.mark(slot, now));
         }
         slot.setCapacity(target.getCapacity());
         slot.setCoachId(target.getCoachId());

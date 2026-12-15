@@ -14,7 +14,7 @@ import {addDays, localDate} from '../../sessions/session.utils';
 
 const row = (over: Partial<MemberClassResponse>): MemberClassResponse => ({
   slotId: 1, date: localDate(), startTime: '07:00:00', trackName: 'WOD', status: 'BOOKED', attendance: null,
-  cancelReason: null, lateCancel: false, excused: false, started: true, ...over
+  cancelReason: null, lateCancel: false, excused: false, started: true, leftWaitlist: false, ...over
 });
 
 describe('MemberSheetComponent', () => {
@@ -65,6 +65,28 @@ describe('MemberSheetComponent', () => {
     const past = fixture.nativeElement.querySelector('[data-slot="sheet-past"]').textContent;
     expect(past).toContain('PLANNING.MISSED.ABSENT');
     expect(past).toContain('PLANNING.MISSED.LATE_CANCEL');
+  });
+
+  it('tells a waitlist entry left or removed apart from a cancelled place (D312)', () => {
+    attendance.getMemberSheet.mockReturnValue(of({
+      userId: 9,
+      classes: [
+        row({slotId: 4, date: addDays(today, 2), status: 'CANCELLED', cancelReason: 'STAFF', leftWaitlist: true, started: false}),
+        row({slotId: 5, date: addDays(today, 3), status: 'CANCELLED', cancelReason: 'ATHLETE', leftWaitlist: true, started: false}),
+        row({slotId: 6, date: addDays(today, 4), status: 'CANCELLED', cancelReason: 'STAFF', started: false}),
+        row({slotId: 7, date: addDays(today, 5), status: 'CANCELLED', cancelReason: 'PROMOTED_ELSEWHERE', leftWaitlist: true, started: false})
+      ],
+      missed: {gymId: 4, noShowLimit: null, noShowPeriodDays: 30, counted: 0, blockedUntil: null, missed: []}
+    }));
+    init();
+    const past: string = fixture.nativeElement.querySelector('[data-slot="sheet-past"]').textContent;
+    expect(past).toContain('PLANNING.WAITLIST.REMOVED_BY_BOX');
+    expect(past).toContain('PLANNING.WAITLIST.LEFT');
+    expect(past).toContain('PLANNING.CANCELLED_BY_BOX');
+    const states = Array.from(fixture.nativeElement.querySelectorAll('[data-slot="sheet-past"] li') as NodeListOf<HTMLElement>)
+      .map(li => li.textContent ?? '');
+    expect(states.filter(t => t.includes('PLANNING.WAITLIST.REMOVED_BY_BOX')).length).toBe(1);
+    expect(states.filter(t => t.includes('PLANNING.WAITLIST.LEFT')).length).toBe(2);
   });
 
   it('says an error without a box', () => {

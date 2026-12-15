@@ -193,7 +193,7 @@ and a virtual programming); there is no "active gym" in requests.
   pushed to Aldebaran, withdrawn on absence. "After" visibility opens at the end of the last linked class (D271).
   Lot G (D290-D307): a cancellation deadline set by the box (past it, a late cancellation counting as a missed
   class), a waitlist (the first eligible member waiting gets a freed place after the commit, until
-  `promotion_margin_minutes` before the deadline), missed classes (absences + late cancellations, excused by staff)
+  `promotion_margin_minutes` before the deadline; the place stays the waitlist's until a promotion pass ran, D311), missed classes (absences + late cancellations, excused by staff)
   blocking self-booking over a sliding period when the box sets a limit (`BOOKING_BLOCKED`).
   Notifications (D296-D307): Antares is the notification centre (`notifications`, facts only, text written by
   Sirius, purged after 90 days; `GET|POST /antares/notifications/me...`, read marks refused in a support session);

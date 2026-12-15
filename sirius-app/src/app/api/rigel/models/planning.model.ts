@@ -12,7 +12,8 @@ export type Attendance = 'PRESENT' | 'ABSENT';
 
 /** Codes of a refused booking (409 ProblemDetail `code`). */
 export type BookingRefusal = 'CLASS_FULL' | 'BOOKING_NOT_OPEN' | 'CLASS_STARTED' | 'CLASS_CANCELLED' | 'CLASS_OVERLAP'
-  | 'CLASS_NOT_STARTED' | 'BOOKING_BLOCKED' | 'CLASS_NOT_FULL' | 'NO_PLAN' | 'TRACK_NOT_IN_PLAN' | 'QUOTA_REACHED';
+  | 'CLASS_NOT_STARTED' | 'BOOKING_BLOCKED' | 'CLASS_NOT_FULL' | 'NO_PLAN' | 'TRACK_NOT_IN_PLAN' | 'QUOTA_REACHED'
+  | 'WAITLIST_PRIORITY';
 export type MissedKind = 'ABSENT' | 'LATE_CANCEL';
 
 export const TRACK_COLORS: TrackColor[] = ['BLUE', 'GREEN', 'AMBER', 'RED', 'VIOLET', 'TEAL'];
@@ -79,6 +80,8 @@ export interface BookingResponse {
   lateCancel: boolean;
   // Missed class excused by staff (D293)
   excused: boolean;
+  // Cancelled while only waiting: left by the member or removed by the box, never a missed class (D312)
+  leftWaitlist: boolean;
 }
 
 /** What the backend lets the caller do on a class. */
@@ -334,6 +337,8 @@ export interface MemberClassResponse {
   lateCancel: boolean;
   excused: boolean;
   started: boolean;
+  // Cancelled while only waiting (D312)
+  leftWaitlist: boolean;
 }
 
 /** A member's planning sheet (staff): recent and coming classes, missed classes. */

@@ -142,6 +142,16 @@ public class SlotViewService {
             ctx.settings().bookingWindowDays(),
             booked,
             slot.getCapacity());
+    // A place freed while the waitlist promotes is the waitlist's until a pass ran (D311)
+    boolean held =
+        refusal == null
+            && WaitlistRules.placeHeld(
+                slot.getPromotionDueAt(),
+                waitlisted > (myWaiting ? 1 : 0),
+                now,
+                slot.getStartsAt(),
+                ctx.settings().cancellationDeadlineMinutes(),
+                ctx.settings().promotionMarginMinutes());
     String bookingRefusal = null;
     // The plan's refusal (D294), counted once per period for the whole list
     PlanRules.Refusal planRefusal =
@@ -157,12 +167,14 @@ public class SlotViewService {
         bookingRefusal = planRefusal.code();
       } else if (refusal == Refusal.FULL) {
         bookingRefusal = "CLASS_FULL";
+      } else if (held) {
+        bookingRefusal = "WAITLIST_PRIORITY";
       }
     }
     boolean free =
         ctx.member() && !myBooked && !myWaiting && !ctx.blocked() && planRefusal == null;
-    boolean canBook = free && refusal == null;
-    boolean canJoinWaitlist = free && refusal == Refusal.FULL;
+    boolean canBook = free && refusal == null && !held;
+    boolean canJoinWaitlist = free && (refusal == Refusal.FULL || held);
     boolean canCancelBooking = myBooked && (!started || ctx.staff());
     int deadline = ctx.settings().cancellationDeadlineMinutes();
     Integer position =

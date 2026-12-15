@@ -36,7 +36,7 @@ Docker image (root context): `docker compose build rigel-planning`. Port 8082, b
 |---|---|
 | `tracks` | A line of classes of a box: name, session type and discipline (copied from Aldebaran, D263), color, order |
 | `recurring_slots` | The recurring week in the box's local time: day, start, duration, capacity, coach, `valid_from` / `valid_until` |
-| `slots` | Dated classes: local day and time, instants, capacity, coach, status, note, linked session, `started_at` |
+| `slots` | Dated classes: local day and time, instants, capacity, coach, status, note, linked session, `started_at`, `promotion_due_at` (a freed place still owed to the waitlist, D311) |
 | `bookings` | One row per member and class (booking again reactivates it): status (`BOOKED`, `WAITLISTED`, `CANCELLED`, `EXPIRED`), cancel reason, source, attendance, `waitlisted_at`, `promoted_at`, `late_cancel`, `excused` |
 | `gym_planning_settings` | Booking window (default 14 days, 1-60), cancellation deadline (minutes, 0 = none), promotion margin (default 30 min), missed-class limit (null = off) and period (default 30 days), `plans_required` |
 | `plans`, `plan_tracks` | Plans of a box (lot G, D294): name, kind (`UNLIMITED`, `WEEKLY`, `MONTHLY`, `PACK`), classes per period (null for unlimited), tracks opened (none = all), order, `archived_at` |
@@ -61,7 +61,8 @@ Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a fore
   only, with no booking, wait or late cancellation (a missed class is never erased, D293).
 - **Booking (D265)**: a member of the box (any role) books for themselves from `booking_window_days`
   before the class until it starts, when a place is free and no class of theirs overlaps it (409 with
-  `code` `CLASS_FULL`, `BOOKING_NOT_OPEN`, `CLASS_STARTED`, `CLASS_CANCELLED`, `CLASS_OVERLAP`). The
+  `code` `CLASS_FULL`, `BOOKING_NOT_OPEN`, `CLASS_STARTED`, `CLASS_CANCELLED`, `CLASS_OVERLAP`,
+  `WAITLIST_PRIORITY`). The
   class row is locked (`SELECT … FOR UPDATE`) and the member serialized (advisory lock). Staff of any
   role add any usable member of the box (checked by Antares), full or started class included (walk-in,
   present), and remove one at any time.
@@ -76,6 +77,14 @@ Gyms, users and sessions belong to Antares and Aldebaran: ids only, never a fore
   stops `promotion_margin_minutes` before the cancellation deadline (the promoted member can always
   cancel freely); then the place is open to all. Waits left at the start become `EXPIRED`. A task
   catches up every minute (`WaitlistService.promoteAll`).
+- **Waitlist priority (D311, amends D292)**: the transaction that frees a place sets `slots.promotion_due_at`
+  (`PlaceFreed.mark`); a complete promotion pass clears it, whether someone got the place or not, and a failed
+  pass (Antares unavailable) leaves it for the catch-up. Meanwhile, while the promotion runs and someone else
+  waits, a member cannot book the place for themselves (409 `WAITLIST_PRIORITY`, `bookingRefusal`) but may join
+  the waitlist; staff still add a member.
+- **Waitlist entries left (D312)**: `BookingResponse.leftWaitlist` and `MemberClassResponse.leftWaitlist` = cancelled
+  while only waiting (left by the member, removed by the box), never a booked place nor a missed class. A place
+  booked directly clears `waitlisted_at`.
 - **Missed classes (D293)**: an absence marked by staff on a booking, or a late cancellation, not excused
   by staff (`PUT …/excuse`). With `no_show_limit` set, a member with that many missed classes over the
   last `no_show_period_days` cannot book nor wait for themselves (`BOOKING_BLOCKED`, `blockedUntil` in

@@ -43,9 +43,9 @@ describe('SlotDetailComponent', () => {
   const staff: SlotDetailResponse = {
     slot: slot({started: true, booked: 2, sessionId: 30, sessionTitle: 'Fran day', caps: {canTakeAttendance: true, canManage: true, canLink: true}}),
     bookings: [
-      {userId: 11, status: 'BOOKED', source: 'ATHLETE', presumedPresent: true, lateCancel: false, excused: false},
-      {userId: 12, status: 'BOOKED', source: 'WALK_IN', attendance: 'ABSENT', presumedPresent: false, lateCancel: false, excused: false},
-      {userId: 13, status: 'CANCELLED', cancelReason: 'ATHLETE', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}
+      {userId: 11, status: 'BOOKED', source: 'ATHLETE', presumedPresent: true, lateCancel: false, excused: false, leftWaitlist: false},
+      {userId: 12, status: 'BOOKED', source: 'WALK_IN', attendance: 'ABSENT', presumedPresent: false, lateCancel: false, excused: false, leftWaitlist: false},
+      {userId: 13, status: 'CANCELLED', cancelReason: 'ATHLETE', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false, leftWaitlist: false}
     ]
   };
 
@@ -79,7 +79,7 @@ describe('SlotDetailComponent', () => {
   });
 
   it('shows a member the class and lets them book, without the booked list', () => {
-    slotService.book.mockReturnValue(of({...member, slot: slot({myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}})}));
+    slotService.book.mockReturnValue(of({...member, slot: slot({myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false, leftWaitlist: false}})}));
     init(member);
     expect(slotService.getSlot).toHaveBeenCalledWith(10, expect.anything());
     expect(text()).toContain('Léa C.');
@@ -158,12 +158,20 @@ describe('SlotDetailComponent', () => {
     expect(slotService.joinWaitlist).toHaveBeenCalledWith(10);
   });
 
+  it('explains that a freed place goes to the waitlist first (D311)', () => {
+    init({slot: slot({booked: 13, waitlisted: 1, bookingRefusal: 'WAITLIST_PRIORITY', caps: {canJoinWaitlist: true}}), bookings: []});
+    const mine: string = fixture.nativeElement.querySelector('[data-slot="my-booking"]').textContent;
+    expect(mine).toContain('PLANNING.WAITLIST.PRIORITY_HINT');
+    expect(fixture.nativeElement.querySelector('[data-slot="join-waitlist"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-slot="book"]')).toBeNull();
+  });
+
   it('shows staff the waitlist in order and lets them excuse an absence (D292, D293)', () => {
     slotService.excuse.mockReturnValue(of(staff));
     slotService.leaveWaitlist.mockReturnValue(of(staff));
     init({...staff, bookings: [...(staff.bookings ?? []),
-      {userId: 14, status: 'WAITLISTED', source: 'ATHLETE', presumedPresent: false, waitlistPosition: 2, lateCancel: false, excused: false},
-      {userId: 8, status: 'WAITLISTED', source: 'ATHLETE', presumedPresent: false, waitlistPosition: 1, lateCancel: false, excused: false}]});
+      {userId: 14, status: 'WAITLISTED', source: 'ATHLETE', presumedPresent: false, waitlistPosition: 2, lateCancel: false, excused: false, leftWaitlist: false},
+      {userId: 8, status: 'WAITLISTED', source: 'ATHLETE', presumedPresent: false, waitlistPosition: 1, lateCancel: false, excused: false, leftWaitlist: false}]});
     const waiting = fixture.nativeElement.querySelectorAll('[data-slot="waitlist"] li');
     expect(waiting.length).toBe(2);
     expect(waiting[0].textContent).toContain('Léa C.');

@@ -149,7 +149,7 @@ public class PlanningEventService {
     for (Booking booking :
         bookingRepository.findUpcomingBooked(event.gymId(), event.userId(), now)) {
       if (booking.isBooked()) {
-        events.publishEvent(new PlaceFreed(booking.getSlot().getId()));
+        events.publishEvent(PlaceFreed.mark(booking.getSlot(), now));
       }
       booking.setStatus(BookingStatus.CANCELLED);
       booking.setCancelReason(CancelReason.MEMBERSHIP_ENDED);

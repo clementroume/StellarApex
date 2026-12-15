@@ -2014,7 +2014,11 @@
       "HINT": "Complet : rejoins la liste d'attente, une place libérée est donnée au premier de la liste.",
       "PROMOTED": "Place obtenue grâce à la liste d'attente",
       "PROMOTED_STAFF": "Depuis la liste d'attente",
-      "NO_PLACE": "Pas de place obtenue"
+      "NO_PLACE": "Pas de place obtenue",
+      "PRIORITY": "Place pour la liste d'attente",
+      "PRIORITY_HINT": "Une place vient de se libérer : elle revient d'abord aux membres de la liste d'attente. Rejoins la liste.",
+      "REMOVED_BY_BOX": "Retiré de la liste d'attente par la box",
+      "LEFT": "Liste d'attente quittée"
     },
     "MISSED": {
       "TITLE": "Cours manqués",

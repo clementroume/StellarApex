@@ -178,4 +178,29 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
       value = "SELECT pg_try_advisory_xact_lock(hashtextextended(:task, 0))",
       nativeQuery = true)
   boolean tryLockTask(@Param("task") String task);
+
+  /**
+   * Classes not begun whose freed place still waits for a promotion pass (D311).
+   *
+   * @param now The current instant.
+   * @return Their ids.
+   */
+  @Query(
+      "select s.id from Slot s where s.promotionDueAt is not null"
+          + " and s.status = apex.stellar.rigel.model.enums.SlotStatus.SCHEDULED and s.startsAt > :now")
+  List<Long> findIdsWithPromotionDue(@Param("now") Instant now);
+
+  /**
+   * Ends the priority of the waitlist after a complete promotion pass (D311), unless a place freed
+   * again after that pass began.
+   *
+   * @param slotId The class.
+   * @param passStart When the pass began.
+   * @return Rows changed.
+   */
+  @Modifying
+  @Query(
+      "update Slot s set s.promotionDueAt = null"
+          + " where s.id = :slotId and s.promotionDueAt <= :passStart")
+  int clearPromotionDue(@Param("slotId") Long slotId, @Param("passStart") Instant passStart);
 }

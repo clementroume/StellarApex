@@ -127,4 +127,12 @@ public class Booking {
   public boolean isParticipant() {
     return isBooked() && attendance != Attendance.ABSENT;
   }
+
+  /**
+   * @return Whether this is a waitlist entry the member left or the box removed (D312): cancelled
+   *     while only waiting, never a booked place.
+   */
+  public boolean isLeftWaitlist() {
+    return status == BookingStatus.CANCELLED && waitlistedAt != null && promotedAt == null;
+  }
 }

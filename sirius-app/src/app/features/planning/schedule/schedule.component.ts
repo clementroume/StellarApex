@@ -284,6 +284,11 @@ export class ScheduleComponent {
     return booking.lateCancel || (booking.cancelReason !== 'ATHLETE' && booking.cancelReason !== 'PROMOTED_ELSEWHERE');
   }
 
+  /** A waitlist entry the box removed from a class still held (D312): not a booked place lost. */
+  protected removedFromWaitlist(slot: SlotResponse): boolean {
+    return slot.status !== 'CANCELLED' && !!slot.myBooking?.leftWaitlist && this.cancelledByBox(slot);
+  }
+
   /** Cancelled by the box (class cancelled, removed by staff, membership ended), not by the member. */
   protected cancelledByBox(slot: SlotResponse): boolean {
     const booking = slot.myBooking;

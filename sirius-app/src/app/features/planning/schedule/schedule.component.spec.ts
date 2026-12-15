@@ -48,7 +48,7 @@ describe('ScheduleComponent', () => {
     slotService.getSlots.mockReturnValue(of([
       slot({id: 1, date: today, caps: {canBook: true}}),
       slot({id: 2, date: today, startTime: '18:00:00', startsAt: `${today}T17:00:00Z`,
-        myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}, caps: {canCancelBooking: true}}),
+        myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false, leftWaitlist: false}, caps: {canCancelBooking: true}}),
       slot({id: 3, date: today, startTime: '19:00:00', startsAt: `${today}T18:00:00Z`, booked: 14, capacity: 14}),
       slot({id: 4, date: today, startTime: '20:00:00', startsAt: `${today}T19:00:00Z`, status: 'CANCELLED', note: 'Coach malade'}),
       slot({id: 5, date: addDays(today, 1)})
@@ -114,9 +114,9 @@ describe('ScheduleComponent', () => {
 
   it('lists upcoming bookings and past attendance, leaving out own cancellations', () => {
     slotService.getMyBookings.mockReturnValue(of([
-      slot({id: 6, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}, caps: {canCancelBooking: true}}),
-      slot({id: 7, started: true, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', attendance: 'ABSENT', presumedPresent: false, lateCancel: false, excused: false}}),
-      slot({id: 8, myBooking: {userId: 3, status: 'CANCELLED', cancelReason: 'ATHLETE', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false}})
+      slot({id: 6, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false, leftWaitlist: false}, caps: {canCancelBooking: true}}),
+      slot({id: 7, started: true, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', attendance: 'ABSENT', presumedPresent: false, lateCancel: false, excused: false, leftWaitlist: false}}),
+      slot({id: 8, myBooking: {userId: 3, status: 'CANCELLED', cancelReason: 'ATHLETE', source: 'ATHLETE', presumedPresent: false, lateCancel: false, excused: false, leftWaitlist: false}})
     ]));
     init();
     (fixture.nativeElement.querySelector('[data-slot="tab-mine"]') as HTMLButtonElement).click();
@@ -139,7 +139,7 @@ describe('ScheduleComponent', () => {
       slot({id: 1, date: today, booked: 14, waitlisted: 2, bookingRefusal: 'CLASS_FULL', caps: {canJoinWaitlist: true}}),
       slot({id: 2, date: today, startTime: '18:00:00', startsAt: `${today}T17:00:00Z`, booked: 14, waitlisted: 1,
         myBooking: {userId: 3, status: 'WAITLISTED', source: 'ATHLETE', presumedPresent: false, waitlistPosition: 1,
-          lateCancel: false, excused: false}, caps: {canLeaveWaitlist: true}})
+          lateCancel: false, excused: false, leftWaitlist: false}, caps: {canLeaveWaitlist: true}})
     ]));
     init();
     expect(text()).toContain('PLANNING.WAITING');
@@ -153,10 +153,32 @@ describe('ScheduleComponent', () => {
     expect(slotService.leaveWaitlist).toHaveBeenCalledWith(2, 3);
   });
 
+  it('offers the waitlist on a place freed for it, and tells a waitlist entry removed by the box (D311, D312)', () => {
+    slotService.getSlots.mockReturnValue(of([
+      slot({id: 1, date: today, booked: 13, waitlisted: 1, bookingRefusal: 'WAITLIST_PRIORITY', caps: {canJoinWaitlist: true}})
+    ]));
+    slotService.getMyBookings.mockReturnValue(of([
+      slot({id: 6, myBooking: {userId: 3, status: 'CANCELLED', cancelReason: 'STAFF', source: 'ATHLETE', presumedPresent: false,
+        lateCancel: false, excused: false, leftWaitlist: true}}),
+      slot({id: 7, myBooking: {userId: 3, status: 'CANCELLED', cancelReason: 'STAFF', source: 'ATHLETE', presumedPresent: false,
+        lateCancel: false, excused: false, leftWaitlist: false}})
+    ]));
+    init();
+    expect(text()).toContain('PLANNING.WAITLIST.PRIORITY');
+    expect(fixture.nativeElement.querySelector('[data-slot="join-waitlist"]')).not.toBeNull();
+    (fixture.nativeElement.querySelector('[data-slot="tab-mine"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const rows = fixture.nativeElement.querySelectorAll('[data-slot="upcoming"] li');
+    expect(rows.length).toBe(2);
+    expect(rows[0].textContent).toContain('PLANNING.WAITLIST.REMOVED_BY_BOX');
+    expect(rows[0].textContent).not.toContain('PLANNING.CANCELLED_BY_BOX');
+    expect(rows[1].textContent).toContain('PLANNING.CANCELLED_BY_BOX');
+  });
+
   it('asks before a late cancellation (D291)', () => {
     slotService.getSlots.mockReturnValue(of([
       slot({id: 2, date: today, myBooking: {userId: 3, status: 'BOOKED', source: 'ATHLETE', presumedPresent: false,
-        lateCancel: false, excused: false}, caps: {canCancelBooking: true, cancelIsLate: true}})
+        lateCancel: false, excused: false, leftWaitlist: false}, caps: {canCancelBooking: true, cancelIsLate: true}})
     ]));
     init();
     const cancel = (Array.from(fixture.nativeElement.querySelectorAll('[data-slot="class"] button')) as HTMLButtonElement[])
@@ -183,7 +205,7 @@ describe('ScheduleComponent', () => {
   it('shows the missed classes and a blocking under the bookings (D293)', () => {
     slotService.getMissed.mockReturnValue(of([{gymId: 4, noShowLimit: 2, noShowPeriodDays: 30, counted: 2,
       blockedUntil: addDays(today, 5), missed: [
-        {slotId: 7, date: today, startTime: '07:00:00', trackName: 'WOD', kind: 'ABSENT', excused: false},
+        {slotId: 7, date: today, startTime: '07:00:00', trackName: 'WOD', kind: 'ABSENT', excused: false, leftWaitlist: false},
         {slotId: 8, date: today, startTime: '12:00:00', trackName: 'WOD', kind: 'LATE_CANCEL', excused: true}]}]));
     init();
     (fixture.nativeElement.querySelector('[data-slot="tab-mine"]') as HTMLButtonElement).click();

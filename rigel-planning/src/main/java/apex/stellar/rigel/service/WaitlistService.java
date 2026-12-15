@@ -20,7 +20,9 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -138,10 +140,20 @@ public class WaitlistService {
             settings.bookingWindowDays(),
             bookingRepository.countBooked(slotId),
             slot.getCapacity());
-    if (refusal == null) {
+    boolean held =
+        refusal == null
+            && WaitlistRules.placeHeld(
+                slot.getPromotionDueAt(),
+                bookingRepository.findWaitlist(slotId).stream()
+                    .anyMatch(waiting -> !waiting.getUserId().equals(userId)),
+                now,
+                slot.getStartsAt(),
+                settings.cancellationDeadlineMinutes(),
+                settings.promotionMarginMinutes());
+    if (refusal == null && !held) {
       throw new BookingRefusedException("CLASS_NOT_FULL", "error.waitlist.not.full");
     }
-    if (refusal != Refusal.FULL) {
+    if (refusal != null && refusal != Refusal.FULL) {
       throw BookingService.refused(refusal);
     }
     strikeService.requireNotBlocked(gymId, userId, settings, today);
@@ -223,7 +235,10 @@ public class WaitlistService {
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public int promoteAll() {
     int promoted = 0;
-    for (Long slotId : bookingRepository.findSlotIdsWithWaitlist(clock.instant())) {
+    Instant now = clock.instant();
+    Set<Long> slotIds = new LinkedHashSet<>(bookingRepository.findSlotIdsWithWaitlist(now));
+    slotIds.addAll(slotRepository.findIdsWithPromotionDue(now));
+    for (Long slotId : slotIds) {
       try {
         promoted += promote(slotId);
       } catch (RuntimeException e) {
@@ -235,13 +250,15 @@ public class WaitlistService {
 
   /**
    * Gives the free places of a class to the first eligible members waiting, while the promotion
-   * runs. One transaction per candidate; a candidate not eligible now keeps their rank.
+   * runs. One transaction per candidate; a candidate not eligible now keeps their rank. A complete
+   * pass ends the waitlist's priority on the place (D311); a failed one keeps it for the catch-up.
    *
    * @param slotId The class.
    * @return Members given a place.
    */
   @Transactional(propagation = Propagation.NOT_SUPPORTED)
   public int promote(Long slotId) {
+    Instant passStart = clock.instant();
     List<Long> candidates =
         newTransaction.execute(
             status -> {
@@ -262,6 +279,8 @@ public class WaitlistService {
         promoted++;
       }
     }
+    newTransaction.executeWithoutResult(
+        status -> slotRepository.clearPromotionDue(slotId, passStart));
     return promoted;
   }
 

@@ -5,7 +5,8 @@ Spring Boot 4.1 / Java 25 service, base path `/rigel` (in each controller's `@Re
 (`lot-g-conception.md`, D290-D307): tracks, recurring week, dated classes, bookings, waitlist, missed classes,
 plans and quotas, attendance of physical boxes. Model, rules, rights and endpoints in `README.md`.
 Waitlist promotion runs after the commit (`PlaceFreed` → `WaitlistService`, one transaction per
-candidate, same lock order as a booking); publish `PlaceFreed` wherever a place frees.
+candidate, same lock order as a booking); publish `PlaceFreed.mark(slot, now)` wherever a place frees (it also
+sets `slots.promotion_due_at`, the waitlist's priority on the place until a promotion pass ran, D311).
 `./mvnw -pl rigel-planning -am verify` (from the root): unit tests and `*IT` (Testcontainers PostgreSQL + Redis +
 RabbitMQ, Docker required; `BaseIntegrationTest.as(request, userId, memberships)` sets the identity headers).
 

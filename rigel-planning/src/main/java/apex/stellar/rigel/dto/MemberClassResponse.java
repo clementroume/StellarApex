@@ -19,6 +19,7 @@ import java.time.LocalTime;
  * @param lateCancel Cancelled after the deadline.
  * @param excused Missed class excused by staff.
  * @param started Whether the class began.
+ * @param leftWaitlist A waitlist entry left by the member or removed by the box (D312).
  */
 public record MemberClassResponse(
     Long slotId,
@@ -30,4 +31,5 @@ public record MemberClassResponse(
     CancelReason cancelReason,
     boolean lateCancel,
     boolean excused,
-    boolean started) {}
+    boolean started,
+    boolean leftWaitlist) {}
