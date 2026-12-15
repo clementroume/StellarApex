@@ -151,7 +151,8 @@ src/spartan.css       # spartan tokens and Tailwind colours mapped to the palett
   the format profile sent by Aldebaran (For Load › Max: no measure, reps, load or % RM). Movements: each line has a measure picked from the movement (run → distance, rower → calories,
   plank → time), the load / height its category needs, buy-in / cash-out lines, block and group, and folded options
   (women's reps, increments, cut-off, unbroken, bodyweight ratio, standard). Team: size, mode, composition, relay
-  groups. Scaled: the official Scaled version and its format. Advanced: blocks, carried load (vest / backpack),
+  groups. Scaled: the official Scaled version (a line changed to another movement asks that movement's quantities:
+  a run scaled to a row keeps its distance, to burpees only reps) and its format. Advanced: blocks, carried load (vest / backpack),
   partition, time gained, linked WOD, score mode. Preview: the whiteboard and the points to check (red dot on
   their tab, never blocking). The WOD page adds the publication (gym, public, competition; the public switch only
   with Aldebaran's `canPublish`).

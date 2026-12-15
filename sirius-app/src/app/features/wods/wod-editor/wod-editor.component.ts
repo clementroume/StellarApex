@@ -49,7 +49,7 @@ import {
   ImplementSizes,
   WodAdvisory
 } from '../../../api/aldebaran/models/wod.model';
-import {ScaledLineComponent, ScaledLineForm, scaledLineGroup, scaledLineRequest} from '../scaled-line/scaled-line.component';
+import {ScaledLineComponent, ScaledLineForm, scaledLineGroup, scaledLineRequest, ScaledMeasures} from '../scaled-line/scaled-line.component';
 import {UnitService} from '../../../core/services/unit.service';
 import {AccessService} from '../../../core/services/access.service';
 import {allows, fitProfile, measuresOf, profileOf, scoreOptions} from './format-profile';
@@ -969,7 +969,10 @@ export class WodEditorComponent implements OnInit {
   /** Real sizes of the row's implement for its Scaled line (same unit as the line). */
   scaledLoadChoices(index: number): number[] | null {
     const row = this.form.controls.rows.at(index).getRawValue();
-    return loadPresets(sized(this.implementOf(index)), row.weightUnit === 'KG', this.sizes());
+    // A changed Scaled line offers the sizes of its own implement (D317)
+    const facts = row.scaled.changed && row.scaled.movementId !== row.movementId ? this.scaledFactsOf(index) : null;
+    const implement = facts ? implementOfLine(facts, row.scaled.equipment, row.scaled.techniques) : this.implementOf(index);
+    return loadPresets(sized(implement), row.weightUnit === 'KG', this.sizes());
   }
 
   /** Units of a shuttle's course. */
@@ -1007,16 +1010,37 @@ export class WodEditorComponent implements OnInit {
     return this.form.controls.rows.at(index).controls.heightUnit.value === 'INCHES' ? 'in' : 'cm';
   }
 
-  /** The quantities a row prescribes, asked again by its Scaled line. */
-  scaledMeasures(index: number) {
+  /**
+   * The quantities a row's Scaled line asks (D317): those of the RX line, or, once the line changes movement, those
+   * the Scaled movement's sheet takes (a Row in metres scaled to a Bike asks calories). The RX quantity is kept when
+   * the Scaled movement takes it, else its first one; load and height when the movement takes them.
+   */
+  scaledMeasures(index: number): ScaledMeasures {
     const row = this.form.controls.rows.at(index).getRawValue();
-    return {
+    const rx: ScaledMeasures = {
       load: row.weight != null || row.weightFemale != null,
       distance: row.measure === 'DISTANCE',
       calories: row.measure === 'CALORIES',
       height: row.height != null || row.heightFemale != null,
       duration: row.measure === 'TIME'
     };
+    const scaled = row.scaled;
+    const facts = this.scaledFactsOf(index);
+    if (!scaled.changed || !facts || scaled.movementId === row.movementId) return rx;
+    const allowed = lineMeasures(this.measureChoices(), facts);
+    const measure = allowed.includes(row.measure) ? row.measure : allowed.find(m => m !== 'MAX') ?? 'REPS';
+    return {
+      load: takesLoad(facts) && (rx.load || implementOfLine(facts, scaled.equipment, scaled.techniques) !== null),
+      distance: measure === 'DISTANCE',
+      calories: measure === 'CALORIES',
+      height: heightApplies(facts, scaled.equipment, scaled.techniques),
+      duration: measure === 'TIME'
+    };
+  }
+
+  /** Loads the sheet of the movement a Scaled line picked, so its quantities follow it. */
+  onScaledPicked(movementId: number): void {
+    this.loadDetail(movementId);
   }
 
   /** The Scaled block of a row (official Scaled version). */
@@ -1292,7 +1316,10 @@ export class WodEditorComponent implements OnInit {
         // The line in the official Scaled version, in the line's units
         scaled: this.withScaled()
           ? scaledLineRequest(this.form.controls.rows.at(i).controls.scaled,
-            {weightUnit: r.weightUnit, distanceUnit: r.distanceUnit, heightUnit: r.heightUnit})
+            {weightUnit: r.weightUnit, distanceUnit: r.distanceUnit, heightUnit: r.heightUnit},
+            // Another movement: only the quantities it takes are sent (D317)
+            // (sent as typed while its sheet is still loading)
+            r.scaled.changed && r.scaled.movementId !== r.movementId && this.scaledFactsOf(i) ? this.scaledMeasures(i) : undefined)
           : null,
         rules: lineRulesRequest(this.form.controls.rows.at(i).controls.rules,
           {...context, team, distanceRounds: this.distanceRoundsOf(i), distance: measure === 'DISTANCE'}),
@@ -1535,6 +1562,7 @@ export class WodEditorComponent implements OnInit {
           notesEn: wm.notesEn, notesFr: wm.notesFr, complexGroup: wm.complexGroup, sets: wm.sets}
       }, wm.scaled, wm));
       this.loadDetail(wm.movement.id);
+      if (wm.scaled) this.loadDetail(wm.scaled.movement.id);
     });
   }
 
@@ -1581,6 +1609,18 @@ export class WodEditorComponent implements OnInit {
     const detail = r.movementId == null ? null : this.details()[r.movementId];
     if (!detail) return null;
     const option = usualNameOf(this.usualNames(), r.movementId, this.lineTechniques(r), r.equipment);
+    const usual = option
+      ? detail.usualNames?.find(u => u.nameEn === option.nameEn) ?? {techniques: option.techniques, equipment: option.equipment}
+      : null;
+    return {detail, usual, reference: this.referenceData()};
+  }
+
+  /** The sheet of a row's Scaled movement and the usual name it reads under, once loaded. */
+  private scaledFactsOf(index: number): LineFacts | null {
+    const v = this.form.controls.rows.at(index).controls.scaled.getRawValue();
+    const detail = v.movementId == null ? null : this.details()[v.movementId];
+    if (!detail) return null;
+    const option = usualNameOf(this.usualNames(), v.movementId, v.techniques, v.equipment);
     const usual = option
       ? detail.usualNames?.find(u => u.nameEn === option.nameEn) ?? {techniques: option.techniques, equipment: option.equipment}
       : null;

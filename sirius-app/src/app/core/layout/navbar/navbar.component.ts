@@ -17,6 +17,8 @@ import {NotificationBellComponent} from '../notification-bell/notification-bell.
   imports: [RouterLink, RouterLinkActive, TranslatePipe, NgIcon, HlmButton, GymSelectorComponent, NotificationBellComponent],
   templateUrl: './navbar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // The host sticks, not the inner header: a sticky child only sticks within its parent's height
+  host: {class: 'sticky top-0 z-40 block'},
 })
 export class NavbarComponent {
   // --- INJECTIONS ---

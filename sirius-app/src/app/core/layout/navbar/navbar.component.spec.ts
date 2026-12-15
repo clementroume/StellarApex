@@ -64,4 +64,11 @@ describe('NavbarComponent', () => {
     fixture.detectChanges();
     expect(el().querySelector('app-gym-selector')).not.toBeNull();
   });
+
+  it('should stick to the top of the page from its host (a sticky child only sticks within its parent)', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.classList).toContain('sticky');
+    expect(host.classList).toContain('top-0');
+    expect(host.querySelector('header')?.classList.contains('sticky')).toBe(false);
+  });
 });
