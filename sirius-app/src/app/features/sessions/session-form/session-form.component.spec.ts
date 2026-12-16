@@ -112,6 +112,14 @@ describe('SessionFormComponent', () => {
     expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/box/sessions', 12]);
   });
 
+  it('should borrow the public WOD the written one reads as (A12), and close the editor', () => {
+    init();
+    (component as any).editingWod.set(1);
+    (component as any).borrowBenchmark(1, {id: 139, title: 'Fran'});
+    expect(component.form.controls.blocks.at(1).controls.wod.value).toEqual({mode: 'borrowed', title: 'Fran', wodId: 139});
+    expect((component as any).editingWod()).toBeNull();
+  });
+
   it('should refuse to send a scored block without WOD', () => {
     init();
     (component as any).onSubmit();

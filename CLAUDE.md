@@ -129,6 +129,10 @@ and a virtual programming); there is no "active gym" in requests.
   for someone else elsewhere: admin only. `POST /wods/{id}/copy {gymId, competition}` copies a readable
   WOD (e.g. a public Open WOD) into a physical gym (`WOD_WRITE`), private, with `sourceWodId`; scores and
   leaderboards stay per WOD (a copy's scores never reach the public WOD).
+- Benchmarks (A12, D320): a private WOD that reads as a public one (`WodSignature`: same skeleton, loads / heights /
+  distances within 10 %, time cap, texts and Scaled ignored) is told by `GET /wods/{id}/benchmark` (readers, 204 when
+  none) and `WodPreviewResponse.benchmark`; its scores stay on its own WOD. Sirius shows « C'est Fran » and, in a session,
+  offers to borrow it.
 - Sessions (lot B, Aldebaran `sessions`): a session is dated (WOD session = a day, several slots;
   specialty = a week) and holds ordered blocks: Skill + WOD required for a WOD session, optional
   Warm-up / Cool Down (text), Accessory, Finisher. A scored block owns a WOD (`standalone = false`,

@@ -216,6 +216,10 @@ The backends enforce every rule; Sirius only adapts what it shows:
   muscle picked without reloading the scene. Beside it, one box with the description and the movements using the muscle. The medical name follows the title when it differs. Short credit Z-Anatomy / BodyParts3D
   under the scene (CC BY-SA 4.0, sources and changes in `public/muscle-model/LICENSE.txt`). The model, its table and the procedure to add a muscle are in
   [tools/muscle-model](tools/muscle-model/README.md).
+* **Benchmarks** (A12): under the whiteboard of a private WOD (box, personal, session block) that reads as a public one,
+  « C'est Fran » links the public WOD (same structure, loads / heights / distances within 10 %, time cap ignored); its
+  scores stay on its own WOD. The WOD editor's preview says it too, and in a session form offers « Emprunter Fran »
+  (the block borrows the public WOD and joins its leaderboard), never for a competition block.
 * **WOD detail**: the title, then two boxes that never repeat an information. Left: visibility,
   category, modalities and locked badges, score type, "My best score" (the PR with its level and rank, or a
   "Log my score" button), description and notes. Right, the gym whiteboard: the format with its duration ("AMRAP 20 minutes",

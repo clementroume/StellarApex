@@ -187,6 +187,16 @@ describe('WodService', () => {
     expect(emitted).toBe(1);
   });
 
+  it('getBenchmark should GET /wods/{id}/benchmark, null when it reads as none', () => {
+    let result: unknown = 'unset';
+    service.getBenchmark(3).subscribe(b => result = b);
+    httpMock.expectOne(`${base}/wods/3/benchmark`).flush(null, {status: 204, statusText: 'No Content'});
+    expect(result).toBeNull();
+    service.getBenchmark(4).subscribe(b => result = b);
+    httpMock.expectOne(`${base}/wods/4/benchmark`).flush({id: 139, title: 'Fran'});
+    expect(result).toEqual({id: 139, title: 'Fran'});
+  });
+
   it('copyWod should POST the target to /wods/{id}/copy', () => {
     service.copyWod(1, {gymId: 5, competition: true}).subscribe();
     const req = httpMock.expectOne(`${base}/wods/1/copy`);

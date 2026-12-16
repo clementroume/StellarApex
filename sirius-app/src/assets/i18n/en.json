@@ -1288,6 +1288,13 @@
         }
       },
       "SCALED_SAME_STRUCTURE": "Same as the WOD"
+    },
+    "BENCHMARK": {
+      "IS": "This is",
+      "SCORES_HERE": "your scores stay on this WOD",
+      "BORROW_HINT": "Borrow it to join its leaderboard instead of writing a copy.",
+      "BORROW": "Borrow {{title}}",
+      "OPEN": "See {{title}}"
     }
   },
   "SCORE": {

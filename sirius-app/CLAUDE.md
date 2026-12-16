@@ -283,6 +283,9 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   Alerts and thresholds come from Aldebaran only. `session-order` (`/box/programming/order`, `gymPermissionGuard('WOD_WRITE')`,
   opened from the balance with its cycle and switches as query parameters): mode, strength-day option, pins (block ids,
   never stored), weeks before / after, weeks kept, application after an alert dialog (`ProgrammingService.applyOrder`).
+- Benchmarks (A12): `features/wods/benchmark-note` (« C'est Fran », `WodService.getBenchmark`, nothing on a failure) under
+  the whiteboard of a private WOD and of a session block's own WOD; the editor's preview tells it from
+  `WodPreviewResponse.benchmark` (link, or « Emprunter » with `offerBorrow`: the session form, never a competition block).
 - WOD catalogue (`/wods`) = public WODs only: family chips with counts (`WodFacets.categoryCounts`),
   format then sub-category chips, rows with a movement preview, competitions grouped by edition
   (`editionYear`, latest first, `sort=title,desc`), numbered pagination (`GET /wods/count`; page and

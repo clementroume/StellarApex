@@ -34,8 +34,7 @@ import {
 import {MovementService} from '../../../api/aldebaran/services/movement.service';
 import {WodService} from '../../../api/aldebaran/services/wod.service';
 import {MovementReferenceData, MovementResponse, MovementSummaryResponse, UsualNameOption} from '../../../api/aldebaran/models/movement.model';
-import {
-  WodMovementRequest,
+import {WodMovementRequest,
   WodMovementResponse,
   WodRequest,
   WodResponse,
@@ -47,8 +46,7 @@ import {
   WodSegment,
   ComponentTechnique,
   ImplementSizes,
-  WodAdvisory
-} from '../../../api/aldebaran/models/wod.model';
+  WodAdvisory, WodBenchmark} from '../../../api/aldebaran/models/wod.model';
 import {ScaledLineComponent, ScaledLineForm, scaledLineGroup, scaledLineRequest, ScaledMeasures} from '../scaled-line/scaled-line.component';
 import {UnitService} from '../../../core/services/unit.service';
 import {AccessService} from '../../../core/services/access.service';
@@ -203,6 +201,9 @@ export class WodEditorComponent implements OnInit {
   readonly busy = input(false);
   readonly submitted = output<WodRequest>();
   readonly cancelled = output<void>();
+  /** In a session: the preview offers to borrow the public WOD this one reads as (A12) instead of writing a copy. */
+  readonly offerBorrow = input(false);
+  readonly borrowBenchmark = output<WodBenchmark>();
 
   protected readonly categories = CATEGORIES;
   protected readonly scoreTypes = SCORE_TYPES;
@@ -366,6 +367,8 @@ export class WodEditorComponent implements OnInit {
   protected readonly refusal = signal<string | null>(null);
   /** Aldebaran's points to check of the WOD as written (lot E, audit § 8), from the last preview. */
   private readonly advisories = signal<WodAdvisory[]>([]);
+  /** The public WOD the preview reads as (A12, Aldebaran), null when none. */
+  protected readonly benchmark = signal<WodBenchmark | null>(null);
   private readonly previewTrigger = combineLatest([toObservable(this.tab), toObservable(this.revision)]);
   /** The WOD as written, for the preview whiteboard: Aldebaran's reading, else the local one while it loads. */
   readonly preview = computed<WodResponse>(() => {
@@ -1200,19 +1203,22 @@ export class WodEditorComponent implements OnInit {
       distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
       debounceTime(300),
       switchMap(request => !request.movements.length || request.movements.some(m => m.movementId == null)
-        ? of({wod: null, advisories: [] as WodAdvisory[], refusal: null})
+        ? of({wod: null, advisories: [] as WodAdvisory[], refusal: null, benchmark: null})
         : this.wodService.previewWod(request, new HttpContext().set(BYPASS_LOADER, true)).pipe(
-        map(preview => ({wod: preview.wod, advisories: preview.advisories ?? [], refusal: null as string | null})),
+        map(preview => ({wod: preview.wod, advisories: preview.advisories ?? [], refusal: null as string | null,
+          benchmark: preview.benchmark ?? null})),
         catchError((error: HttpErrorResponse) => of({
           wod: null,
           advisories: [] as WodAdvisory[],
-          refusal: error.status === 400 ? (error.error?.detail ?? error.message) : null
+          refusal: error.status === 400 ? (error.error?.detail ?? error.message) : null,
+          benchmark: null
         })))),
       takeUntilDestroyed(this.destroyRef)
-    ).subscribe(({wod, advisories, refusal}) => {
+    ).subscribe(({wod, advisories, refusal, benchmark}) => {
       this.served.set(wod);
       this.advisories.set(advisories);
       this.refusal.set(refusal);
+      this.benchmark.set(benchmark);
     });
   }
 

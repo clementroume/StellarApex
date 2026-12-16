@@ -95,6 +95,15 @@ public interface WodRepository extends JpaRepository<Wod, Long> {
   List<Wod> findPublicRepMaxTests();
 
   /**
+   * Retrieves the public standalone WODs with their lines, oldest first (benchmark index, A12).
+   *
+   * @return The public WODs.
+   */
+  @EntityGraph(attributePaths = {"movements", "movements.movement"})
+  @Query("SELECT w FROM Wod w WHERE w.isPublic = true AND w.standalone = true ORDER BY w.id")
+  List<Wod> findPublicForBenchmarks();
+
+  /**
    * Retrieves every WOD with its movements, ordered by title (admin control of the balance, D121).
    *
    * @return All the WODs.

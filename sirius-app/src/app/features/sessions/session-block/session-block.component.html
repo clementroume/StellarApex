@@ -45,6 +45,9 @@
         <a [routerLink]="['/wods', w.id]" class="font-semibold text-primary hover:underline">{{ 'SESSION.LEADERBOARD' | translate }}</a>
       </p>
       <app-wod-whiteboard [wod]="w" [heading]="w.title || null"/>
+      @if (!block().borrowed && w.id) {
+        <app-benchmark-note [wodId]="w.id"/>
+      }
     </div>
 
     <section class="flex flex-col gap-3 border-t border-foreground/10 pt-4" [attr.aria-label]="'SCORE.TITLE' | translate">
