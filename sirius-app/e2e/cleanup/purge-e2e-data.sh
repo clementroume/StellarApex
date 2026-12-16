@@ -13,7 +13,7 @@ esac
   || { echo "castor-db is not a running local container: refusing to purge." >&2; exit 1; }
 
 # Fixture accounts of the journeys (keep in sync with E2E_EMAILS in e2e/support/env.ts)
-emails="e2e.owner@e2e.test,e2e.judge@e2e.test,e2e.athlete@e2e.test"
+emails="e2e.owner@e2e.test,e2e.judge@e2e.test,e2e.athlete@e2e.test,e2e.athlete2@e2e.test,e2e.programmer@e2e.test,e2e.prog.athlete@e2e.test"
 
 commit=""
 [ "${1:-}" = "--apply" ] && commit=1

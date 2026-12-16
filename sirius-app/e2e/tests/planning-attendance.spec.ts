@@ -14,7 +14,7 @@ test('Coach opens the attendance → finds the athlete → opens their planning 
   await expect(page).toHaveURL(/\/box\/schedule\/stats$/);
   await expect(page.getByRole('heading', {name: t('PLANNING.STATS.MEMBERS', {exact: true})})).toBeVisible();
 
-  const athlete = page.locator('[data-slot="members"] a', {hasText: /e2e\.athlete/i});
+  const athlete = page.locator('[data-slot="members"] a', {hasText: /e2e\.athlete\b/i});
   await expect(athlete).toBeVisible();
   await athlete.click();
   await expect(page).toHaveURL(/\/box\/schedule\/members\/\d+\?gym=\d+$/);

@@ -326,7 +326,7 @@ export class WodEditorComponent implements OnInit {
   // --- COMPUTED STATE ---
   /** Bumped on every form change: child tabs are OnPush and read the form. */
   protected readonly primaryLang = computed<'Fr' | 'En'>(() => this.lang() === 'fr' ? 'Fr' : 'En');
-  protected readonly teamOn = computed(() => !!this.value().team?.enabled);
+  protected readonly teamOn = computed(() => !!this.value().team?.enabled && !this.inProgram());
   /** An imposed composition with men and women (lot E 3.7). */
   protected readonly teamMixed = computed(() => {
     const t = this.value().team;
@@ -389,7 +389,22 @@ export class WodEditorComponent implements OnInit {
   /** "FOR_TIME:ROUNDS": one key for the template switches. */
   protected readonly format = computed(() => `${this.category()}:${this.structure()}`);
   /** The profile of the chosen format: the fields, measures, loads and options that make sense. */
-  readonly profile = computed(() => profileOf(this.profiles(), this.category(), this.structure()));
+  readonly profile = computed(() => {
+    const profile = profileOf(this.profiles(), this.category(), this.structure());
+    // A program takes no team (Aldebaran refuses it, 400): no Team tab, nothing of a team sent
+    return profile && this.inProgram() ? {...profile, team: false} : profile;
+  });
+  /**
+   * The WOD is written for a virtual program (the `gymId` input, else the initial WOD's gym): one of the user's
+   * programs, or the WOD's own gym as Aldebaran tells (`capabilities.inProgram`, an admin who is not a member).
+   */
+  protected readonly inProgram = computed(() => {
+    const gymId = this.gymId() === undefined ? this.initial()?.gymId : this.gymId();
+    if (gymId == null) return false;
+    const initial = this.initial();
+    return !!this.accessService.memberships().find(m => m.gymId === gymId)?.gymProgramming
+      || (initial?.gymId === gymId && !!initial.capabilities?.inProgram);
+  });
   /** Score options the WOD takes (team score, sum of round times, attempts, time gained...), lot E 6.1-7.5. */
   readonly scoreOptions = computed(() => {
     const v = this.value();
@@ -466,7 +481,7 @@ export class WodEditorComponent implements OnInit {
     const max = this.profile()?.maxLines;
     return max == null || this.form.controls.rows.length < max;
   });
-  protected readonly visibleTabs = computed(() => this.profile()?.team === false
+  protected readonly visibleTabs = computed(() => this.profile()?.team === false || this.inProgram()
     ? this.tabs.filter(t => t !== 'team') : this.tabs);
   protected readonly withVest = computed(() => this.value().advanced?.carriedOn === true);
   protected readonly withSegments = computed(() => {
@@ -1262,7 +1277,7 @@ export class WodEditorComponent implements OnInit {
     const metric = this.metric();
     const segments = withSegments(category, structure);
     const complex = category === 'FOR_LOAD' && structure === 'COMPLEX';
-    const team = v.team.enabled;
+    const team = v.team.enabled && !this.inProgram();
     const context = {
       blocks: v.advanced.blocksOn && v.advanced.blocks.length > 0,
       groups: team && v.team.relayGroups && v.team.groups.length > 0,

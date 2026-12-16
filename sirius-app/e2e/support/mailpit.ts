@@ -3,6 +3,11 @@ import {expect} from '@playwright/test';
 /** Local Mailpit (docker service `deneb-mail`). Local stack only. */
 const MAILPIT = 'http://localhost:8025/api/v1';
 
+/** Deletes every mail sent to `to`, so the next {@link waitForMail} reads a new one (fixture accounts get one per run). */
+export async function clearMail(to: string): Promise<void> {
+  await fetch(`${MAILPIT}/search?query=${encodeURIComponent(`to:${to}`)}`, {method: 'DELETE'});
+}
+
 /** Waits for the first mail sent to `to` and returns its plain text. */
 export async function waitForMail(to: string): Promise<string> {
   let text = '';

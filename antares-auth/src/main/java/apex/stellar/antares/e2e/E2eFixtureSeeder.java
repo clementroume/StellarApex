@@ -27,7 +27,10 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Seeds the fixtures the Playwright journeys need, independently of the demo data: the box "E2E Box"
  * (physical, ACTIVE, code {@value #BOX_CODE}, <b>no auto-subscription</b>, so a join request waits
- * for its Owner) with its Owner, a judge (COACH with WOD_WRITE and SCORE_VERIFY) and an athlete.
+ * for its Owner) with its Owner, a judge (COACH with WOD_WRITE and SCORE_VERIFY) and two athletes
+ * (a team WOD needs a teammate), and the virtual program "E2E Prog" (code {@value #PROG_CODE}) with
+ * its Programmer and an athlete of its own, plus an account without gym for the password reset
+ * journey (D322).
  *
  * <p>Active only with the {@code e2e} profile and idempotent per entity (gym by name, account by
  * email, membership by user and gym). The accounts are ordinary users: not demo accounts, never
@@ -49,6 +52,12 @@ public class E2eFixtureSeeder implements CommandLineRunner {
   /** Join code of the fixture box. */
   public static final String BOX_CODE = "E2EBOX";
 
+  /** Name of the fixture program (virtual gym). */
+  public static final String PROG_NAME = "E2E Prog";
+
+  /** Join code of the fixture program. */
+  public static final String PROG_CODE = "E2EPROG";
+
   private final UserRepository userRepository;
   private final GymRepository gymRepository;
   private final MembershipRepository membershipRepository;
@@ -69,19 +78,7 @@ public class E2eFixtureSeeder implements CommandLineRunner {
       log.warn("E2eFixtureSeeder: application.e2e.password is empty, fixtures not seeded.");
       return;
     }
-    Gym box =
-        gymRepository
-            .findByName(BOX_NAME)
-            .orElseGet(
-                () ->
-                    gymRepository.save(
-                        Gym.builder()
-                            .name(BOX_NAME)
-                            .enrollmentCode(BOX_CODE)
-                            .isAutoSubscription(false)
-                            .isProgramming(false)
-                            .status(GymStatus.ACTIVE)
-                            .build()));
+    Gym box = gym(BOX_NAME, BOX_CODE, false);
     addMembership(account("e2e.owner@e2e.test"), box, GymRole.OWNER);
     addMembership(
         account("e2e.judge@e2e.test"),
@@ -90,7 +87,28 @@ public class E2eFixtureSeeder implements CommandLineRunner {
         Permission.WOD_WRITE,
         Permission.SCORE_VERIFY);
     addMembership(account("e2e.athlete@e2e.test"), box, GymRole.ATHLETE);
+    addMembership(account("e2e.athlete2@e2e.test"), box, GymRole.ATHLETE);
+    Gym prog = gym(PROG_NAME, PROG_CODE, true);
+    addMembership(account("e2e.programmer@e2e.test"), prog, GymRole.PROGRAMMER);
+    addMembership(account("e2e.prog.athlete@e2e.test"), prog, GymRole.ATHLETE);
+    // Password reset journey only: no gym, so a reset ends no session another journey relies on
+    account("e2e.reset@e2e.test");
     log.info("E2eFixtureSeeder: fixtures ready.");
+  }
+
+  private Gym gym(String name, String code, boolean programming) {
+    return gymRepository
+        .findByName(name)
+        .orElseGet(
+            () ->
+                gymRepository.save(
+                    Gym.builder()
+                        .name(name)
+                        .enrollmentCode(code)
+                        .isAutoSubscription(false)
+                        .isProgramming(programming)
+                        .status(GymStatus.ACTIVE)
+                        .build()));
   }
 
   private User account(String email) {

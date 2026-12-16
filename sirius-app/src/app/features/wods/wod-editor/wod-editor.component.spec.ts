@@ -18,6 +18,7 @@ import {BalanceService} from '../../../api/aldebaran/services/balance.service';
 import {WodRequest, WodResponse} from '../../../api/aldebaran/models/wod.model';
 import {blockForm, teamGroupForm} from './wod-editor.form';
 import {PROFILES} from './format-profiles.testing';
+import {AccessService} from '../../../core/services/access.service';
 
 /** The whiteboard has its own spec: the editor only hands it the WOD to show. */
 @Component({selector: 'app-wod-whiteboard', template: ''})
@@ -451,6 +452,25 @@ describe('WodEditorComponent', () => {
     expect(request).toMatchObject({teamSize: 3, teamMode: 'SPLIT'});
     expect(request.movements[0].teamSplit).toBe('EACH');
     expect(fixture.nativeElement.querySelectorAll('.team-split-select').length).toBe(1);
+  });
+  it('should offer no team for a program, and send none (Aldebaran refuses it)', () => {
+    TestBed.overrideProvider(AccessService, {useValue: {isAdmin: signal(false),
+      memberships: signal([{gymId: 7, gymName: 'Prog', gymProgramming: true}])}});
+    init({gymId: 7});
+    component.form.controls.team.patchValue({enabled: true, size: 2});
+    pick(0, 2);
+    component.form.controls.rows.at(0).patchValue({reps: '50'});
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#brn-tabs-label-team')).toBeNull();
+    expect(component.buildRequest().teamSize).toBeNull();
+  });
+  it('should offer no team for a program WOD to an admin who is not a member (told by Aldebaran)', () => {
+    TestBed.overrideProvider(AccessService, {useValue: {isAdmin: signal(true), memberships: signal([])}});
+    init({initial: {id: 3, title: 'Prog WOD', wodType: 'FOR_TIME', structure: 'SINGLE', scoreType: 'TIME', gymId: 9,
+      movements: [], capabilities: {canModify: true, locked: false, canJudge: false, canPublish: true, inProgram: true}} as unknown as WodResponse});
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#brn-tabs-label-team')).toBeNull();
   });
   it('should offer standard kettlebell and dumbbell weights and the three box heights', () => {
     init();

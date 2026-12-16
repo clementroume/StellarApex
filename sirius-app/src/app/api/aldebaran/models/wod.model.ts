@@ -172,6 +172,8 @@ export interface WodCapabilities {
   followingWodId?: number | null;
   // Make the WOD public or private again (platform admin)
   canPublish: boolean;
+  // For whoever may edit it: the WOD belongs to a virtual program, which takes no team
+  inProgram?: boolean;
 }
 
 export interface WodRequest {

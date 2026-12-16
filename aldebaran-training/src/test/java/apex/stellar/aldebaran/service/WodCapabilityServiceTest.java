@@ -4,12 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import apex.stellar.aldebaran.client.AntaresClient.GymFacts;
 import apex.stellar.aldebaran.dto.WodCapabilities;
 import apex.stellar.aldebaran.dto.WodResponse;
 import apex.stellar.aldebaran.dto.WodRulesDto;
+import apex.stellar.aldebaran.exception.AntaresUnavailableException;
 import apex.stellar.aldebaran.repository.ScoreRepository;
 import apex.stellar.aldebaran.repository.WodRepository;
 import apex.stellar.aldebaran.security.AldebaranUserPrincipal;
@@ -33,6 +37,7 @@ class WodCapabilityServiceTest {
   @Mock private WodService wodService;
   @Mock private ScoreRepository scoreRepository;
   @Mock private WodRepository wodRepository;
+  @Mock private GymFactsService gymFactsService;
 
   private WodCapabilityService capabilityService;
 
@@ -40,7 +45,9 @@ class WodCapabilityServiceTest {
   void setUp() {
     // Real security rules (no mocks) to test the end-to-end capability computation
     WodSecurity wodSecurity = new WodSecurity(new SecurityService(), wodService, mock(SessionSecurity.class));
-    capabilityService = new WodCapabilityService(wodSecurity, scoreRepository, wodRepository);
+    capabilityService =
+        new WodCapabilityService(wodSecurity, scoreRepository, wodRepository, gymFactsService);
+    lenient().when(gymFactsService.factsOf(any())).thenReturn(new GymFacts(false, "Europe/Paris"));
   }
 
   private static WodResponse gymWod(Long gymId) {
@@ -71,6 +78,22 @@ class WodCapabilityServiceTest {
 
     assertTrue(caps.canModify());
     assertFalse(caps.locked());
+  }
+
+  @Test
+  @DisplayName("A program's WOD says so to whoever edits it (no team), even when Antares is down")
+  void inProgram_ForEditorsOnly() {
+    when(gymFactsService.factsOf(101L)).thenReturn(new GymFacts(true, "Europe/Paris"));
+    AldebaranUserPrincipal programmer = member("PROGRAMMER", List.of("WOD_WRITE"));
+    assertTrue(capabilityService.withCapabilities(gymWod(101L), programmer).capabilities().inProgram());
+    assertFalse(
+        capabilityService
+            .withCapabilities(gymWod(101L), member("ATHLETE", List.of()))
+            .capabilities()
+            .inProgram());
+
+    when(gymFactsService.factsOf(101L)).thenThrow(new AntaresUnavailableException("down", null));
+    assertFalse(capabilityService.withCapabilities(gymWod(101L), programmer).capabilities().inProgram());
   }
 
   @Test

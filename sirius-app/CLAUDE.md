@@ -216,7 +216,8 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
   (category / sub-category chips `CATEGORIES`, `STRUCTURES`, structure fields, title, family, `<ng-content
   select="[publication]">`, notes, other texts folded), Movements (lines with up / down, block and group selects,
   `line-options` folded per line: women's reps, increments, cut-off, unbroken, bodyweight ratio, standard...), Team
-  (`editor-team`: size, mode, composition, relay groups), Scaled (`scaled-line` + Scaled format), Advanced
+  (`editor-team`: size, mode, composition, relay groups) (never for a program: `inProgram`, from the `gymId` input or the initial WOD's gym, the user's memberships or
+  `capabilities.inProgram` for an admin who is not a member), Scaled (`scaled-line` + Scaled format), Advanced
   (`editor-advanced`: blocks, carried load, partition, time gained, linked WOD search, score mode), Preview (the
   whiteboard, and the points to check `editorWarnings()`, a red dot on their tab, never blocking). Format profiles
   (`format-profile.ts`: `profileOf`, `allows`, `measuresOf`, `fitProfile` cuts the request to the format) decide the
@@ -345,7 +346,7 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
 - `npm run e2e` (config `playwright.config.ts`, journeys `e2e/tests/*.spec.ts`, helpers `e2e/support`): Chromium,
   `desktop` + `mobile` (375 px) projects, `webServer` = `npm start` (reused when already running), local Docker
   stack required. The journeys depend on no demo data: they sign in with the fixtures of Antares' `e2e` profile (`e2e/support/env.ts`:
-  box "E2E Box", Owner, judge, athlete; password from Antares' `application-e2e.properties` or `E2E_PASSWORD`), sessions per
+  box "E2E Box", Owner, judge, two athletes; program "E2E Prog", Programmer, athlete; a reset-only account; password from Antares' `application-e2e.properties` or `E2E_PASSWORD`), sessions per
   role in git-ignored `e2e/.auth/` (global setup).
 - Journeys create their own data (timestamp in names), never depend on order, never log in through the UI except the
   sign-in journey. Selectors: roles and labels through `t('KEY')` (`support/i18n.ts`, matches FR and EN from the
