@@ -212,7 +212,7 @@ and a virtual programming); there is no "active gym" in requests.
   canTakeAttendance, canLink}`.
 - Gym settings: `MANAGE_SETTINGS`; deletion and ownership transfer: holder or admin (`@security.isGymHolder`);
   memberships: `MANAGE_MEMBERSHIPS` (Antares `@security`).
-- Aldebaran returns `WodResponse.capabilities {canModify, locked, canJudge, followedScored, followingWodId}` (computed per request, outside the
+- Aldebaran returns `WodResponse.capabilities {canModify, locked, canJudge, followedScored, followingWodId, canPublish, inProgram}` (computed per request, outside the
   WOD cache) so Sirius shows edit/delete only when allowed. Prefer this per-resource pattern for new
   features (e.g. scores) over replicating rules client-side.
 
@@ -251,7 +251,8 @@ Antares (`User` refuses it, `getPlatformRole()` reports USER, database CHECK `ch
 work around it, and keep that rule (core, not in the `demo` package) until a migration drops `users.demo`. To
 design before production: blocking password / e-mail / deletion changes on demo accounts and resetting their data.
 Playwright fixtures are separate: profile `e2e`, package `apex.stellar.antares.e2e` (`E2eFixtureSeeder`: box "E2E Box"
-without auto-subscription, its Owner, judge and athlete, `*@e2e.test`, ordinary non-demo users, password
+without auto-subscription, its Owner, judge and two athletes; virtual program "E2E Prog", its Programmer and athlete; an
+account without gym for the password reset journey; `*@e2e.test`, ordinary non-demo users, password
 `application.e2e.password`), so the journeys depend on no demo data.
 
 ## Working on a roadmap lot

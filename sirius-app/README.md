@@ -281,7 +281,9 @@ Prerequisites:
   `deneb-mail` on http://localhost:8025, used to read the verification e-mail).
 * The Playwright **fixtures** of Antares' `e2e` profile (`E2eFixtureSeeder`, active in the local `docker-compose.yml`):
   the box "E2E Box" (code `E2EBOX`, no auto-subscription) with its Owner, a judge (COACH with `WOD_WRITE` +
-  `SCORE_VERIFY`) and an athlete (`e2e.*@e2e.test`, see `e2e/support/env.ts`). The journeys depend on no demo data.
+  `SCORE_VERIFY`) and two athletes, the virtual program "E2E Prog" (code `E2EPROG`) with its Programmer and an
+  athlete, and an account without gym for the password reset journey (`e2e.*@e2e.test`, see `e2e/support/env.ts`).
+  The journeys depend on no demo data.
   The password is read from Antares' `application-e2e.properties`; on another stack, activate the `e2e` profile there
   and set `E2E_PASSWORD`. The journeys create WODs, sessions and scores (purged at the end): never run them on a
   deployment that must stay clean.
@@ -304,7 +306,8 @@ accounts `e2e+<timestamp>@test.local`; one transaction, row counts printed.
 `E2E_KEEP_DATA=1` skips it; `bash e2e/cleanup/purge-e2e-data.sh` is a dry run (rollback), `npm run e2e:clean` applies it. Without it the week list (20 sessions at most) would hide the new sessions.
 The registration journey runs on the desktop project only and deletes its account at the end (Account → Security).
 Antares throttles registrations per IP (10 per hour by default; the local `docker-compose.yml` sets
-`APPLICATION_SECURITY_REGISTRATION_MAX_PER_IP=100`, recreate the container with `docker compose up -d antares-auth`),
+`APPLICATION_SECURITY_REGISTRATION_MAX_PER_IP=100`, and the password reset limits to 100, for the `password-reset` journey,
+desktop only too; recreate the container with `docker compose up -d antares-auth`),
 and Traefik rate-limits the API per IP: runs retry 429s on their own.
 
 | Journey | What it covers |
@@ -318,6 +321,12 @@ and Traefik rate-limits the API per IP: runs retry 429s on their own.
 | `planning-waitlist` | Class of one place held by the Coach, athlete joins the waitlist, Coach cancels, athlete gets the place and finds it in the bell (opens the class) |
 | `planning-attendance` | Coach opens the attendance from the schedule, finds the athlete among the members, opens their sheet |
 | `planning-plan-quota` | Owner creates a one-class pack and gives it to the athlete over two days, athlete books the first class, the second is refused |
+| `team-wod` | Owner writes a WOD for teams of 2, the athlete logs it with the second athlete, one team row on the leaderboard |
+| `invitation-link` | Owner's invitation link, signed out → registration (desktop only) → verification → box pre-filled → request pending |
+| `password-reset` | forgotten password, link by e-mail (Mailpit), new password, single-use link, sign-in (reset account only) |
+| `language` | French in the settings, kept after a reload, back to English (second athlete) |
+| `session-visibility` | session of tomorrow in "the day of" then "after": content hidden from the athlete, shown to the staff |
+| `programmer` | virtual program: WOD and session without team or competition offered, read by its athlete |
 
 ## Docker
 

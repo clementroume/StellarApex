@@ -66,7 +66,7 @@ runs unit tests and `*IT` (Testcontainers, Docker required). Shared contracts co
   (profile `demo`) seeds the demo gyms and accounts (`<role>.<box>@demo.test`, `users.demo`, never admin), Aldebaran's
   `demo` seeders rely on their names; the whole `apex.stellar.antares.demo` package (+ its `GET /auth/demo`) is what
   to delete to retire the demo. `e2e/E2eFixtureSeeder` (profile `e2e`) seeds the Playwright fixtures, independent of
-  the demo.
+  the demo (box, program, reset account; mirrored in `sirius-app/e2e/support/env.ts` and the e2e purge script).
 
 ## Code conventions
 

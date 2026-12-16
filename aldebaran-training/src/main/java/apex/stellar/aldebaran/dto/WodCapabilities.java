@@ -14,6 +14,8 @@ package apex.stellar.aldebaran.dto;
  * @param followingWodId A WOD the user can read that follows this one (18.2a for 18.2), offered
  *     right after the score is saved; null when none.
  * @param canPublish Whether the user may make the WOD public or private again (platform admin).
+ * @param inProgram For whoever may edit it: the WOD belongs to a virtual program, which takes no
+ *     team (the editor hides it, also for an admin who is not a member). False otherwise.
  */
 public record WodCapabilities(
     boolean canModify,
@@ -21,4 +23,5 @@ public record WodCapabilities(
     boolean canJudge,
     Boolean followedScored,
     Long followingWodId,
-    boolean canPublish) {}
+    boolean canPublish,
+    boolean inProgram) {}

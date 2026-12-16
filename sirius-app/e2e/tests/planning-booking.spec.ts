@@ -54,7 +54,7 @@ test('Owner creates a class → athlete books it → Coach manages the booking �
   await judge.goto(`/box/schedule/classes/${classId}`);
   const booked = judge.locator('[data-slot="booked"]');
   await expect(booked.locator('[data-slot="booking"]')).toHaveCount(1);
-  await expect(booked).toContainText(/e2e\.athlete/i);
+  await expect(booked).toContainText(/e2e\.athlete\b/i);
   // A coach without MANAGE_SCHEDULE cannot change or cancel the class
   await expect(judge.locator('[data-slot="cancel-class"]')).toHaveCount(0);
   await booked.getByRole('button', {name: t('PLANNING.ACTIONS.REMOVE_MEMBER', {exact: true})}).click();
@@ -62,7 +62,7 @@ test('Owner creates a class → athlete books it → Coach manages the booking �
 
   await judge.locator('[data-slot="add-member"]').click();
   const select = judge.locator('[data-slot="add-form"] select');
-  const athleteOption = (await select.locator('option', {hasText: /e2e\.athlete/i}).textContent())?.trim() ?? '';
+  const athleteOption = (await select.locator('option', {hasText: /e2e\.athlete\b/i}).textContent())?.trim() ?? '';
   await select.selectOption({label: athleteOption});
   await judge.locator('[data-slot="add-form"]').getByRole('button', {name: t('PLANNING.ACTIONS.ADD', {exact: true})}).click();
   await expect(booked.locator('[data-slot="booking"]')).toHaveCount(1);

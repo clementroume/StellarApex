@@ -79,7 +79,10 @@ class E2eFixtureSeederTest {
         .thenAnswer(
             inv ->
                 memberships.stream()
-                    .filter(m -> m.getUser().getId().equals(inv.getArgument(0)))
+                    .filter(
+                        m ->
+                            m.getUser().getId().equals(inv.getArgument(0))
+                                && m.getGym().getId().equals(inv.getArgument(1)))
                     .findFirst());
     lenient()
         .when(membershipRepository.save(any(Membership.class)))
@@ -91,20 +94,40 @@ class E2eFixtureSeederTest {
   }
 
   @Test
-  @DisplayName("run: seeds a box without auto-subscription with an owner, a judge and an athlete")
+  @DisplayName(
+      "run: seeds a box (owner, judge, two athletes), a program (programmer, athlete) and a reset"
+          + " account")
   void run_SeedsTheBox() {
     seeder.run();
 
-    assertThat(gyms).singleElement().satisfies(g -> {
+    assertThat(gyms).hasSize(2);
+    assertThat(gyms.getFirst()).satisfies(g -> {
       assertThat(g.getName()).isEqualTo(E2eFixtureSeeder.BOX_NAME);
       assertThat(g.isAutoSubscription()).isFalse();
+      assertThat(g.isProgramming()).isFalse();
       assertThat(g.getEnrollmentCode()).isEqualTo(E2eFixtureSeeder.BOX_CODE);
     });
-    assertThat(users).hasSize(3);
+    assertThat(gyms.get(1)).satisfies(g -> {
+      assertThat(g.getName()).isEqualTo(E2eFixtureSeeder.PROG_NAME);
+      assertThat(g.isProgramming()).isTrue();
+      assertThat(g.getEnrollmentCode()).isEqualTo(E2eFixtureSeeder.PROG_CODE);
+    });
+    assertThat(users).hasSize(7);
     assertThat(users).allMatch(u -> !u.isDemo() && u.getPlatformRole() == PlatformRole.USER);
     assertThat(users).allMatch(User::isEmailVerified);
     assertThat(memberships).extracting(Membership::getGymRole)
-        .containsExactlyInAnyOrder(GymRole.OWNER, GymRole.COACH, GymRole.ATHLETE);
+        .containsExactlyInAnyOrder(
+            GymRole.OWNER,
+            GymRole.COACH,
+            GymRole.ATHLETE,
+            GymRole.ATHLETE,
+            GymRole.PROGRAMMER,
+            GymRole.ATHLETE);
+    assertThat(users)
+        .filteredOn(u -> u.getEmail().equals("e2e.reset@e2e.test"))
+        .singleElement()
+        .satisfies(
+            u -> assertThat(memberships).noneMatch(m -> m.getUser().equals(u)));
     Membership judge =
         memberships.stream().filter(m -> m.getGymRole() == GymRole.COACH).findFirst().orElseThrow();
     assertThat(judge.getPermissions())
@@ -117,9 +140,9 @@ class E2eFixtureSeederTest {
     seeder.run();
     seeder.run();
 
-    assertThat(gyms).hasSize(1);
-    assertThat(users).hasSize(3);
-    assertThat(memberships).hasSize(3);
+    assertThat(gyms).hasSize(2);
+    assertThat(users).hasSize(7);
+    assertThat(memberships).hasSize(6);
   }
 
   @Test

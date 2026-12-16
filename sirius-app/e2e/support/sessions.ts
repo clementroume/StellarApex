@@ -11,6 +11,10 @@ export interface BoxSessionOptions {
   borrowedWodTitle?: string;
   /** ...or a WOD written in the "WOD" block and flagged as a competition (then not borrowed). */
   competitionWodTitle?: string;
+  /** Day of the session (yyyy-MM-dd), today by default. */
+  date?: string;
+  /** Visibility policy of the content, `ADVANCE` by default. */
+  visibility?: 'ADVANCE' | 'DAY_OF' | 'AFTER' | 'AFTER_PARTICIPANTS' | 'PARTICIPANTS_ONLY';
 }
 
 /** Writes the WOD of a block in the WOD editor of its dialog (opened from the block's "Write the WOD"). */
@@ -23,13 +27,16 @@ async function writeWod(page: Page, block: Locator, title: string): Promise<void
 }
 
 /**
- * Owner flow: a dated WOD session of the box (today), visible in advance, with a written Skill WOD and
- * either a borrowed WOD or a written competition WOD. Returns the session id.
+ * Owner flow: a dated WOD session of the box (today unless `date`), visible in advance unless `visibility`, with a
+ * written Skill WOD and either a borrowed WOD or a written competition WOD. Returns the session id.
  */
 export async function createBoxSession(page: Page, o: BoxSessionOptions): Promise<number> {
   await page.goto('/box/sessions/new');
   await page.locator('#edit-visibility').click();
-  await page.locator('#session-visibility').selectOption('ADVANCE');
+  await page.locator('#session-visibility').selectOption(o.visibility ?? 'ADVANCE');
+  if (o.date) {
+    await page.locator('#session-date').fill(o.date);
+  }
   await page.locator('#show-more').click();
   await page.locator('#session-title').fill(o.title);
 

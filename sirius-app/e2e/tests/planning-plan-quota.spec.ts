@@ -46,7 +46,7 @@ test('Owner gives a one-class pack → athlete books one class → the second is
 
   // --- Owner: gives the pack to the athlete over the two days (My box › Members) ---
   await owner.goto('/box/members');
-  const member = owner.locator('[data-slot="member"]', {hasText: 'e2e.athlete'});
+  const member = owner.locator('[data-slot="member"]', {hasText: /e2e\.athlete\b/i});
   await member.locator('[data-slot="member-plans-toggle"]').click();
   const editor = member.locator('[data-slot="member-plans"]');
   // A run stopped halfway leaves its plan on the same days (refused as overlapping): delete it first
@@ -108,7 +108,11 @@ async function openDay(page: Page, day: string): Promise<void> {
   await expect(page.locator('[data-slot="days"] button').first()).toBeVisible();
   const days = page.locator('[data-slot="days"] button').filter({hasText: new RegExp(`\\D${target.getDate()}\\s*$`)});
   for (let i = 0; i < 2 && await days.count() === 0; i++) {
+    // Wait for the next week to show before counting again: a second click would skip it
+    const firstDay = page.locator('[data-slot="days"] button').first();
+    const shown = (await firstDay.textContent()) ?? '';
     await page.getByRole('button', {name: t('SESSION.WEEK.NEXT', {exact: true})}).click();
+    await expect(firstDay).not.toHaveText(shown);
   }
   await days.click();
 }

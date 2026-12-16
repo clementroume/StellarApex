@@ -2,6 +2,7 @@ package apex.stellar.aldebaran.service;
 
 import apex.stellar.aldebaran.dto.WodCapabilities;
 import apex.stellar.aldebaran.dto.WodResponse;
+import apex.stellar.aldebaran.exception.AntaresUnavailableException;
 import apex.stellar.aldebaran.repository.ScoreRepository;
 import apex.stellar.aldebaran.repository.WodRepository;
 import apex.stellar.aldebaran.security.AldebaranUserPrincipal;
@@ -23,6 +24,7 @@ public class WodCapabilityService {
   private final WodSecurity wodSecurity;
   private final ScoreRepository scoreRepository;
   private final WodRepository wodRepository;
+  private final GymFactsService gymFactsService;
 
   /**
    * Returns a copy of the WOD enriched with the current user's capabilities.
@@ -47,8 +49,21 @@ public class WodCapabilityService {
             .filter(id -> wodSecurity.canRead(id, principal))
             .findFirst()
             .orElse(null);
+    boolean inProgram = canModify && wod.gymId() != null && isProgram(wod.gymId());
     return wod.withCapabilities(
         new WodCapabilities(
-            canModify, locked, canJudge, followedScored, following, canPublish));
+            canModify, locked, canJudge, followedScored, following, canPublish, inProgram));
+  }
+
+  /**
+   * Whether a gym is a virtual program, for the editor only: when Antares cannot tell, the editor
+   * offers the team and the write itself is refused (WodService.checkTeam), never the detail.
+   */
+  private boolean isProgram(Long gymId) {
+    try {
+      return gymFactsService.factsOf(gymId).programming();
+    } catch (AntaresUnavailableException e) {
+      return false;
+    }
   }
 }

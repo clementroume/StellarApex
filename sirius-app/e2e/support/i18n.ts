@@ -22,3 +22,8 @@ export function t(key: string, opts: {exact?: boolean} = {}): RegExp {
   const body = `(?:${pattern(get(en, key))}|${pattern(get(fr, key))})`;
   return new RegExp(opts.exact ? `^${body}$` : body, 'i');
 }
+
+/** The exact label in one language (a journey that checks the language shown). */
+export function tIn(lang: 'fr' | 'en', key: string): string {
+  return get(lang === 'fr' ? fr : en, key);
+}
