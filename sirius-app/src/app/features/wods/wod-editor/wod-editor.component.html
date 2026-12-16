@@ -698,6 +698,21 @@
       @if (refusal(); as reason) {
         <p class="rounded-2xl bg-destructive/10 p-3 text-sm text-destructive" id="editor-refusal" role="alert">{{ reason }}</p>
       }
+      @if (benchmark(); as b) {
+        <div class="flex flex-wrap items-center gap-2 rounded-2xl bg-primary/10 p-3 text-sm" id="editor-benchmark" role="status">
+          <span>{{ 'WOD.BENCHMARK.IS' | translate }} <strong>{{ b.title }}</strong>.</span>
+          @if (offerBorrow()) {
+            <span class="text-muted-foreground">{{ 'WOD.BENCHMARK.BORROW_HINT' | translate }}</span>
+            <button type="button" hlmBtn variant="outline" size="sm" id="borrow-benchmark" (click)="borrowBenchmark.emit(b)">
+              {{ 'WOD.BENCHMARK.BORROW' | translate: {title: b.title} }}
+            </button>
+          } @else {
+            <a class="font-semibold text-primary hover:underline" [href]="'/wods/' + b.id" target="_blank" rel="noopener">
+              {{ 'WOD.BENCHMARK.OPEN' | translate: {title: b.title} }}
+            </a>
+          }
+        </div>
+      }
       <p class="text-xs text-muted-foreground">{{ 'WOD.EDITOR.PREVIEW_HINT' | translate }}</p>
       @if (tab() === 'preview') {
         <app-wod-whiteboard [wod]="preview()"/>

@@ -34,6 +34,9 @@
         <!-- The WOD: whiteboard as the hero card (format, time cap, movements), then badges, score type and texts -->
         <div class="flex flex-col gap-6 min-w-0">
         <app-wod-whiteboard [wod]="w" [hero]="true"/>
+        @if (!w.isPublic && w.id) {
+          <app-benchmark-note [wodId]="w.id"/>
+        }
         <app-detail-card gapClass="gap-6">
           <div class="flex flex-col gap-6">
             <div class="flex flex-wrap gap-2">

@@ -771,6 +771,33 @@ describe('WodEditorComponent', () => {
     }
   });
 
+  it('should tell which public WOD the preview reads as, and offer to borrow it in a session (A12)', () => {
+    TestBed.overrideComponent(WodEditorComponent, {remove: {imports: [WodWhiteboardComponent]}, add: {imports: [FakeWhiteboardComponent]}});
+    vi.useFakeTimers();
+    try {
+      init();
+      pick(0, 2);
+      previewWod.mockReturnValueOnce(of({wod: {title: 'Mon Fran', movements: []}, advisories: [], benchmark: {id: 139, title: 'Fran'}}));
+      component.tab.set('preview');
+      fixture.detectChanges();
+      vi.advanceTimersByTime(400);
+      fixture.detectChanges();
+      const note: HTMLElement = fixture.nativeElement.querySelector('#editor-benchmark');
+      expect(note.textContent).toContain('Fran');
+      expect(note.querySelector('a')?.getAttribute('href')).toBe('/wods/139');
+      expect(fixture.nativeElement.querySelector('#borrow-benchmark')).toBeNull();
+
+      fixture.componentRef.setInput('offerBorrow', true);
+      fixture.detectChanges();
+      let borrowed: unknown = null;
+      component.borrowBenchmark.subscribe(b => borrowed = b);
+      fixture.nativeElement.querySelector('#borrow-benchmark').click();
+      expect(borrowed).toEqual({id: 139, title: 'Fran'});
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('should score sets of several movements as a total, never by their best set (4.2)', () => {
     init();
     (component as unknown as {profiles: {set: (p: unknown) => void}}).profiles.set(PROFILES);

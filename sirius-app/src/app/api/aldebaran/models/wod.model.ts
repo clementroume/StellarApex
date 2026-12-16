@@ -417,6 +417,14 @@ export interface WodAdvisory {
 export interface WodPreviewResponse {
   wod: WodResponse;
   advisories: WodAdvisory[];
+  // The public WOD it reads as (A12), null when none
+  benchmark?: WodBenchmark | null;
+}
+
+/** The public WOD a WOD reads as (A12, D320): « C'est Fran ». */
+export interface WodBenchmark {
+  id: number;
+  title: string;
 }
 
 /** Real sizes of the weighted implements and plyo boxes in both systems (D155). */

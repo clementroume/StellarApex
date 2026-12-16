@@ -2,7 +2,7 @@ import {inject, Injectable, signal} from '@angular/core';
 import {HttpClient, HttpContext, HttpParams} from '@angular/common/http';
 import {Observable, Subject} from 'rxjs';
 import {environment} from '../../../../environments/environment';
-import {WodCopyRequest, WodFacets, WodPreviewResponse, WodReferenceData, WodRequest, WodResponse, WodScope, WodSummaryResponse,} from '../models/wod.model';
+import {WodCopyRequest, WodFacets, WodPreviewResponse, WodReferenceData, WodRequest, WodResponse, WodScope, WodSummaryResponse, WodBenchmark} from '../models/wod.model';
 import {Slice} from '../../../core/models/pagination.model';
 
 export interface WodListFilters {
@@ -90,6 +90,11 @@ export class WodService {
    */
   previewWod(request: WodRequest, context?: HttpContext): Observable<WodPreviewResponse> {
     return this.http.post<WodPreviewResponse>(this.buildUrl('/preview'), request, {context});
+  }
+
+  /** The public WOD a WOD reads as (A12), null when none (204). */
+  getBenchmark(id: number, context?: HttpContext): Observable<WodBenchmark | null> {
+    return this.http.get<WodBenchmark | null>(this.buildUrl(`/${id}/benchmark`), {context});
   }
 
   copyWod(id: number, request: WodCopyRequest): Observable<WodResponse> {

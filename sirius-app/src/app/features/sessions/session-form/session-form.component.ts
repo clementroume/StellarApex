@@ -25,7 +25,7 @@ import {
   TIMED_POLICIES,
   VisibilityPolicy
 } from '../../../api/aldebaran/models/session.model';
-import {WodRequest, WodResponse, WodSummaryResponse} from '../../../api/aldebaran/models/wod.model';
+import {WodRequest, WodResponse, WodSummaryResponse, WodBenchmark} from '../../../api/aldebaran/models/wod.model';
 import {AccessService} from '../../../core/services/access.service';
 import {NotificationService} from '../../../core/services/notification.service';
 import {problemDetailOf} from '../../../core/models/problem-detail.model';
@@ -358,6 +358,12 @@ export class SessionFormComponent {
     const control = blocks.at(index);
     blocks.removeAt(index);
     blocks.insert(target, control);
+  }
+
+  /** The WOD written reads as a public one (A12): the block borrows it instead (its scores join that leaderboard). */
+  protected borrowBenchmark(index: number, benchmark: WodBenchmark): void {
+    this.form.controls.blocks.at(index).controls.wod.setValue({mode: 'borrowed', title: benchmark.title, wodId: benchmark.id});
+    this.editingWod.set(null);
   }
 
   protected setOwnWod(index: number, request: WodRequest): void {

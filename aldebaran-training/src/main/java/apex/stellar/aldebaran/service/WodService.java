@@ -98,6 +98,7 @@ public class WodService {
   private final AntaresClient antaresClient;
   private final SessionBlockRepository sessionBlockRepository;
   private final BalanceMaintenanceService balanceMaintenance;
+  private final BenchmarkService benchmarkService;
 
   /**
    * Retrieves the WOD list with a sub-category filter, each summary carrying the names of its
@@ -319,6 +320,9 @@ public class WodService {
    */
   @Transactional
   public WodResponse createWod(WodRequest request) {
+    if (request.isPublic()) {
+      benchmarkService.invalidateAfterCommit();
+    }
     return wodMapper.toResponse(create(request, null, true));
   }
 
@@ -335,7 +339,8 @@ public class WodService {
   @Transactional(readOnly = true)
   public WodPreviewResponse previewWod(WodRequest request) {
     Wod wod = build(request, null, true, false);
-    return new WodPreviewResponse(wodMapper.toResponse(wod), WodAdvisories.of(wod));
+    return new WodPreviewResponse(
+        wodMapper.toResponse(wod), WodAdvisories.of(wod), benchmarkService.of(wod).orElse(null));
   }
 
   /**
@@ -741,6 +746,9 @@ public class WodService {
     }
     checkStandalone(id);
     balanceMaintenance.wodChanged(id);
+    if (request.isPublic() || wodRepository.findById(id).map(Wod::isPublic).orElse(false)) {
+      benchmarkService.invalidateAfterCommit();
+    }
     return wodMapper.toResponse(update(id, request));
   }
 
@@ -877,6 +885,9 @@ public class WodService {
       throw new DataConflictException("error.wod.used.by.session", id);
     }
 
+    if (wodRepository.findById(id).map(Wod::isPublic).orElse(false)) {
+      benchmarkService.invalidateAfterCommit();
+    }
     wodRepository.deleteById(id);
     log.info("Deleted WOD id={}", id);
   }

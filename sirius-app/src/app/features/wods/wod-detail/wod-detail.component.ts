@@ -1,3 +1,4 @@
+import {BenchmarkNoteComponent} from '../benchmark-note/benchmark-note.component';
 import {ChangeDetectionStrategy, Component, computed, effect, inject, input, signal} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslatePipe, TranslateService} from '@ngx-translate/core';
@@ -34,7 +35,7 @@ import {heroBuildingOffice, heroCalendarDays, heroDocumentDuplicate, heroExclama
   viewProviders: [provideIcons({heroBuildingOffice, heroCalendarDays, heroDocumentDuplicate, heroExclamationTriangle, heroGlobeAlt, heroLockClosed, heroPlus, heroTrophy})],
   selector: 'app-wod-detail',
   standalone: true,
-  imports: [HlmButton, HlmBadge, TranslatePipe, RouterModule, NgIconComponent, DetailAdminActionsComponent, DetailCardComponent, DetailHeaderComponent, DetailStateComponent, ScoreBestComponent, ScoreHistoryComponent, ScoreFormComponent, ScoreLeaderboardComponent, WodWhiteboardComponent],
+  imports: [HlmButton, HlmBadge, TranslatePipe, RouterModule, NgIconComponent, DetailAdminActionsComponent, DetailCardComponent, DetailHeaderComponent, DetailStateComponent, ScoreBestComponent, ScoreHistoryComponent, ScoreFormComponent, ScoreLeaderboardComponent, WodWhiteboardComponent, BenchmarkNoteComponent],
   providers: [WodScoresStore],
   templateUrl: './wod-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush

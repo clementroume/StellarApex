@@ -331,7 +331,15 @@ only on rings, parallettes or parallel bars; required there by `SUPPORT_ON_RINGS
   `WodPreviewResponse {wod, advisories}`: `advisories` are points to check, never blocking (`service/WodAdvisories`,
   lot E audit § 8): a line of the rounds without quantity, a metcon implement without load, a % of RM on a movement
   that takes no load, a Scaled line identical to the RX one, a line done by the men or the women of a team without an
-  imposed composition, unequal AMRAP rounds (`{code, line}`, lines numbered from 1).
+  imposed composition, unequal AMRAP rounds (`{code, line}`, lines numbered from 1). `benchmark {id, title}`: the
+  public WOD it reads as (below), null when none.
+* `GET /{id}/benchmark` (readers of the WOD, A12 / D320): the public WOD this one reads as, 204 when none (or when it is
+  public itself). `service/WodSignature` (pure) compares a skeleton (format, sub-category, scoring, rounds, schemes,
+  work / rest, team, blocks, and every line in order: movement, variant key, reps, calories, durations, sets, % RM)
+  and the measured values within 10 % (loads in kg by the exact conversion: 95 lb = 43 kg, 40 or 45 kg still match;
+  box heights through their equivalence; distances, carried load). Titles, texts, family, time caps, the Scaled
+  version, standards and tie-breaks never count. `BenchmarkService` indexes the public WODs in memory on first use and
+  drops the index after a public WOD is created, updated or deleted; the oldest match wins. Scores stay on their WOD.
 * Phase 8 rules: For Load sets / scheme of several movements are scored `LOAD` (sum of each line's best set) or `NONE`,
   never `WEIGHT` (V22 moved the existing ones and their scores, V23 their PRs); a line's team split agrees with the team mode (synchro:
   never `EACH` / `EACH_IN_TURN`; a team max: `TOTAL` only, `error.wod.team.split`); `ImplementSizes` also sends the wall

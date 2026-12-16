@@ -3,6 +3,7 @@ package apex.stellar.aldebaran.controller;
 import apex.stellar.aldebaran.dto.WodCopyRequest;
 import apex.stellar.aldebaran.dto.WodFacetsResponse;
 import apex.stellar.aldebaran.dto.WodReferenceData;
+import apex.stellar.aldebaran.dto.WodBenchmark;
 import apex.stellar.aldebaran.dto.WodPreviewResponse;
 import apex.stellar.aldebaran.dto.WodRequest;
 import apex.stellar.aldebaran.dto.WodResponse;
@@ -12,6 +13,7 @@ import apex.stellar.aldebaran.model.entities.Wod.WodStructure;
 import apex.stellar.aldebaran.model.entities.Wod.WodType;
 import apex.stellar.aldebaran.model.enums.WodScope;
 import apex.stellar.aldebaran.security.AldebaranUserPrincipal;
+import apex.stellar.aldebaran.service.BenchmarkService;
 import apex.stellar.aldebaran.service.WodCapabilityService;
 import apex.stellar.aldebaran.service.WodService;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -48,6 +50,7 @@ public class WodController {
 
   private final WodService wodService;
   private final WodCapabilityService wodCapabilityService;
+  private final BenchmarkService benchmarkService;
 
   /**
    * Retrieves a list of available WODs with optional filtering and pagination.
@@ -144,6 +147,21 @@ public class WodController {
 
     return ResponseEntity.ok(
         wodCapabilityService.withCapabilities(wodService.getWodDetail(id), principal));
+  }
+
+  /**
+   * The public WOD a WOD reads as (A12, D320): same skeleton, measured values within 10 %.
+   *
+   * @param id The WOD.
+   * @return 200 with the benchmark, 204 when it reads as none (or is public itself).
+   */
+  @GetMapping("/{id}/benchmark")
+  @PreAuthorize("@wodSecurity.canRead(#id, principal)")
+  public ResponseEntity<WodBenchmark> getBenchmark(@PathVariable Long id) {
+    return benchmarkService
+        .of(id)
+        .map(ResponseEntity::ok)
+        .orElseGet(() -> ResponseEntity.noContent().build());
   }
 
   /**

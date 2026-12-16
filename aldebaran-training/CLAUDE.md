@@ -55,6 +55,9 @@ Docker required).
   application clock shifted to UTC+14 (`config/ValidationClockConfig`): clients send the athlete's local
   day, the server runs in UTC. PostgreSQL cannot type a null date parameter: pass
   `SessionRepository.NO_START` / `NO_END` instead of null.
+- Benchmarks (A12, D320): `service/WodSignature` (pure) + `BenchmarkService` (in-memory index of the public WODs,
+  dropped after commit when `WodService` writes a public WOD; a public WOD saved another way must call
+  `invalidateAfterCommit`), read by `GET /wods/{id}/benchmark` and the preview.
 - Per-user flags for the UI (`WodCapabilities`, `ScoreCapabilities`) are computed by
   `service/WodCapabilityService` / `ScoreCapabilityService` per request, never inside cached methods
   (`WodService.getWodDetail` is `@Cacheable`). `ScoreCapabilityService.forViewer` also hides others'

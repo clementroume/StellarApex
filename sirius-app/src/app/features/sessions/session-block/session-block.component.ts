@@ -1,3 +1,4 @@
+import {BenchmarkNoteComponent} from '../../wods/benchmark-note/benchmark-note.component';
 import {ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {RouterLink} from '@angular/router';
@@ -32,7 +33,7 @@ import {heroCheckBadge, heroClock, heroPlus, heroTrophy} from '@ng-icons/heroico
   viewProviders: [provideIcons({heroCheckBadge, heroClock, heroPlus, heroTrophy})],
   selector: 'app-session-block',
   standalone: true,
-  imports: [RouterLink, TranslatePipe, NgIcon, HlmBadge, HlmButton, ScoreHistoryComponent, ScoreFormComponent,
+  imports: [BenchmarkNoteComponent, RouterLink, TranslatePipe, NgIcon, HlmBadge, HlmButton, ScoreHistoryComponent, ScoreFormComponent,
     ScoreLeaderboardComponent,
     WodWhiteboardComponent],
   providers: [WodScoresStore],
