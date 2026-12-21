@@ -11,6 +11,7 @@ import apex.stellar.antares.mapper.UserMapper;
 import apex.stellar.antares.model.PlatformRole;
 import apex.stellar.antares.model.User;
 import apex.stellar.antares.repository.jpa.UserRepository;
+import apex.stellar.antares.service.RefreshTokenService.Renewal;
 import apex.stellar.sol.problem.DataConflictException;
 import apex.stellar.sol.problem.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletResponse;
@@ -149,24 +150,24 @@ public class AuthenticationService {
   }
 
   /**
-   * Refreshes JWT tokens using the provided refresh token.
+   * Refreshes JWT tokens using the provided refresh token. When a parallel request (another tab, for
+   * instance) has just replaced this token, only a new access token is issued: the refresh cookie
+   * comes from the request that replaced it (D330).
    *
    * @param oldRefreshToken The (raw) old refresh token from the user's cookie.
    * @param response The HTTP response to set new cookies.
    * @return TokenRefreshResponse containing the new access token.
-   * @throws ResourceNotFoundException if the refresh token is not found in Redis.
+   * @throws ResourceNotFoundException if the refresh token opens no session.
    */
   @Transactional
   public TokenRefreshResponse refreshToken(String oldRefreshToken, HttpServletResponse response) {
 
-    String newAccessToken =
-        issueTokensAndSetCookies(
-            refreshTokenService
-                .findUserByToken(oldRefreshToken)
-                .orElseThrow(() -> new ResourceNotFoundException("error.token.refresh.notfound")),
-            response);
+    Renewal renewal =
+        refreshTokenService
+            .renew(oldRefreshToken, user -> true)
+            .orElseThrow(() -> new ResourceNotFoundException("error.token.refresh.notfound"));
 
-    return new TokenRefreshResponse(newAccessToken);
+    return new TokenRefreshResponse(setRenewedCookies(renewal, response));
   }
 
   /**
@@ -176,7 +177,7 @@ public class AuthenticationService {
    * tokens are rotated: Traefik copies the new cookies to the browser on a granted request only, so
    * rotating another user's refresh token would sign them out of Sirius. A page fires its requests
    * in parallel with the same cookies: the token replaced by the first one still grants the others
-   * for a few seconds, without renewing again ({@link RefreshTokenService#ROTATION_GRACE}).
+   * for a few seconds ({@link RefreshTokenService#ROTATION_GRACE}).
    *
    * @param refreshToken The (raw) refresh token from the user's cookie.
    * @param response The HTTP response to set the new cookies.
@@ -184,19 +185,29 @@ public class AuthenticationService {
    */
   @Transactional
   public Optional<User> refreshAdminSession(String refreshToken, HttpServletResponse response) {
-    Optional<User> admin =
-        refreshTokenService
-            .findUserByToken(refreshToken)
-            .filter(user -> user.getPlatformRole() == PlatformRole.ADMIN);
-    if (admin.isPresent()) {
-      refreshTokenService.rememberRotated(refreshToken, admin.get());
-      issueTokensAndSetCookies(admin.get(), response);
-      return admin;
-    }
-    // A parallel request of the same page renewed it: granted, its new cookies are on their way
-    return refreshTokenService
-        .findUserByRecentlyRotatedToken(refreshToken)
-        .filter(user -> user.getPlatformRole() == PlatformRole.ADMIN);
+    Optional<Renewal> renewal =
+        refreshTokenService.renew(
+            refreshToken, user -> user.getPlatformRole() == PlatformRole.ADMIN);
+    renewal.ifPresent(renewed -> setRenewedCookies(renewed, response));
+    return renewal.map(Renewal::user);
+  }
+
+  /**
+   * Logs out the owner of a refresh token, for a browser whose access token has expired (D331). The
+   * cookies are cleared even when the token opens no session any more.
+   *
+   * @param refreshToken The (raw) refresh token from the cookie, or null.
+   * @param response The HTTP response to clear cookies.
+   */
+  public void logout(String refreshToken, HttpServletResponse response) {
+    Optional.ofNullable(refreshToken)
+        .flatMap(refreshTokenService::findUserByToken)
+        .ifPresentOrElse(
+            user -> logout(user, response),
+            () -> {
+              cookieService.clearCookie(SupportSessionService.COOKIE_NAME, response);
+              clearSessionCookies(response);
+            });
   }
 
   /**
@@ -210,6 +221,10 @@ public class AuthenticationService {
 
     refreshTokenService.deleteTokenForUser(currentUser);
     supportSessionService.endActiveSessions(currentUser, response);
+    clearSessionCookies(response);
+  }
+
+  private void clearSessionCookies(HttpServletResponse response) {
     cookieService.clearCookie(jwtService.getAccessTokenCookieName(), response);
     cookieService.clearCookie(jwtService.getRefreshTokenCookieName(), response);
   }
@@ -235,20 +250,32 @@ public class AuthenticationService {
    */
   private String issueTokensAndSetCookies(User user, HttpServletResponse response) {
 
-    String accessToken = jwtService.generateToken(user);
+    String accessToken = setAccessCookie(user, response);
+    setRefreshCookie(refreshTokenService.createRefreshToken(user), response);
+    return accessToken;
+  }
 
+  /** A new access token, plus the new refresh token when this request is the one that rotated it. */
+  private String setRenewedCookies(Renewal renewal, HttpServletResponse response) {
+    renewal.refreshToken().ifPresent(token -> setRefreshCookie(token, response));
+    return setAccessCookie(renewal.user(), response);
+  }
+
+  private String setAccessCookie(User user, HttpServletResponse response) {
+    String accessToken = jwtService.generateToken(user);
     cookieService.addCookie(
         jwtService.getAccessTokenCookieName(),
         accessToken,
         jwtService.getAccessTokenDurationMs(),
         response);
+    return accessToken;
+  }
 
+  private void setRefreshCookie(String refreshToken, HttpServletResponse response) {
     cookieService.addCookie(
         jwtService.getRefreshTokenCookieName(),
-        refreshTokenService.createRefreshToken(user),
+        refreshToken,
         jwtService.getRefreshTokenDurationMs(),
         response);
-
-    return accessToken;
   }
 }

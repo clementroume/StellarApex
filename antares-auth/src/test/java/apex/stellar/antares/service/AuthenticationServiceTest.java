@@ -16,6 +16,7 @@ import apex.stellar.antares.mapper.UserMapper;
 import apex.stellar.antares.model.PlatformRole;
 import apex.stellar.antares.model.User;
 import apex.stellar.antares.repository.jpa.UserRepository;
+import apex.stellar.antares.service.RefreshTokenService.Renewal;
 import apex.stellar.sol.problem.DataConflictException;
 import apex.stellar.sol.problem.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletResponse;
@@ -223,9 +224,9 @@ class AuthenticationServiceTest {
     String oldToken = "valid-refresh-token";
     User user = new User();
 
-    when(refreshTokenService.findUserByToken(oldToken)).thenReturn(Optional.of(user));
+    when(refreshTokenService.renew(eq(oldToken), any()))
+        .thenReturn(Optional.of(new Renewal(user, Optional.of("new-refresh-token"))));
     when(jwtService.generateToken(user)).thenReturn("new-access-token");
-    when(refreshTokenService.createRefreshToken(user)).thenReturn("new-refresh-token");
 
     // When
     TokenRefreshResponse response =
@@ -236,6 +237,23 @@ class AuthenticationServiceTest {
     assertEquals("new-access-token", response.accessToken());
     verify(cookieService)
         .addCookie(eq(accessToken), eq("new-access-token"), anyLong(), eq(httpServletResponse));
+    verify(cookieService)
+        .addCookie(eq(refreshToken), eq("new-refresh-token"), anyLong(), eq(httpServletResponse));
+  }
+
+  @Test
+  @DisplayName("refreshToken: only a new access cookie when a parallel request rotated the token")
+  void testRefreshToken_JustReplaced() {
+    User user = new User();
+    when(refreshTokenService.renew(eq("replaced"), any()))
+        .thenReturn(Optional.of(new Renewal(user, Optional.empty())));
+    when(jwtService.generateToken(user)).thenReturn("new-access-token");
+
+    authenticationService.refreshToken("replaced", httpServletResponse);
+
+    verify(cookieService)
+        .addCookie(eq(accessToken), eq("new-access-token"), anyLong(), eq(httpServletResponse));
+    verify(cookieService, never()).addCookie(eq(refreshToken), any(), anyLong(), any());
   }
 
   @Test
@@ -243,7 +261,7 @@ class AuthenticationServiceTest {
   void testRefreshToken_NotFound() {
     // Given
     String oldToken = "invalid-token";
-    when(refreshTokenService.findUserByToken(oldToken)).thenReturn(Optional.empty());
+    when(refreshTokenService.renew(eq(oldToken), any())).thenReturn(Optional.empty());
 
     // When / Then
     assertThrows(

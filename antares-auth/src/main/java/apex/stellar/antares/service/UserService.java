@@ -230,6 +230,8 @@ public class UserService {
 
     // 3. Update password
     currentUser.setPassword(passwordEncoder.encode(request.newPassword()));
+    // Before dating the change: a refresh already running ends first, so its access token is older
+    refreshTokenService.deleteTokenForUser(currentUser);
     currentUser.setPasswordChangedAt(clock.instant());
     userRepository.save(currentUser);
   }

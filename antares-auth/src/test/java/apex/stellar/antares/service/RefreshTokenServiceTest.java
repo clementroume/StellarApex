@@ -13,15 +13,19 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 
 @ExtendWith(MockitoExtension.class)
 class RefreshTokenServiceTest {
@@ -29,6 +33,8 @@ class RefreshTokenServiceTest {
   @Mock private RefreshTokenRepository refreshTokenRepository;
   @Mock private UserRepository userRepository;
   @Mock private JwtProperties jwtProperties;
+  @Mock private StringRedisTemplate redisTemplate;
+  @Mock private ValueOperations<String, String> values;
 
   @InjectMocks private RefreshTokenService refreshTokenService;
 
@@ -61,8 +67,9 @@ class RefreshTokenServiceTest {
     assertNotNull(rawToken);
     String hashedToken = hashValue(rawToken);
 
-    // 1. Verify that we try to delete the old token
-    verify(refreshTokenRepository).findByUserId(user.getId());
+    // 1. Verify that we try to delete the old token, under the user's lock
+    verify(userRepository).lockById(user.getId());
+    verify(refreshTokenRepository).findAllByUserId(user.getId());
 
     // 2. Capture the saved object to verify its properties
     ArgumentCaptor<RefreshToken> tokenCaptor = ArgumentCaptor.forClass(RefreshToken.class);
@@ -72,6 +79,37 @@ class RefreshTokenServiceTest {
     assertEquals(hashedToken, savedToken.getId()); // ID must be the hash
     assertEquals(user.getId(), savedToken.getUserId());
     assertEquals(604800L, savedToken.getExpiration()); // 7 days in seconds
+  }
+
+  @Test
+  @DisplayName("renew: the old token leads to a live one at every moment (saved, linked, deleted)")
+  void renew_shouldNeverLeaveAGap() {
+    User user = new User();
+    user.setId(1L);
+    String hash = hashValue("old");
+    RefreshToken old = RefreshToken.builder().id(hash).userId(1L).build();
+    when(refreshTokenRepository.findById(hash)).thenReturn(Optional.of(old));
+    when(refreshTokenRepository.existsById(hash)).thenReturn(true);
+    when(refreshTokenRepository.findAllByUserId(1L)).thenReturn(List.of(old));
+    when(userRepository.lockById(1L)).thenReturn(Optional.of(1L));
+    when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+    when(redisTemplate.opsForValue()).thenReturn(values);
+    when(jwtProperties.refreshToken())
+        .thenReturn(new JwtProperties.RefreshToken(604800000L, "refresh"));
+
+    String renewed =
+        refreshTokenService.renew("old", u -> true).orElseThrow().refreshToken().orElseThrow();
+
+    InOrder order = inOrder(userRepository, refreshTokenRepository, values);
+    order.verify(userRepository).lockById(1L);
+    order.verify(refreshTokenRepository).save(any());
+    order
+        .verify(values)
+        .set(
+            RefreshTokenService.ROTATED_PREFIX + hash,
+            hashValue(renewed),
+            RefreshTokenService.ROTATION_GRACE);
+    order.verify(refreshTokenRepository).deleteAll(List.of(old));
   }
 
   @Test
@@ -106,6 +144,7 @@ class RefreshTokenServiceTest {
     String hashedToken = hashValue(rawToken);
 
     when(refreshTokenRepository.findById(hashedToken)).thenReturn(Optional.empty());
+    when(redisTemplate.opsForValue()).thenReturn(values);
 
     // When
     Optional<User> result = refreshTokenService.findUserByToken(rawToken);
@@ -123,27 +162,12 @@ class RefreshTokenServiceTest {
     user.setId(10L);
     RefreshToken existingToken = RefreshToken.builder().id("someHash").userId(10L).build();
 
-    when(refreshTokenRepository.findByUserId(10L)).thenReturn(Optional.of(existingToken));
+    when(refreshTokenRepository.findAllByUserId(10L)).thenReturn(List.of(existingToken));
 
     // When
     refreshTokenService.deleteTokenForUser(user);
 
     // Then
-    verify(refreshTokenRepository).delete(existingToken);
-  }
-
-  @Test
-  @DisplayName("deleteTokenForUser: should do nothing if no token found")
-  void deleteTokenForUser_shouldDoNothing_whenEmpty() {
-    // Given
-    User user = new User();
-    user.setId(20L);
-    when(refreshTokenRepository.findByUserId(20L)).thenReturn(Optional.empty());
-
-    // When
-    refreshTokenService.deleteTokenForUser(user);
-
-    // Then
-    verify(refreshTokenRepository, never()).delete(any());
+    verify(refreshTokenRepository).deleteAll(List.of(existingToken));
   }
 }

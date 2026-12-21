@@ -1,7 +1,7 @@
-import {HttpClient} from '@angular/common/http';
+import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {computed, inject, Injectable, signal} from '@angular/core';
 import {Router} from '@angular/router';
-import {catchError, Observable, of, tap} from 'rxjs';
+import {catchError, finalize, Observable, of, shareReplay, switchMap, tap, throwError} from 'rxjs';
 import {environment} from '../../../../environments/environment';
 import {UserResponse} from '../models/user.model';
 import {
@@ -20,6 +20,7 @@ export class AuthService {
   private readonly router = inject(Router);
 
   private readonly _currentUser = signal<UserResponse | null | undefined>(undefined);
+  private refreshInFlight: Observable<TokenRefreshResponse> | null = null;
   public readonly currentUser = this._currentUser.asReadonly();
   public readonly isAuthenticated = computed(() => !!this._currentUser());
 
@@ -89,8 +90,24 @@ export class AuthService {
     return this.http.post<void>(this.buildUrl('/auth/email/verify'), payload);
   }
 
-  refreshToken(): Observable<TokenRefreshResponse> {
-    return this.http.post<TokenRefreshResponse>(this.buildUrl('/auth/refresh-token'), {});
+  /**
+   * Renews the session cookies. One refresh at a time: the requests refused together share it (Antares
+   * keeps a single refresh token per user), and a later one starts a new refresh. Never cancelled when
+   * its callers go away, or the browser would drop the new cookies. A refused refresh (4xx) signs a known
+   * user out, once; an anonymous load has nothing to sign out (authGuard redirects), and an outage
+   * (5xx, network) keeps the session: the next request tries again.
+   */
+  refreshSession(): Observable<TokenRefreshResponse> {
+    return this.refreshInFlight ??= this.http.post<TokenRefreshResponse>(this.buildUrl('/auth/refresh-token'), {}).pipe(
+      catchError((error: HttpErrorResponse) => this.isAuthenticated() && error.status >= 400 && error.status < 500
+        ? this.logout().pipe(switchMap(() => {
+          void this.router.navigate(['/auth/login'], {queryParams: {returnUrl: this.router.url}});
+          return throwError(() => error);
+        }))
+        : throwError(() => error)),
+      finalize(() => this.refreshInFlight = null),
+      shareReplay(1)
+    );
   }
 
   /**

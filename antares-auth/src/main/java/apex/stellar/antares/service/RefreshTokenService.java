@@ -8,16 +8,24 @@ import apex.stellar.antares.repository.redis.RefreshTokenRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
-import java.util.Base64;
-import java.util.Optional;
 import java.time.Duration;
+import java.util.Base64;
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Service for managing the lifecycle of refresh tokens using Spring Data Redis.
+ *
+ * <p>A user has one session, hence one refresh token. Every write first locks the user's row for the
+ * transaction ({@link UserRepository#lockById}): two parallel refreshes would otherwise leave two
+ * live tokens, one of them surviving the logout, and a refresh in flight would bring back a session
+ * that has just ended (D330).
  */
 @Service
 @RequiredArgsConstructor
@@ -28,14 +36,24 @@ public class RefreshTokenService {
   private final JwtProperties jwtProperties;
   private final StringRedisTemplate redisTemplate;
 
-  /** Key of a refresh token just replaced by the admin forward-auth (D313), to its user id. */
+  /** Key of a refresh token just replaced (hashed), to the hash of its successor. */
   static final String ROTATED_PREFIX = "refresh_token_rotated:";
 
   /**
-   * How long a replaced token still opens the admin tools: the parallel requests of one page,
-   * sent with the same cookies, arrive while the first one renews the session.
+   * How long a replaced token still identifies its session: the parallel requests of one page or of
+   * several tabs, sent with the same cookies, arrive while the first one renews it (D313, D330).
    */
   static final Duration ROTATION_GRACE = Duration.ofSeconds(30);
+
+  /**
+   * A renewed session.
+   *
+   * @param user The user.
+   * @param refreshToken The new raw refresh token; empty when a parallel request has just replaced
+   *     the token: only that one hands out the new cookie, so the browser ends up with the live token
+   *     whatever the order of the responses.
+   */
+  public record Renewal(User user, Optional<String> refreshToken) {}
 
   /**
    * Creates a new refresh token for the given user.
@@ -44,15 +62,18 @@ public class RefreshTokenService {
    * @param user The user.
    * @return The raw token string.
    */
+  @Transactional
   public String createRefreshToken(User user) {
-    // 1. Invalidate previous session
+    // Invalidate previous session (locks the user)
     deleteTokenForUser(user);
+    return saveNewToken(user);
+  }
 
-    // 2. Generate and Hash token
+  /** Generates a token and saves its hash; the user's row is locked. */
+  private String saveNewToken(User user) {
     String rawToken = UUID.randomUUID().toString();
     String hashedToken = hashValue(rawToken);
 
-    // 3. Save to Redis via Repository
     RefreshToken token = RefreshToken.builder()
         .id(hashedToken)
         .userId(user.getId())
@@ -65,56 +86,77 @@ public class RefreshTokenService {
   }
 
   /**
-   * Finds a user associated with a raw refresh token.
+   * Renews a session with its refresh token: the token is replaced, or left alone when a parallel
+   * request replaced it less than {@link #ROTATION_GRACE} ago.
+   *
+   * @param rawToken The raw token from the cookie.
+   * @param allowed Whether this user may renew here; otherwise their token is left untouched.
+   * @return The renewal, or empty when the token opens no session.
+   */
+  @Transactional
+  public Optional<Renewal> renew(String rawToken, Predicate<User> allowed) {
+    String hashedToken = hashValue(rawToken);
+
+    Optional<User> user =
+        findUserId(hashedToken)
+            .flatMap(userRepository::lockById)
+            .flatMap(userRepository::findById)
+            .filter(allowed);
+    // Read again under the lock: the session may have been renewed or ended while waiting for it
+    if (user.isEmpty() || findUserId(hashedToken).isEmpty()) {
+      return Optional.empty();
+    }
+    if (!refreshTokenRepository.existsById(hashedToken)) {
+      return Optional.of(new Renewal(user.get(), Optional.empty()));
+    }
+
+    // In this order: a parallel request looks the old token up before waiting for the lock, so it
+    // must lead to a live one at every moment
+    List<RefreshToken> previous = refreshTokenRepository.findAllByUserId(user.get().getId());
+    String newToken = saveNewToken(user.get());
+    redisTemplate
+        .opsForValue()
+        .set(ROTATED_PREFIX + hashedToken, hashValue(newToken), ROTATION_GRACE);
+    refreshTokenRepository.deleteAll(previous);
+    return Optional.of(new Renewal(user.get(), Optional.of(newToken)));
+  }
+
+  /**
+   * Finds the user whose live session a raw refresh token belongs to, just replaced or not.
    *
    * @param rawToken The raw token from cookie.
    * @return The User if found and valid.
    */
   public Optional<User> findUserByToken(String rawToken) {
-    String hashedToken = hashValue(rawToken);
-
-    return refreshTokenRepository.findById(hashedToken)
-        .flatMap(refreshToken -> userRepository.findById(refreshToken.getUserId()));
+    return findUserId(hashValue(rawToken)).flatMap(userRepository::findById);
   }
 
   /**
-   * Remembers a refresh token about to be replaced by the admin forward-auth, for {@link
-   * #ROTATION_GRACE} (D313).
-   *
-   * @param rawToken The raw token being replaced.
-   * @param user Its user.
-   */
-  public void rememberRotated(String rawToken, User user) {
-    redisTemplate
-        .opsForValue()
-        .set(ROTATED_PREFIX + hashValue(rawToken), user.getId().toString(), ROTATION_GRACE);
-  }
-
-  /**
-   * The user of a refresh token replaced less than {@link #ROTATION_GRACE} ago by the admin
-   * forward-auth, while their session still exists (a logout or a password reset ends it at once).
-   *
-   * @param rawToken The raw token from the cookie.
-   * @return The user, or empty.
-   */
-  public Optional<User> findUserByRecentlyRotatedToken(String rawToken) {
-    String userId = redisTemplate.opsForValue().get(ROTATED_PREFIX + hashValue(rawToken));
-    if (userId == null) {
-      return Optional.empty();
-    }
-    Long id = Long.valueOf(userId);
-    return refreshTokenRepository.findByUserId(id).flatMap(current -> userRepository.findById(id));
-  }
-
-  /**
-   * Deletes the refresh token associated with a user.
+   * Ends the session of a user: deletes their refresh token, which also ends the grace of the one it
+   * replaced. Inside a transaction, no refresh can run until it is over.
    *
    * @param user The user.
    */
+  @Transactional
   public void deleteTokenForUser(User user) {
-    // Thanks to @Indexed on userId, we can find the token by user ID efficiently
-    refreshTokenRepository.findByUserId(user.getId())
-        .ifPresent(refreshTokenRepository::delete);
+    userRepository.lockById(user.getId());
+    refreshTokenRepository.deleteAll(refreshTokenRepository.findAllByUserId(user.getId()));
+  }
+
+  /**
+   * The user id behind a live token, or behind a replaced one as long as the session goes on: its
+   * successors are followed (each for {@link #ROTATION_GRACE}) up to the live token.
+   */
+  private Optional<Long> findUserId(String hashedToken) {
+    String hash = hashedToken;
+    while (hash != null) {
+      Optional<RefreshToken> live = refreshTokenRepository.findById(hash);
+      if (live.isPresent()) {
+        return live.map(RefreshToken::getUserId);
+      }
+      hash = redisTemplate.opsForValue().get(ROTATED_PREFIX + hash);
+    }
+    return Optional.empty();
   }
 
   private String hashValue(String value) {
