@@ -79,6 +79,12 @@ runs unit tests and `*IT` (Testcontainers, Docker required). Shared contracts co
 - No valid access token on a protected endpoint → 401 ProblemDetail from
   `config/ProblemDetailAuthenticationEntryPoint` (Sirius refreshes only on 401); authenticated but
   forbidden → 403. Never fall back to Spring's default 403 entry point.
+- Refresh tokens (`RefreshTokenService`, D330): one per user, hashes only in Redis. Every write locks the user's row
+  first (`UserRepository.lockById`), so parallel refreshes never leave two live tokens and a refresh in flight never
+  revives an ended session. A replaced token stays usable 30 s through its successors up to the live token
+  (`ROTATION_GRACE`): the response then carries an access cookie but no refresh cookie, so the browser keeps the live
+  one in any response order. Dating a password change comes after `deleteTokenForUser` (lock). Logout falls back to the
+  refresh token when the access token has expired (D331). Covered by `RefreshTokenRaceIT`.
 - CSRF: double-submit cookie (`csrf.spa()`). The `XSRF-TOKEN` must stay stable: `SecurityConfig` sets a
   no-op `sessionAuthenticationStrategy`, because the default one rotates the token on every request
   authenticated by `JwtAuthenticationFilter` (a GET landing during a POST invalidated it). A rejection is

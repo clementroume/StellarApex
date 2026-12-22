@@ -119,11 +119,12 @@ public class PasswordResetService {
             .orElseThrow(() -> new BusinessRuleException("error.token.invalid"));
 
     user.setPassword(passwordEncoder.encode(request.newPassword()));
+    // Before dating the change: a refresh already running ends first, so its access token is older
+    refreshTokenService.deleteTokenForUser(user);
     user.setPasswordChangedAt(clock.instant());
     user.setEmailVerified(true);
     userRepository.save(user);
 
-    refreshTokenService.deleteTokenForUser(user);
     loginAttemptService.loginSucceeded(user.getEmail());
     Cache users = cacheManager.getCache("users");
     if (users != null) {

@@ -133,10 +133,11 @@ class AuthenticationControllerVerifyIT extends BaseIntegrationTest {
         .perform(get("/antares/auth/verify/admin").cookie(refresh))
         .andExpect(status().isOk())
         .andExpect(cookie().doesNotExist("stellar_refresh_token"));
-    // ...but never through the refresh endpoint
+    // ...through the refresh endpoint too, without a refresh cookie either (D330)
     mockMvc
         .perform(post("/antares/auth/refresh-token").secure(true).cookie(refresh))
-        .andExpect(status().isNotFound());
+        .andExpect(status().isOk())
+        .andExpect(cookie().doesNotExist("stellar_refresh_token"));
 
     // Once the session ends (logout, password reset), the old token grants nothing
     refreshTokenRepository.deleteAll();

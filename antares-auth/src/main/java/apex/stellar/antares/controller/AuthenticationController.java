@@ -247,9 +247,11 @@ public class AuthenticationController {
   }
 
   /**
-   * Handles POST requests to log out the currently authenticated user.
+   * Handles POST requests to log out the current user: the authenticated one or, when the access
+   * token has expired, the owner of the refresh token (D331). Always clears the cookies.
    *
-   * @param authentication The Spring Security authentication object (injected).
+   * @param authentication The Spring Security authentication object (injected), null if none.
+   * @param request The HTTP request, used to read the refresh token cookie.
    * @param response The HTTP response, used to clear auth cookies.
    * @return A ResponseEntity with status 200 (OK).
    */
@@ -259,17 +261,19 @@ public class AuthenticationController {
       description = "Invalidates the session, ends any active support session and clears cookies.")
   @ApiResponses(
       value = {
-        @ApiResponse(responseCode = "200", description = "Logged out successfully"),
         @ApiResponse(
-            responseCode = "401",
-            description = "Unauthorized - User was not logged in",
-            content = @Content(schema = @Schema(hidden = true)))
+            responseCode = "200",
+            description = "Logged out (also when no session was open any more)")
       })
   public ResponseEntity<@NonNull Void> logout(
-      Authentication authentication, HttpServletResponse response) {
+      Authentication authentication, HttpServletRequest request, HttpServletResponse response) {
 
-    User currentUser = (User) authentication.getPrincipal();
-    authenticationService.logout(currentUser, response);
+    if (authentication != null && authentication.getPrincipal() instanceof User currentUser) {
+      authenticationService.logout(currentUser, response);
+    } else {
+      authenticationService.logout(
+          jwtService.getJwtFromCookies(request, jwtService.getRefreshTokenCookieName()), response);
+    }
     csrfTokenRotator.rotate(response);
 
     return ResponseEntity.ok().build();

@@ -1,7 +1,7 @@
 package apex.stellar.antares.repository.redis;
 
 import apex.stellar.antares.model.RefreshToken;
-import java.util.Optional;
+import java.util.List;
 import org.jspecify.annotations.NonNull;
 import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
@@ -17,10 +17,11 @@ public interface RefreshTokenRepository
     extends CrudRepository<@NonNull RefreshToken, @NonNull String> {
 
   /**
-   * Retrieves a refresh token using the secondary index on User ID.
+   * Retrieves the refresh tokens of a user (one at most, see {@code RefreshTokenService}) using the
+   * secondary index on User ID.
    *
    * @param userId the ID of the user.
-   * @return an {@link Optional} containing the token if found.
+   * @return the tokens found.
    */
-  Optional<RefreshToken> findByUserId(Long userId);
+  List<RefreshToken> findAllByUserId(Long userId);
 }

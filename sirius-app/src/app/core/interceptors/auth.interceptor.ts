@@ -1,6 +1,5 @@
 import {HttpErrorResponse, HttpHandlerFn, HttpInterceptorFn, HttpRequest} from '@angular/common/http';
 import {inject, Injector} from '@angular/core';
-import {Router} from '@angular/router';
 import {catchError, switchMap, throwError} from 'rxjs';
 import {environment} from '../../../environments/environment';
 import {AuthService} from '../../api/antares/services/auth.service';
@@ -9,12 +8,15 @@ import {SupportSessionService} from '../services/support-session.service';
 
 const CSRF_INVALID = 'CSRF_INVALID';
 
-const isApiUrl = (url: string): boolean => url.startsWith(environment.authUrl) || url.startsWith(environment.trainingUrl);
+const isSupportSessionExpired = (error: HttpErrorResponse): boolean =>
+  error.status === 401 && error.error?.code === SUPPORT_SESSION_EXPIRED;
+
+const API_URLS = [environment.authUrl, environment.trainingUrl, environment.planningUrl];
+const isApiUrl = (url: string): boolean => API_URLS.some(api => url.startsWith(api));
 const isAuthUrl = (url: string): boolean => url.startsWith(`${environment.authUrl}/auth/`);
 
 export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, next: HttpHandlerFn) => {
   const authService = inject(AuthService);
-  const router = inject(Router);
   // Resolved lazily: SupportSessionService depends on TranslateService, whose translation loading
   // goes through this interceptor (eager injection is a circular dependency, NG0200).
   const injector = inject(Injector);
@@ -24,43 +26,30 @@ export const authInterceptor: HttpInterceptorFn = (req: HttpRequest<unknown>, ne
     ? req.clone({withCredentials: true})
     : req;
 
-  return next(authorizedReq).pipe(
+  // An expired support session must never be refreshed into the admin identity: reset instead. Also
+  // checked on a retried request: the access token of the admin may expire together with the session.
+  const send = () => next(authorizedReq).pipe(
     catchError((error: HttpErrorResponse) => {
-      // An expired support session must never be refreshed into the admin identity: reset instead.
-      if (error.status === 401 && error.error?.code === SUPPORT_SESSION_EXPIRED) {
-        injector.get(SupportSessionService).handleExpired();
-        return throwError(() => error);
-      }
+      if (isSupportSessionExpired(error)) injector.get(SupportSessionService).handleExpired();
+      return throwError(() => error);
+    })
+  );
 
+  return send().pipe(
+    catchError((error: HttpErrorResponse) => {
       // Rejected XSRF token (stale or missing cookie): fetch one and retry once. Never a logout.
       if (error.status === 403 && error.error?.code === CSRF_INVALID && req.url.startsWith(environment.authUrl)) {
-        // The retry goes straight to `next`, so a second rejection is not caught here again.
-        return authService.ensureCsrfToken().pipe(switchMap(() => next(authorizedReq)));
+        // The retry is not caught here again: a second rejection goes to the caller.
+        return authService.ensureCsrfToken().pipe(switchMap(send));
       }
-      // If the error is not a 401, or if it's on a non-API or auth URL, re-throw it.
-      if (error.status !== 401 || !isApiUrl(req.url) || isAuthUrl(req.url)) {
+      // Only a 401 on a protected API route is worth a refresh.
+      if (error.status !== 401 || isSupportSessionExpired(error) || !isApiUrl(req.url) || isAuthUrl(req.url)) {
         return throwError(() => error);
       }
 
-      // It's a 401 error on a protected API route, attempt to refresh the token.
-      return authService.refreshToken().pipe(
-        switchMap(() => {
-          // If the refresh is successful, retry the original request.
-          // The browser will now have the new cookies set by the refresh response.
-          return next(authorizedReq);
-        }),
-        catchError((refreshErr: HttpErrorResponse) => {
-          // No known user (anonymous app load): nothing to log out, the caller (authGuard) redirects.
-          if (!authService.isAuthenticated()) {
-            return throwError(() => refreshErr);
-          }
-          // If the refresh fails, log the user out and redirect to the login page.
-          authService.logout().subscribe(() => {
-            void router.navigate(['/auth/login'], {queryParams: {returnUrl: router.url}});
-          });
-          return throwError(() => refreshErr);
-        })
-      );
+      // Shared by all the requests refused together; the retry then carries the new cookies. Signing out
+      // when the refresh fails is up to AuthService: an error of the retried request is not a logout.
+      return authService.refreshSession().pipe(switchMap(send));
     })
   );
 };

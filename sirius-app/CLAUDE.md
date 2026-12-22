@@ -119,8 +119,10 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
 - Admin support session: `core/services/support-session.service.ts` (start/end/expiry) and
   `core/layout/support-banner`. During a session `currentUser` IS the target (with `supportSession`),
   so rights follow automatically. `auth.interceptor` turns 401 `SUPPORT_SESSION_EXPIRED` into
-  `handleExpired()` and never refreshes it. Any other API 401 triggers one refresh + retry; a failed
-  refresh logs out only a known user (anonymous load: `authGuard` redirects).
+  `handleExpired()` and never refreshes it. Any other API 401 (Antares, Aldebaran, Rigel) goes
+  through `AuthService.refreshSession()`: one refresh in flight shared by all the refused requests, never cancelled,
+  then each is replayed (D329). A refused refresh (4xx, not an outage) logs out once, and only a known user (anonymous load: `authGuard`
+  redirects); a failed replay never logs out. A new backend = its URL in `API_URLS` of `auth.interceptor`.
 
 ## Code conventions (match existing files)
 

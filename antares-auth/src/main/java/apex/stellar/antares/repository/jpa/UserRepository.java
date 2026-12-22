@@ -49,6 +49,16 @@ public interface UserRepository extends JpaRepository<@NonNull User, @NonNull Lo
   boolean existsByPlatformRole(PlatformRole platformRole);
 
   /**
+   * Locks a user's row until the end of the transaction, so that the operations on their session
+   * (sign-in, refresh, sign-out, password change) run one at a time (D330).
+   *
+   * @param id the user id.
+   * @return the id, or empty when the account no longer exists.
+   */
+  @Query(value = "SELECT id FROM {h-schema}users WHERE id = :id FOR NO KEY UPDATE", nativeQuery = true)
+  Optional<Long> lockById(Long id);
+
+  /**
    * Finds the ids of users whose first name, last name or email matches a LIKE pattern
    * (case-insensitive, backslash as escape character), ordered by last name.
    *

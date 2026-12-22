@@ -101,8 +101,11 @@ docker compose logs -f antares-auth
   unlocks the login and marks the address verified. 400 for an unknown, used or expired token.
 * `POST /email/verify` (`{token}`): confirms the address (link valid 48 h, works signed out).
 * `POST /login`: Authenticate and receive HttpOnly session cookies.
-* `POST /logout`: Invalidate session, end any active support session and clear cookies.
-* `POST /refresh-token`: Use the refresh token (cookie) to get a new access token.
+* `POST /logout`: Invalidate session, end any active support session and clear cookies. With an expired
+  access token the user is found through the refresh token; always 200, cookies cleared.
+* `POST /refresh-token`: Use the refresh token (cookie) to get a new access token. The refresh token is replaced;
+  the replaced one still gets an access token for 30 s, but no refresh cookie (parallel tabs), as long as the session
+  lives: a logout, a password change or reset or a new sign-in ends it at once. 404 when it opens no session.
 * `GET /verify/admin`: Forward Auth for admin-only services (e.g., Grafana, Traefik). With no valid access
   token but an administrator's refresh token, it renews the session (new cookies, copied to the browser by
   Traefik's `addAuthCookiesToResponse`); another user's refresh token is never rotated there.
