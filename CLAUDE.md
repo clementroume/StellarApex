@@ -221,8 +221,8 @@ and a virtual programming); there is no "active gym" in requests.
   features (e.g. scores) over replicating rules client-side.
 
 Admin support session: a platform admin acts as a real (non-admin) user from Sirius `/admin/support`
-(`POST /antares/admin/support-sessions {userId, reason}`). Antares sets a separate 30-min, non
-refreshable `support_token` cookie (admin cookies untouched), records it in `support_sessions`, and
+(`POST /antares/admin/support-sessions {userId, reason}`). Antares sets a separate `support_token`
+cookie (30-min session, never refreshed; the cookie outlives it so expiry is refused, D332; admin cookies untouched), records it in `support_sessions`, and
 resolves requests as the target; writes are allowed and audited (`X-Auth-Actor-Id`). Expiry → 401
 ProblemDetail `code=SUPPORT_SESSION_EXPIRED`, never a silent fallback to admin; password change,
 account deletion and preference (language/theme/palette/unit system) updates → 403 `SUPPORT_SESSION_FORBIDDEN`

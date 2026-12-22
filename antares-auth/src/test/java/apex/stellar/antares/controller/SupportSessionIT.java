@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import apex.stellar.antares.config.BaseIntegrationTest;
 import apex.stellar.antares.config.JwtProperties;
+import apex.stellar.antares.dto.AuthenticationRequest;
 import apex.stellar.antares.dto.ChangePasswordRequest;
 import apex.stellar.antares.dto.SupportSessionRequest;
 import apex.stellar.antares.model.Gym;
@@ -94,7 +95,7 @@ class SupportSessionIT extends BaseIntegrationTest {
   // ==================================================================================
 
   @Test
-  @DisplayName("Start: Admin should get 201, a strict 30 min cookie and keep its own cookies")
+  @DisplayName("Start: Admin should get 201, a strict cookie outliving the session and keep its own cookies")
   void start_shouldCreateSessionAndCookie() throws Exception {
     MvcResult result =
         mockMvc
@@ -118,7 +119,9 @@ class SupportSessionIT extends BaseIntegrationTest {
             .filter(c -> c.startsWith(SUPPORT_COOKIE + "="))
             .findFirst()
             .orElseThrow();
-    assertThat(setCookie).contains("HttpOnly", "SameSite=Strict", "Max-Age=1800");
+    // Dropped with the session, the cookie would leave the admin's own rights (D332)
+    long maxAge = jwtProperties.refreshToken().expiration() / 1000 + 1800;
+    assertThat(setCookie).contains("HttpOnly", "SameSite=Strict", "Max-Age=" + maxAge + ";");
     // Secure follows the cookie configuration like the session cookies (the CI turns it off)
     if (jwtProperties.cookie().secure()) {
       assertThat(setCookie).contains("Secure");
@@ -293,6 +296,26 @@ class SupportSessionIT extends BaseIntegrationTest {
 
     assertThat(supportSessionRepository.findById(session.getId()).orElseThrow().getEndedAt())
         .isNotNull();
+  }
+
+  @Test
+  @DisplayName("Sign-in clears a support cookie left in the browser (D332)")
+  void login_shouldClearSupportCookie() throws Exception {
+    registerUnverified("next.user@test.com", PASSWORD);
+
+    MvcResult result =
+        mockMvc
+            .perform(
+                post("/antares/auth/login")
+                    .cookie(supportCookie(startSession()))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        jsonMapper.writeValueAsString(
+                            new AuthenticationRequest("next.user@test.com", PASSWORD))))
+            .andExpect(status().isOk())
+            .andReturn();
+
+    assertSupportCookieCleared(result);
   }
 
   @Test

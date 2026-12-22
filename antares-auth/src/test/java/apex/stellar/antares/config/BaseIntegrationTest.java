@@ -191,7 +191,10 @@ public abstract class BaseIntegrationTest {
                     .content(jsonMapper.writeValueAsString(loginRequest)))
             .andExpect(status().isOk())
             .andReturn();
-    return result.getResponse().getCookies();
+    // As a browser would: a cookie cleared by the response is not sent back
+    return Arrays.stream(result.getResponse().getCookies())
+        .filter(c -> c.getMaxAge() != 0)
+        .toArray(Cookie[]::new);
   }
 
   protected Cookie[] registerAndLogin(String email, String password) throws Exception {

@@ -47,12 +47,16 @@ export class SupportSessionService {
     );
   }
 
-  /** Called when Antares reports an expired session: back to the admin identity, never silently. */
+  /** Called when Antares reports an expired session, or when its time is up: back to the admin identity, never silently. */
   handleExpired(): void {
     if (this.handlingExpiry) return;
     this.handlingExpiry = true;
 
-    this.authService.initCurrentUser().subscribe(() => {
+    // Clears the support cookie first (it outlives the session): with it, the admin would be refused too
+    this.adminService.endSupportSession().pipe(
+      catchError(() => of(undefined)),
+      switchMap(() => this.authService.initCurrentUser())
+    ).subscribe(() => {
       this.handlingExpiry = false;
       this.notificationService.showError(this.translate.instant('ADMIN.SUPPORT.EXPIRED'));
       void this.router.navigate(['/admin/support']);
