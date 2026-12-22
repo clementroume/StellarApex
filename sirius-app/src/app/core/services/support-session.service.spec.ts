@@ -1,8 +1,8 @@
 import {TestBed} from '@angular/core/testing';
 import {signal, WritableSignal} from '@angular/core';
 import {Router} from '@angular/router';
-import {provideTranslateService} from '@ngx-translate/core';
-import {NEVER, of, throwError} from 'rxjs';
+import {provideTranslateService, TranslateService} from '@ngx-translate/core';
+import {NEVER, of, Subject, throwError} from 'rxjs';
 import {vi} from 'vitest';
 import {SupportSessionService} from './support-session.service';
 import {AuthService} from '../../api/antares/services/auth.service';
@@ -80,6 +80,41 @@ describe('SupportSessionService', () => {
     expect(authService.initCurrentUser).toHaveBeenCalledTimes(1);
     expect(notificationService.showError).toHaveBeenCalledWith('ADMIN.SUPPORT.EXPIRED');
     expect(router.navigate).toHaveBeenCalledWith(['/admin/support']);
+  });
+
+  it("should wait for the admin's language before notifying the expiry", () => {
+    const translate = TestBed.inject(TranslateService);
+    const loaded = new Subject<any>();
+    const use = vi.spyOn(translate, 'use').mockReturnValue(loaded);
+    authService.initCurrentUser.mockReturnValue(of({id: 1, locale: 'fr'}));
+
+    service.handleExpired();
+    expect(use).toHaveBeenCalledWith('fr');
+    expect(notificationService.showError).not.toHaveBeenCalled();
+
+    loaded.next({});
+    expect(notificationService.showError).toHaveBeenCalledWith('ADMIN.SUPPORT.EXPIRED');
+  });
+
+  it('should still notify the expiry when the language cannot be loaded', () => {
+    vi.spyOn(TestBed.inject(TranslateService), 'use').mockReturnValue(throwError(() => new Error('offline')));
+    authService.initCurrentUser.mockReturnValue(of({id: 1, locale: 'fr'}));
+
+    service.handleExpired();
+
+    expect(notificationService.showError).toHaveBeenCalledTimes(1);
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/support']);
+  });
+
+  it("should never switch to the target's language when the session could not be ended", () => {
+    const use = vi.spyOn(TestBed.inject(TranslateService), 'use');
+    adminService.endSupportSession.mockReturnValue(throwError(() => ({status: 500})));
+    authService.initCurrentUser.mockReturnValue(of({id: 7, locale: 'en', supportSession: session}));
+
+    service.handleExpired();
+
+    expect(use).not.toHaveBeenCalled();
+    expect(notificationService.showError).toHaveBeenCalledTimes(1);
   });
 
   it('should ignore concurrent expiry notifications', () => {
