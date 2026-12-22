@@ -55,7 +55,10 @@ export class SupportSessionService {
     // Clears the support cookie first (it outlives the session): with it, the admin would be refused too
     this.adminService.endSupportSession().pipe(
       catchError(() => of(undefined)),
-      switchMap(() => this.authService.initCurrentUser())
+      switchMap(() => this.authService.initCurrentUser()),
+      // When the app opens on an expired session, the admin's language is not loaded yet: the message waits for it
+      switchMap(user => user?.locale && !user.supportSession ? this.translate.use(user.locale) : of(undefined)),
+      catchError(() => of(undefined))
     ).subscribe(() => {
       this.handlingExpiry = false;
       this.notificationService.showError(this.translate.instant('ADMIN.SUPPORT.EXPIRED'));
