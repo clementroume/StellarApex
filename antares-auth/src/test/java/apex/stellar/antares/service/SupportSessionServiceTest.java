@@ -126,6 +126,7 @@ class SupportSessionServiceTest {
               s.setId(7L);
               return s;
             });
+    when(jwtService.getRefreshTokenDurationMs()).thenReturn(604_800_000L);
     when(jwtService.generateSupportToken(2L, 1L, 7L, NOW, NOW.plusSeconds(1800)))
         .thenReturn("support-jwt");
     MockHttpServletResponse response = new MockHttpServletResponse();
@@ -136,7 +137,8 @@ class SupportSessionServiceTest {
     assertEquals("Ticket #1", result.reason());
     assertEquals(NOW.plusSeconds(1800), result.expiresAt());
     verify(cookieService)
-        .addCookie(SupportSessionService.COOKIE_NAME, "support-jwt", 1_800_000L, response);
+        .addCookie(
+            SupportSessionService.COOKIE_NAME, "support-jwt", 604_800_000L + 1_800_000L, response);
   }
 
   // --- resolve ---

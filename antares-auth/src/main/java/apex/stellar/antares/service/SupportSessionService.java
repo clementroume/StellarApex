@@ -42,7 +42,8 @@ import org.springframework.transaction.annotation.Transactional;
  * cookie {@value #COOKIE_NAME} next to the admin's own access/refresh cookies, which stay
  * untouched. It is honoured only together with a valid access token of the same admin (see {@link
  * #resolve}); any mismatch, expiry or end makes the request fail rather than fall back to the
- * admin's rights.
+ * admin's rights. The cookie therefore outlives the session: dropped by the browser at expiry, it
+ * would leave the next request to the admin's own identity (D332).
  */
 @Slf4j
 @Service
@@ -124,7 +125,9 @@ public class SupportSessionService {
             session.getId(),
             session.getStartedAt(),
             session.getExpiresAt());
-    cookieService.addCookie(COOKIE_NAME, token, DURATION.toMillis(), response);
+    // As long as the admin's own session can last without any request, then the token is refused
+    long cookieMs = DURATION.toMillis() + jwtService.getRefreshTokenDurationMs();
+    cookieService.addCookie(COOKIE_NAME, token, cookieMs, response);
 
     log.info(
         "Support session started: sessionId={}, adminId={}, targetUserId={}, reason='{}'",

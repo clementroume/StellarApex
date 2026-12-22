@@ -298,7 +298,8 @@ An admin can act as a real (non-admin) user, e.g. to reproduce a bug a gym repor
   admin's own cookies are kept.
 * It is honoured only with a valid access token of that same admin. Expired, ended or mismatched
   sessions get 401 ProblemDetail `code = SUPPORT_SESSION_EXPIRED` and the cookie is cleared: never a
-  silent fallback to admin rights.
+  silent fallback to admin rights. The cookie outlives the session (its 30 min plus the refresh token lifetime), so
+  that the browser still sends it at expiry; a sign-in clears it.
 * `PUT /users/me/password`, `DELETE /users/me` and starting another session get 403
   `code = SUPPORT_SESSION_FORBIDDEN`.
 * `/antares/auth/**` (except `/verify/api`) and `DELETE /admin/support-sessions/current` ignore the

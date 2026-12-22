@@ -28,7 +28,8 @@ runs unit tests and `*IT` (Testcontainers, Docker required). Shared contracts co
 - Support sessions (admin acts as a real user): `service/SupportSessionService` + cookie
   `support_token`, resolved in `config/JwtAuthenticationFilter` into a
   `SupportSessionAuthentication` (principal = target, `getActor()` = admin). Never fall back to the
-  admin identity: an unusable session is a 401 `SUPPORT_SESSION_EXPIRED`. Sensitive operations are
+  admin identity: an unusable session is a 401 `SUPPORT_SESSION_EXPIRED`, hence a cookie
+  outliving the session (D332; cleared at sign-in and logout). Sensitive operations are
   listed in `JwtAuthenticationFilter.FORBIDDEN_DURING_SUPPORT` (403 `SUPPORT_SESSION_FORBIDDEN`).
   Every endpoint returning the current user goes through `UserController.withSupportSession`
   (Sirius replaces its user with the response).

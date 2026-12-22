@@ -2,7 +2,7 @@ import {TestBed} from '@angular/core/testing';
 import {signal, WritableSignal} from '@angular/core';
 import {Router} from '@angular/router';
 import {provideTranslateService} from '@ngx-translate/core';
-import {of, throwError} from 'rxjs';
+import {NEVER, of, throwError} from 'rxjs';
 import {vi} from 'vitest';
 import {SupportSessionService} from './support-session.service';
 import {AuthService} from '../../api/antares/services/auth.service';
@@ -73,23 +73,21 @@ describe('SupportSessionService', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/admin/support']);
   });
 
-  it('should handle an expiry once and notify the admin', () => {
+  it('should clear the support cookie before reloading the admin identity on expiry, and notify', () => {
     service.handleExpired();
+    expect(adminService.endSupportSession.mock.invocationCallOrder[0])
+      .toBeLessThan(authService.initCurrentUser.mock.invocationCallOrder[0]);
     expect(authService.initCurrentUser).toHaveBeenCalledTimes(1);
     expect(notificationService.showError).toHaveBeenCalledWith('ADMIN.SUPPORT.EXPIRED');
     expect(router.navigate).toHaveBeenCalledWith(['/admin/support']);
   });
 
   it('should ignore concurrent expiry notifications', () => {
-    authService.initCurrentUser.mockReturnValue(new (class {
-      subscribe() {
-        return {unsubscribe: () => undefined};
-      }
-    })());
+    adminService.endSupportSession.mockReturnValue(NEVER);
 
     service.handleExpired();
     service.handleExpired();
 
-    expect(authService.initCurrentUser).toHaveBeenCalledTimes(1);
+    expect(adminService.endSupportSession).toHaveBeenCalledTimes(1);
   });
 });

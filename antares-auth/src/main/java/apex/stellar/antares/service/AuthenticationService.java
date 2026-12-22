@@ -103,7 +103,7 @@ public class AuthenticationService {
                 .build());
 
     emailVerificationService.sendVerification(savedUser);
-    issueTokensAndSetCookies(savedUser, response);
+    openSession(savedUser, response);
 
     return userMapper.toUserResponse(savedUser);
   }
@@ -139,7 +139,7 @@ public class AuthenticationService {
       // Réinitialiser les tentatives en cas de succès
       loginAttemptService.loginSucceeded(request.email());
 
-      issueTokensAndSetCookies(user, response);
+      openSession(user, response);
       return userMapper.toUserResponse(user);
 
     } catch (BadCredentialsException e) {
@@ -238,6 +238,15 @@ public class AuthenticationService {
    * @param response The HTTP response to set cookies.
    */
   public void reissueSession(User user, HttpServletResponse response) {
+    issueTokensAndSetCookies(user, response);
+  }
+
+  /**
+   * Opens a session after a sign-in or a registration. A support cookie left by whoever used this
+   * browser before would make every request of the new session fail (D332): it is cleared.
+   */
+  private void openSession(User user, HttpServletResponse response) {
+    cookieService.clearCookie(SupportSessionService.COOKIE_NAME, response);
     issueTokensAndSetCookies(user, response);
   }
 
