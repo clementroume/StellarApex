@@ -7,7 +7,10 @@
  * (`<ng-icon class="text-primary">` stayed uncoloured). Declaring it first makes it the weakest.
  */
 @layer ng-icon;
-@import "tailwindcss";
+/* Only `src` is scanned for class names: the docs, tools and e2e folders added unused CSS, more in Docker (no .gitignore). */
+@import "tailwindcss" source(".");
+/* Spartan components nothing uses yet: their styles cost 50 kB. Take one out of this list to use it (unused-helm.spec.ts). */
+@source not "./app/shared/ui/{avatar,button-group,checkbox,collapsible,drawer,dropdown-menu,field,item,radio-group,select,separator,sheet,sidebar,table,toggle,toggle-group,tooltip}";
 @import "./palettes.css";
 @import "./spartan.css";
 

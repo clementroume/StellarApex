@@ -367,9 +367,11 @@ Reference: `docs-private/ui/lot-u-charte-lagon.html` (git-excluded; every block 
 
 ## Known state
 
-- Initial bundle budget (`angular.json`): warning at 600 kB (raised from 500 kB in lot 0): ~598.9 kB after the 3D muscle page (three.js stays out of it), ~597.9 kB after lot C, ~599.3 kB after lot S, ~593 kB after lot U (Manrope included)
+- Initial bundle budget (`angular.json`): warning at 600 kB (raised from 500 kB in lot 0): ~598.9 kB after the 3D muscle page (three.js stays out of it), ~597.9 kB after lot C, ~599.3 kB after lot S, ~593 kB after lot U (Manrope included), ~547 kB
+  on 2026-12-22 (Angular 22.3.3; Tailwind scans `src` only, without the unused helm folders). Measure after `npm ci`: outdated local packages hide the real size
   (140 kB transferred after brain 1.9.0; 520 kB before lot 0). New screens stay lazy (sessions: own chunks). Tailwind generates the utilities of every helm file
-  (~145 kB of CSS) and helm in the shell brings `tailwind-merge` (~37 kB). Keep heavy brain modules out of the shell
+  it scans, used or not (~108 kB of CSS): `@source not` in `styles.css` lists the helm folders nothing uses, which therefore have no
+  style; take a component out of the list before using it (`unused-helm.spec.ts` fails otherwise) and helm in the shell brings `tailwind-merge` (~37 kB). Keep heavy brain modules out of the shell
   (sonner is loaded on first toast and its toaster is `@defer (on idle)`).
   `@spartan-ng/helm/utils` must not re-export `provideSpartanHlm` (it drags `@angular/cdk/overlay` in).
   The shell (navbar, bottom nav, layout) uses no overlay-based helm (select, dropdown, dialog, tooltip):
