@@ -15,7 +15,7 @@ name: stellar-observability
 services:
   # --- 1. TELEMETRY COLLECTOR (GRAFANA ALLOY) ---
   vega-alloy:
-    image: grafana/alloy:v1.22.1
+    image: grafana/alloy:v1.23.0
     container_name: vega-alloy
     command: [ "run", "--server.http.listen-addr=0.0.0.0:12345", "/etc/alloy/config.alloy" ]
     volumes:
@@ -133,7 +133,7 @@ services:
 
   # A. Container Metrics (cAdvisor)
   vega-cadvisor:
-    image: ghcr.io/google/cadvisor:v0.61.1
+    image: ghcr.io/google/cadvisor:v0.62.0
     container_name: vega-cadvisor
     volumes:
       - /:/rootfs:ro
